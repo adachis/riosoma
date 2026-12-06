@@ -16,17 +16,22 @@
   .rio-tab-list {
     position: relative;
     display: flex;
-    gap: var(--rio-space-1);
+    gap: var(--rio-space-2);
+    min-inline-size: 0;
+    background-color: var(--rio-c-tab-rail-fill, transparent);
+    border-radius: var(--rio-c-tab-rail-radius, 0);
+    box-shadow: var(--rio-c-tab-rail-shadow, none);
   }
 
   .rio-tab-list[data-orientation='horizontal'] {
-    flex-direction: row;
-    border-block-end: 1px solid var(--rio-border);
+    flex-flow: row wrap;
+    border-block-end: var(--rio-c-tab-rail-edge-block-end, 1px solid var(--rio-aa-border));
   }
 
   .rio-tab-list[data-orientation='vertical'] {
     flex-direction: column;
-    border-inline-end: 1px solid var(--rio-border);
+    max-inline-size: 45%;
+    border-inline-end: var(--rio-c-tab-rail-edge-block-end, 1px solid var(--rio-aa-border));
   }
 
   /* The tab keeps one height and one label weight in every state, so switching tabs never nudges
@@ -35,18 +40,29 @@
     position: relative;
     display: flex;
     align-items: center;
-    block-size: var(--rio-control-height);
-    padding-inline: var(--rio-space-3);
-    border-radius: var(--rio-radius);
-    color: var(--rio-aa-text-muted);
-    font-size: var(--rio-text-md);
-    white-space: nowrap;
+    min-block-size: max(var(--rio-target-primary), var(--rio-skin-height, var(--rio-control-height)));
+    max-inline-size: 100%;
+    padding-block: var(--rio-space-1);
+    padding-inline: max(var(--rio-space-2), var(--rio-skin-control-padding, var(--rio-space-3)));
+    border-radius: var(--rio-c-tab-inactive-radius, var(--rio-radius));
+    background-color: var(--rio-c-tab-inactive-fill, transparent);
+    color: var(--rio-c-tab-inactive-ink, var(--rio-aa-text-muted));
+    box-shadow: var(--rio-c-tab-inactive-shadow, none);
+    font-family: var(--rio-c-tab-label-font, inherit);
+    font-size: var(--rio-c-tab-label-size, var(--rio-text-md));
+    font-style: var(--rio-c-tab-label-style, normal);
+    font-weight: var(--rio-c-tab-label-weight, var(--rio-weight-medium));
+    letter-spacing: var(--rio-c-tab-label-tracking, normal);
+    text-transform: var(--rio-c-tab-label-case, none);
+    overflow-wrap: anywhere;
     cursor: pointer;
     user-select: none;
     outline: none;
     transition:
-      color var(--rio-duration-fast) var(--rio-ease-standard),
-      background-color var(--rio-duration-fast) var(--rio-ease-standard);
+      color var(--rio-c-motion-hover-duration, var(--rio-duration-fast))
+        var(--rio-c-motion-hover-easing, var(--rio-ease-standard)),
+      background-color var(--rio-c-motion-hover-duration, var(--rio-duration-fast))
+        var(--rio-c-motion-hover-easing, var(--rio-ease-standard));
   }
 
   .rio-tab__content {
@@ -56,26 +72,55 @@
     min-inline-size: 0;
   }
 
-  .rio-tab[data-hovered] {
-    background-color: var(--rio-hover);
-    color: var(--rio-text);
-  }
-
-  .rio-tab[data-pressed] {
-    background-color: var(--rio-pressed);
-    color: var(--rio-text);
+  .rio-tab[data-hovered]:not([data-selected]) {
+    background-color: var(--rio-surface-sunken);
+    color: var(--rio-c-tab-ink-hover, var(--rio-aa-text, var(--rio-text)));
   }
 
   .rio-tab[data-selected] {
-    color: var(--rio-text);
+    border-radius: var(--rio-c-tab-selected-radius, var(--rio-radius));
+    background-color: var(--rio-c-tab-selected-fill, transparent);
+    color: var(--rio-c-tab-selected-ink, var(--rio-aa-text, var(--rio-text)));
+    box-shadow: var(--rio-c-tab-selected-shadow, none);
+  }
+
+  .rio-tab[data-selected][data-hovered] {
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
+
+  .rio-tab[data-pressed] {
+    box-shadow: inset 0 0 0 2px currentColor;
   }
 
   .rio-tab[data-focus-visible] {
-    box-shadow: var(--rio-focus-ring);
+    z-index: 1;
+    outline: var(--rio-c-tab-focus-outline, 2px solid var(--rio-aa-focus));
+    outline-offset: 2px;
+    box-shadow:
+      var(--rio-c-tab-inactive-shadow, 0 0 #0000),
+      0 0 0 2px var(--rio-bg);
+  }
+
+  .rio-tab[data-selected][data-focus-visible] {
+    box-shadow:
+      var(--rio-c-tab-selected-shadow, 0 0 #0000),
+      0 0 0 2px var(--rio-bg);
+  }
+
+  .rio-tab[data-selected][data-hovered][data-focus-visible] {
+    box-shadow:
+      inset 0 0 0 1px currentColor,
+      0 0 0 2px var(--rio-bg);
+  }
+
+  .rio-tab[data-pressed][data-focus-visible] {
+    box-shadow:
+      inset 0 0 0 2px currentColor,
+      0 0 0 2px var(--rio-bg);
   }
 
   .rio-tab[data-disabled] {
-    opacity: 0.5;
+    color: var(--rio-aa-text-muted);
     cursor: not-allowed;
   }
 
@@ -83,8 +128,10 @@
      the shared-element transition writes for us. */
   .rio-tab__indicator {
     position: absolute;
-    border-radius: 1px;
-    background-color: var(--rio-accent);
+    border: var(--rio-c-tab-indicator-edge, 0);
+    border-radius: var(--rio-c-tab-indicator-radius, 1px);
+    background-color: var(--rio-c-tab-indicator-fill, var(--rio-aa-accent-text));
+    box-shadow: var(--rio-c-tab-indicator-shadow, none);
     pointer-events: none;
     transition: translate var(--rio-duration-normal) var(--rio-ease-standard);
   }
@@ -93,19 +140,21 @@
   .rio-tab-list[data-orientation='horizontal'] .rio-tab__indicator {
     inset-block-end: -1px;
     inset-inline: var(--rio-space-2);
-    block-size: 2px;
+    block-size: var(--rio-c-tab-indicator-height, 2px);
   }
 
   .rio-tab-list[data-orientation='vertical'] .rio-tab__indicator {
     inset-inline-end: -1px;
     inset-block: var(--rio-space-1);
-    inline-size: 2px;
+    inline-size: var(--rio-c-tab-indicator-height, 2px);
   }
 
   .rio-tab-panel {
+    flex: 1 1 auto;
     min-inline-size: 0;
     padding-block: var(--rio-space-4);
-    color: var(--rio-text);
+    color: var(--rio-aa-text, var(--rio-text));
+    font-size: var(--rio-c-type-body-size, var(--rio-text-lg));
     outline: none;
   }
 
@@ -115,7 +164,7 @@
   }
 
   .rio-tabs[data-orientation='vertical'] .rio-tab-panel {
-    padding-block: var(--rio-space-1);
+    padding-block: var(--rio-space-2);
     padding-inline-start: var(--rio-space-4);
   }
 
@@ -129,12 +178,35 @@
     }
 
     .rio-tab[data-selected] {
-      /* The indicator carries selection.  Text still needs the legible foreground. */
-      color: var(--rio-aa-accent-text);
+      border-color: Highlight;
+      color: CanvasText;
+    }
+
+    .rio-tab[data-disabled] {
+      color: GrayText;
+    }
+
+    .rio-tab:not([data-disabled], [data-selected]):is([data-hovered], [data-pressed]) {
+      background-color: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
+
+    .rio-tab[data-focus-visible] {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+      box-shadow: none;
+    }
+
+    .rio-tab-panel[data-focus-visible] {
+      outline: 2px solid Highlight;
+      outline-offset: -3px;
     }
 
     .rio-tab__indicator {
+      border-color: Highlight;
       background-color: Highlight;
+      forced-color-adjust: none;
     }
   }
 }

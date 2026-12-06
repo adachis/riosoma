@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -43,6 +43,22 @@ describe('SegmentedControl', () => {
     await user.keyboard('{ArrowRight}');
     expect(onChange).toHaveBeenLastCalledWith('none');
     expect(screen.getByRole('radio', { name: 'None' }).getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('puts the decorative indicator on the option chosen with an arrow key', async () => {
+    const user = userEvent.setup();
+    render(<Controlled onChange={vi.fn()} />);
+    const oldSelection = screen.getByRole('radio', { name: 'A → Z' });
+    const nextSelection = screen.getByRole('radio', { name: 'Z → A' });
+
+    await user.tab();
+    expect(document.activeElement).toBe(oldSelection);
+    await user.keyboard('{ArrowRight}');
+    expect(document.activeElement).toBe(nextSelection);
+    expect(
+      nextSelection.querySelector('.rio-segmented-control__indicator')?.getAttribute('aria-hidden'),
+    ).toBe('true');
+    await waitFor(() => expect(oldSelection.querySelector('.rio-segmented-control__indicator')).toBeNull());
   });
 
   it('never leaves nothing chosen', async () => {

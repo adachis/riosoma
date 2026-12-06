@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { RateLimiter } from '../../data/imports/core/clock.js';
 import { systemResolve } from '../../automations/outbound.js';
 import { startFakeAirtable, type FakeAirtable } from '../../test/fake-airtable.js';
+import { reconcileColumns } from '../columns.js';
 import { createOutboundHttp } from '../http.js';
 import type {
   ColumnPlan,
@@ -266,3 +267,27 @@ describe('the Airtable adapter', () => {
     });
   });
 });
+
+it.each(['multilineText', 'number', 'singleSelect', 'multipleSelects', 'date', 'singleLineText'])(
+  'preserves a known Airtable merge column converted to %s',
+  (type) => {
+    const key: OutsideColumn = {
+      id: 'fld01234567890123',
+      name: 'Riosoma record ID',
+      type,
+      primary: false,
+      writable: true,
+    };
+    const result = reconcileColumns({
+      plans: [],
+      mapping: [],
+      table: { id: 'tbl01234567890123', name: 'Export', url: null, rows: null, columns: [key] },
+      keyColumnId: key.id,
+      createColumns: true,
+      columnNameLength: adapter.limits.columnNameLength,
+      fit: adapter.fit,
+      keyFits: adapter.keyFits,
+    });
+    expect(result.key).toEqual({ action: 'match', column: key });
+  },
+);

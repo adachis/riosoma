@@ -1,0 +1,1182 @@
+{
+  "common": [
+    "--ds-accent-fill",
+    "--ds-accent-ink",
+    "--ds-bad-fill",
+    "--ds-bad-ink",
+    "--ds-bad-text",
+    "--ds-border",
+    "--ds-divider",
+    "--ds-focus-ring",
+    "--ds-hover",
+    "--ds-info-fill",
+    "--ds-info-ink",
+    "--ds-info-text",
+    "--ds-menubar",
+    "--ds-ok-fill",
+    "--ds-ok-ink",
+    "--ds-ok-text",
+    "--ds-panel-solid",
+    "--ds-scrim",
+    "--ds-selection",
+    "--ds-text-primary",
+    "--ds-text-secondary",
+    "--ds-text-selected",
+    "--ds-warn-fill",
+    "--ds-warn-ink",
+    "--ds-warn-text"
+  ],
+  "styles": {
+    "art-deco": {
+      "roles": [
+        "--ds-accent",
+        "--ds-accent-ring",
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "art-deco-boudoir": "art-deco-boudoir",
+        "default": "art-deco-lacquer"
+      }
+    },
+    "art-nouveau": {
+      "roles": [
+        "--ds-accent-hover",
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-identity-fill",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-on-identity",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "art-nouveau-noir": "art-nouveau-noir",
+        "default": "art-nouveau-atelier"
+      }
+    },
+    "bauhaus": {
+      "roles": [
+        "--ds-bad-tint",
+        "--ds-canvas",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-identity-fill",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-on-identity",
+        "--ds-panel",
+        "--ds-pressed",
+        "--ds-series-1",
+        "--ds-series-2",
+        "--ds-series-3",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "bauhaus-midnight": "bauhaus-midnight",
+        "default": "bauhaus-werkbund"
+      }
+    },
+    "bitpixel": {
+      "roles": [
+        "--ds-accent-hover",
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-text-muted",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "bitpixel-midnight"
+      }
+    },
+    "boho": {
+      "roles": [
+        "--ds-accent-hover",
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-identity-fill",
+        "--ds-identity-ink",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-on-identity",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-series-3",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "boho-midnight": "boho-midnight",
+        "default": "boho-clay"
+      }
+    },
+    "brutalist": {
+      "roles": [
+        "--ds-accent-hover",
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "brutalist-raw"
+      }
+    },
+    "brutalist-neo": {
+      "roles": [
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "brutalist-neo-signal-jade"
+      }
+    },
+    "bubble": {
+      "roles": [
+        "--ds-accent",
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "bubble-bubble-dark": "bubble-bubble-dark",
+        "default": "bubble-bubble"
+      }
+    },
+    "chillhop": {
+      "roles": [
+        "--ds-accent",
+        "--ds-accent-pressed",
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-identity-fill",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-on-identity",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-sunken",
+        "--ds-text-muted",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "chillhop-loft"
+      }
+    },
+    "destiny": {
+      "roles": [
+        "--ds-accent-hover",
+        "--ds-accent-pressed",
+        "--ds-action-end",
+        "--ds-action-start",
+        "--ds-bad-tint",
+        "--ds-card-bottom",
+        "--ds-card-top",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-glass-panel",
+        "--ds-identity-fill",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-on-identity",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-pressed",
+        "--ds-raised",
+        "--ds-shadow-color",
+        "--ds-signature-end",
+        "--ds-signature-start",
+        "--ds-sunken",
+        "--ds-text-muted",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "destiny"
+      }
+    },
+    "diagram": {
+      "roles": [
+        "--ds-accent-hover",
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-desk",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-pressed",
+        "--ds-raised",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-text-muted",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "diagram-drafting"
+      }
+    },
+    "document": {
+      "roles": [
+        "--ds-accent-hover",
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-doc-accent-on-soft",
+        "--ds-doc-accent-soft",
+        "--ds-doc-ink-0",
+        "--ds-doc-ink-2",
+        "--ds-doc-paper-0",
+        "--ds-doc-paper-3",
+        "--ds-doc-strong",
+        "--ds-doc-toast-bg",
+        "--ds-doc-toast-fg",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-overlay-solid",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "document-mono-light"
+      }
+    },
+    "fashion": {
+      "roles": [
+        "--ds-accent-pressed",
+        "--ds-chrome",
+        "--ds-menubar-text",
+        "--ds-on-accent",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-text-on-accent"
+      ],
+      "schemes": {
+        "default": "fashion-ivory",
+        "fashion-noir": "fashion-noir"
+      }
+    },
+    "filigree": {
+      "roles": [
+        "--ds-bad-tint",
+        "--ds-canvas",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-identity-fill",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-on-identity",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-text-muted",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "filigree-gilt"
+      }
+    },
+    "funos": {
+      "roles": [
+        "--ds-ambient-fill",
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-desk",
+        "--ds-fun-on-flame",
+        "--ds-fun-on-lime",
+        "--ds-fun-on-sun",
+        "--ds-fun-paper-3",
+        "--ds-identity-fill",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-sunken",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "funos-house"
+      }
+    },
+    "gamer": {
+      "roles": [
+        "--ds-action-end",
+        "--ds-action-start",
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-sunken",
+        "--ds-text-muted",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "gamer-core",
+        "gamer-hydra": "gamer-hydra"
+      }
+    },
+    "glitch": {
+      "roles": [
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-desk-start",
+        "--ds-identity-fill",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-on-identity",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "glitch-signal"
+      }
+    },
+    "graffiti": {
+      "roles": [
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-info-tint",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-text-muted",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "graffiti-riot",
+        "graffiti-riot-dark": "graffiti-riot-dark"
+      }
+    },
+    "groovy": {
+      "roles": [
+        "--ds-accent-pressed",
+        "--ds-ambient-fill",
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-identity-fill",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-on-ambient",
+        "--ds-on-identity",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "groovy-discotheque"
+      }
+    },
+    "holographic": {
+      "roles": [
+        "--ds-accent",
+        "--ds-ambient",
+        "--ds-ambient-fill",
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-identity",
+        "--ds-identity-fill",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-on-identity",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-pressed",
+        "--ds-privacy-title-halo",
+        "--ds-raised",
+        "--ds-series-4",
+        "--ds-series-5",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "holographic-spectral-dark",
+        "holographic-spectral": "holographic-spectral"
+      }
+    },
+    "industrial": {
+      "roles": [
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-menubar-text",
+        "--ds-on-accent",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-shadow-color",
+        "--ds-sunken"
+      ],
+      "schemes": {
+        "default": "industrial-red",
+        "industrial-red-dark": "industrial-red-dark"
+      }
+    },
+    "japandi": {
+      "roles": [
+        "--ds-accent-hover",
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-sunken",
+        "--ds-text-muted",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "japandi-sumi",
+        "japandi-yozora": "japandi-yozora"
+      }
+    },
+    "jmds": {
+      "roles": [
+        "--ds-accent-hover",
+        "--ds-bad-tint",
+        "--ds-canvas",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "jmds-hinomaru"
+      }
+    },
+    "kawaii": {
+      "roles": [
+        "--ds-action-end",
+        "--ds-action-start",
+        "--ds-bad-tint",
+        "--ds-canvas",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-identity-fill",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-on-identity",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-pressed",
+        "--ds-raised",
+        "--ds-series-5",
+        "--ds-shadow-color",
+        "--ds-signature-end",
+        "--ds-signature-start",
+        "--ds-sunken",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "kawaii-peachy",
+        "kawaii-arcade": "kawaii-arcade"
+      }
+    },
+    "london": {
+      "roles": [
+        "--ds-accent-pressed",
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-identity-fill",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "london-signal",
+        "london-night-bus": "london-night-bus"
+      }
+    },
+    "magazine": {
+      "roles": [
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-desk",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-series-6",
+        "--ds-series-7",
+        "--ds-series-8",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "magazine-press"
+      }
+    },
+    "maximalist": {
+      "roles": [
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-identity-fill",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-on-identity",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-series-1",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "maximalist-prime"
+      }
+    },
+    "midcentury": {
+      "roles": [
+        "--ds-accent-pressed",
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-identity-fill",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-on-identity",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-series-1",
+        "--ds-series-3",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-text-on-accent",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "midcentury-atomic-day",
+        "midcentury-cabin": "midcentury-cabin",
+        "midcentury-lagoon": "midcentury-lagoon",
+        "midcentury-atomic-night": "midcentury-atomic-night",
+        "midcentury-nightfall": "midcentury-nightfall",
+        "midcentury-jukebox": "midcentury-jukebox"
+      }
+    },
+    "mos": {
+      "roles": [
+        "--ds-accent-hover",
+        "--ds-accent-pressed",
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-identity-fill",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-on-identity",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-pressed",
+        "--ds-raised",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-text-muted",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "mos-dark",
+        "mos-light": "mos-light"
+      }
+    },
+    "museo": {
+      "roles": [
+        "--ds-accent-hover",
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-info-tint",
+        "--ds-museo-accent",
+        "--ds-museo-ink",
+        "--ds-museo-inverse",
+        "--ds-museo-inverse-ink",
+        "--ds-museo-line",
+        "--ds-museo-line-strong",
+        "--ds-museo-on-accent",
+        "--ds-museo-paper",
+        "--ds-museo-raised",
+        "--ds-museo-sunken",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-shadow-color",
+        "--ds-text-muted",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "museo-gallery-light"
+      }
+    },
+    "nature": {
+      "roles": [
+        "--ds-accent-hover",
+        "--ds-accent-pressed",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-identity-fill",
+        "--ds-menubar-text",
+        "--ds-on-accent",
+        "--ds-on-identity",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-text-muted"
+      ],
+      "schemes": {
+        "default": "grove",
+        "night-grove": "night-grove"
+      }
+    },
+    "neumorph": {
+      "roles": [
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-identity-ink",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-neu-dark",
+        "--ds-neu-dark-strong",
+        "--ds-neu-light",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-shadow-color",
+        "--ds-text-muted",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "neumorph-slate",
+        "neumorph-midnight": "neumorph-midnight"
+      }
+    },
+    "optical-illusion": {
+      "roles": [
+        "--ds-bad-tint",
+        "--ds-canvas",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-identity-fill",
+        "--ds-identity-ink",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-on-identity",
+        "--ds-op-band-0",
+        "--ds-op-band-1",
+        "--ds-op-band-2",
+        "--ds-op-band-3",
+        "--ds-op-checker-a",
+        "--ds-op-checker-b",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "optical-illusion-monochrome",
+        "optical-illusion-vasarely": "optical-illusion-vasarely"
+      }
+    },
+    "palette": {
+      "roles": [
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-dock-border",
+        "--ds-identity-fill",
+        "--ds-info-tint",
+        "--ds-ok-tint",
+        "--ds-on-identity",
+        "--ds-pal-accent",
+        "--ds-pal-accent-bright",
+        "--ds-pal-accent-ink",
+        "--ds-pal-accent-soft",
+        "--ds-pal-accent-soft-ink",
+        "--ds-pal-card",
+        "--ds-pal-inset",
+        "--ds-pal-line",
+        "--ds-pal-line-strong",
+        "--ds-pal-ok",
+        "--ds-pal-raised",
+        "--ds-pal-sunken",
+        "--ds-series-1",
+        "--ds-series-2",
+        "--ds-series-3",
+        "--ds-series-4",
+        "--ds-series-5",
+        "--ds-shadow-color",
+        "--ds-text-muted",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "palette-spectrum-light",
+        "palette-spectrum-dark": "palette-spectrum-dark"
+      }
+    },
+    "panic-play": {
+      "roles": [
+        "--ds-accent",
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "panic-play-signal"
+      }
+    },
+    "persona": {
+      "roles": [
+        "--ds-accent-hover",
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-overlay-solid",
+        "--ds-psn-field-bg",
+        "--ds-psn-ink",
+        "--ds-psn-ink-10",
+        "--ds-psn-knob-on",
+        "--ds-psn-paper",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "persona-ink"
+      }
+    },
+    "pop-art": {
+      "roles": [
+        "--ds-ambient-fill",
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-identity-fill",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-on-ambient",
+        "--ds-on-identity",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-series-4",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "pop-art-newsprint",
+        "pop-art-warhol-night": "pop-art-warhol-night"
+      }
+    },
+    "psone": {
+      "roles": [
+        "--ds-accent-hover",
+        "--ds-bad-tint",
+        "--ds-card-bottom",
+        "--ds-card-top",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-identity-fill",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-on-identity",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-text-muted",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "psone-core"
+      }
+    },
+    "retro-90s": {
+      "roles": [
+        "--ds-accent-pressed",
+        "--ds-action-end",
+        "--ds-action-start",
+        "--ds-ambient-fill",
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-identity-fill",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-on-ambient",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-series-1",
+        "--ds-sunken",
+        "--ds-text-on-accent",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "retro-90s-memphis",
+        "retro-90s-neon-splash": "retro-90s-neon-splash"
+      }
+    },
+    "retro-game-manual": {
+      "roles": [
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-series-1",
+        "--ds-series-2",
+        "--ds-series-4",
+        "--ds-series-5",
+        "--ds-sunken",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "retro-game-manual-booklet"
+      }
+    },
+    "retro-neon-future": {
+      "roles": [
+        "--ds-accent-pressed",
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-series-1",
+        "--ds-series-2",
+        "--ds-series-3",
+        "--ds-series-4",
+        "--ds-series-5",
+        "--ds-sunken",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "retro-neon-future-platinum-amber",
+        "retro-neon-future-phosphor-crt": "retro-neon-future-phosphor-crt"
+      }
+    },
+    "sketch": {
+      "roles": [
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-identity-fill",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-on-identity",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "sketch-field-notes"
+      }
+    },
+    "steampunk": {
+      "roles": [
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "steampunk-brass-and-soot"
+      }
+    },
+    "synthwave": {
+      "roles": [
+        "--ds-accent-hover",
+        "--ds-chrome",
+        "--ds-identity-fill",
+        "--ds-identity-ink",
+        "--ds-identity-ring",
+        "--ds-menubar-text",
+        "--ds-on-accent",
+        "--ds-on-identity",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-sw-accent-glow",
+        "--ds-sw-accent-hover",
+        "--ds-sw-accent-soft",
+        "--ds-sw-cyan-glow",
+        "--ds-sw-cyan-soft",
+        "--ds-sw-line-strong",
+        "--ds-sw-violet-soft",
+        "--ds-text-muted",
+        "--ds-text-on-accent"
+      ],
+      "schemes": {
+        "default": "synthwave-synthwave"
+      }
+    },
+    "system-7": {
+      "roles": [
+        "--ds-bad-tint",
+        "--ds-chrome-text",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-shadow-color",
+        "--ds-sunken",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "system-7-one-bit",
+        "system-7-one-bit-dark": "system-7-one-bit-dark"
+      }
+    },
+    "victorian": {
+      "roles": [
+        "--ds-accent-hover",
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-identity-fill",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-on-identity",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-vic-chrome-edge",
+        "--ds-vic-cream-hi",
+        "--ds-vic-cream-panel",
+        "--ds-vic-gilt-bright",
+        "--ds-vic-gilt-dark",
+        "--ds-vic-gilt-mid",
+        "--ds-vic-gilt-shadow",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "victorian-parlor"
+      }
+    },
+    "y2k": {
+      "roles": [
+        "--ds-action-end",
+        "--ds-action-start",
+        "--ds-ambient-fill",
+        "--ds-bad-tint",
+        "--ds-chrome",
+        "--ds-chrome-text",
+        "--ds-identity-fill",
+        "--ds-info-tint",
+        "--ds-menubar-text",
+        "--ds-ok-tint",
+        "--ds-on-accent",
+        "--ds-on-identity",
+        "--ds-overlay-solid",
+        "--ds-panel",
+        "--ds-raised",
+        "--ds-series-2",
+        "--ds-series-3",
+        "--ds-series-5",
+        "--ds-series-8",
+        "--ds-shadow-color",
+        "--ds-signature-end",
+        "--ds-signature-start",
+        "--ds-sunken",
+        "--ds-warn-tint"
+      ],
+      "schemes": {
+        "default": "y2k-rave",
+        "y2k-millennium": "y2k-millennium",
+        "y2k-aqua": "y2k-aqua"
+      }
+    }
+  }
+}

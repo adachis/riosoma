@@ -27,6 +27,7 @@ import {
   FieldType,
   GridConfig,
   Name,
+  normalizeViewConfigTheme,
   NumberTileSettings,
   Operator,
   PivotSettings,
@@ -1055,7 +1056,11 @@ export class RioTools {
     const active = this.activeSelection?.tableId === table.id ? this.activeSelection.viewId : undefined;
     const reference = viewReference ?? active;
     const view = reference ? views.find((v) => v.id === reference || v.name === reference) : views[0];
-    const visible = visibleFieldIds(GridConfig.parse(view?.config ?? {}), fields, table.primaryFieldId);
+    const visible = visibleFieldIds(
+      GridConfig.parse(normalizeViewConfigTheme(view?.config ?? {})),
+      fields,
+      table.primaryFieldId,
+    );
     const primary = fields.some((field) => field.id === table.primaryFieldId) ? [table.primaryFieldId] : [];
     const extra = (visibleOnly(fields, chosen) ?? visible).filter((id) => id !== table.primaryFieldId);
     return [...primary, ...[...new Set(extra)].slice(0, 3)];

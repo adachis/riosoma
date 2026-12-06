@@ -51,6 +51,8 @@ function liveSuite(id: string, fallbackModel: string): void {
       baseUrl: optional(id, 'URL'),
       timeoutMs: 60_000,
     };
+    const responses =
+      id === 'openai' && (config.baseUrl ?? provider.baseUrl)?.replace(/\/+$/, '') === provider.baseUrl;
     const ask: ChatRequest = {
       model: modelFor(id, fallbackModel),
       messages: [
@@ -58,7 +60,7 @@ function liveSuite(id: string, fallbackModel: string): void {
         { role: 'user', content: 'How many records are in the Orders table?' },
       ],
       tools: [TOOL],
-      maxOutputTokens: 300,
+      maxOutputTokens: responses ? 1024 : 300,
       temperature: 0,
     };
 
@@ -81,8 +83,13 @@ function liveSuite(id: string, fallbackModel: string): void {
     }, 120_000);
 
     it('takes a tool result back and finishes the answer', async () => {
+      const firstRequest = responses ? { ...ask, toolChoice: { name: TOOL.name } } : ask;
       // Send back the model's own call, so anything it attached, like a thought signature, goes too.
-      const first = await collect(provider.stream(config, ask));
+      const first = await collect(provider.stream(config, firstRequest));
+      if (responses) {
+        expect(stopOf(first)).toBe('toolCalls');
+        expect(callsOf(first)).toHaveLength(1);
+      }
       const call = callsOf(first)[0] ?? {
         id: 'call_1',
         name: TOOL.name,
@@ -94,6 +101,10 @@ function liveSuite(id: string, fallbackModel: string): void {
         { role: 'tool', toolCallId: call.id, name: call.name, content: '{"count":42}' },
       ];
       const parts = await collect(provider.stream(config, { ...ask, messages }));
+      if (responses) {
+        expect(textOf(parts)).toContain('42');
+        expect(stopOf(parts)).toBe('end');
+      }
       expect(textOf(parts).length + callsOf(parts).length).toBeGreaterThan(0);
       expect(['end', 'length', 'toolCalls']).toContain(stopOf(parts));
     }, 120_000);

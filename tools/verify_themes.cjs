@@ -9,7 +9,7 @@
 //   - a nested scheme differs from its root values
 //   - semantic values drift, external resources remain, or component layers lose
 //   - element styles escape prose, or prose loses the original typography
-// Missing local font files and low contrast are notes.
+// Unadjusted decorative colors may produce contrast notes.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -19,12 +19,20 @@ const assert = require('node:assert/strict');
 const legibility = require('./legibility.cjs');
 const tier = require('./legibility-theme.cjs');
 const fontLicenses = require('./font_license_gate.cjs');
+const { checkChoices, checkChoiceLayout } = require('./verify_choices.cjs');
 const approvedFonts = fontLicenses.policy();
 
 const THEMES = path.resolve(__dirname, '..', 'themes');
 // Background variables to try, in order, when the page body has no solid background of its own.
 const BG_VARS = ['--bg-page', '--bg', '--bg-base', '--page-bg', '--color-bg', '--surface-page', '--canvas-0',
   '--paper', '--paper-1', '--k-bg', '--gl-bg', '--gf-bg', '--ds-paper', '--neu-surface', '--surface', '--window-bg'];
+const SKIN_TEXT = {
+  '--rio-skin-chrome': 'text-muted',
+  '--rio-skin-sidebar': 'text-muted',
+  '--rio-skin-field': 'text',
+  '--rio-skin-table-header': 'text-muted',
+  '--rio-c-rail-fill': 'text-muted',
+};
 
 async function checkProseSelectors(page) {
   const source = `
@@ -132,13 +140,75 @@ async function checkStylesheet(page, css, cssPath, manifest, result) {
   }, css);
   result.errors.push(...new Set(parsed.errors));
   const listed = new Set([...(manifest.assets || []), ...(manifest.remoteFonts || [])].map((f) => f.path));
-  const missing = new Set();
+  const referenced = new Set();
+  for (const [, url] of code.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) {
+    const local = url.trim().split(/[?#]/)[0];
+    if (!/^assets\/(?:[\w.-]+\/)*[\w.-]+$/.test(local) || local.split('/').some((part) => part === '..')) {
+      result.errors.push(`asset URL escapes the theme: ${url}`);
+    } else if (!listed.has(local)) {
+      result.errors.push(`asset URL is absent from the manifest: ${url}`);
+    } else {
+      referenced.add(local);
+    }
+  }
   for (const font of new Set(parsed.fonts)) {
     const local = font.split(/[?#]/)[0];
     if (!listed.has(local)) result.errors.push(`font source is absent from the manifest: ${font}`);
-    else if (!fs.existsSync(path.join(path.dirname(cssPath), local))) missing.add(local);
   }
-  if (missing.size) result.warnings.push(`${missing.size} local font files are missing. Run tools/fetch_theme_assets.py to fetch assets.`);
+  for (const asset of listed) {
+    if (!referenced.has(asset)) result.errors.push(`manifest asset is unreferenced: ${asset}`);
+    if (!fs.existsSync(path.join(path.dirname(cssPath), asset))) result.errors.push(`missing asset: ${asset}`);
+  }
+}
+
+async function checkThemeSwitch(browser, manifests) {
+  const page = await browser.newPage();
+  const origin = 'http://rio-theme.test';
+  const files = new Map([['/rio-theme.js', ['text/javascript', path.join(THEMES, 'rio-theme.js')]]]);
+  for (const id of Object.keys(manifests)) {
+    files.set(`/${id}/theme.css`, ['text/css', path.join(THEMES, id, 'theme.css')]);
+  }
+  await page.route('**/*', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin) return route.abort();
+    const request = url.pathname;
+    const file = files.get(request);
+    if (file) return route.fulfill({ contentType: file[0], path: file[1] });
+    if (request === '/') return route.fulfill({ contentType: 'text/html', body:
+      fs.readFileSync(path.join(__dirname, 'fixtures/mos-theme-switch.html'), 'utf8') });
+    const manifest = manifests[request.split('/')[1]];
+    if (!manifest || !request.endsWith('/theme.json')) return route.abort();
+    const { schemes, defaultScheme, schemeAliases, modes, defaultMode, defaultSchemes } = manifest;
+    return route.fulfill({ json: { css: 'theme.css', schemes: schemes.map((id) => ({ id })),
+      defaultScheme, schemeAliases, modes, defaultMode, skin: defaultSchemes && 'mos' } });
+  });
+  try {
+    await page.goto(origin);
+    for (const [id, manifest] of Object.entries(manifests)) {
+      const alias = Object.keys(manifest.schemeAliases)[0];
+      const observed = await page.evaluate(async ({ id, alias }) => {
+        const root = document.documentElement;
+        const get = () => {
+          const links = [...document.querySelectorAll('link[rel=stylesheet]')];
+          return { theme: root.dataset.theme, scheme: root.dataset.scheme, skin: root.dataset.themeSkin,
+            links: links.map((link) => [new URL(link.href).pathname, link.id]),
+            filled: !!getComputedStyle(root).getPropertyValue('--rio-bg').trim() };
+        };
+        await window.RioTheme.setTheme(id, { scheme: 'constructor' });
+        const fallback = get();
+        if (alias) await window.RioTheme.setTheme(id, { scheme: alias });
+        return { fallback, alias: get() };
+      }, { id, alias });
+      for (const [value, expectedScheme] of [[observed.fallback, manifest.defaultScheme],
+        [observed.alias, alias ? manifest.schemeAliases[alias] : manifest.defaultScheme]]) {
+        assert.deepEqual(value, { theme: id, scheme: expectedScheme,
+          skin: manifest.defaultSchemes ? 'mos' : undefined, links: [[`/${id}/theme.css`, 'rio-theme']], filled: true },
+        `${id} theme switch`);
+      }
+    }
+  } finally {
+    await page.close();
+  }
 }
 
 async function checkComponents(page, tmp, manifest, result) {
@@ -301,7 +371,7 @@ async function main() {
     await page.goto(`file://${html}`, { waitUntil: 'load' });
 
     const bgVars = m.backgroundVar ? [m.backgroundVar] : BG_VARS;
-    const snap = (attrs, nested) => page.evaluate(({ attrs, nested, vars, bgVars, semanticKinds, aaVariables, onSources }) => {
+    const snap = (attrs, nested) => page.evaluate(({ attrs, nested, vars, bgVars, semanticKinds, aaVariables, onSources, skinRoles }) => {
       const root = document.documentElement;
       const nest = document.getElementById('nest');
       for (const a of ['data-scheme', 'data-mode', 'data-surface']) { root.removeAttribute(a); nest.removeAttribute(a); }
@@ -358,6 +428,7 @@ async function main() {
       }));
       const onColors = Object.fromEntries(Object.entries(onSources).map(([key, source]) =>
         [key, resolveColor(source.startsWith('--') ? `var(${source})` : source, key)]));
+      const skin = Object.fromEntries(skinRoles.map((role) => [role, resolveColor(`var(${role})`)]));
       // Include the fills shared controls derive from semantic colors, including interaction tints.
       const derived = {
         sunken: resolveColor('color-mix(in oklab, var(--rio-ink) var(--rio-legible-surface-tint, 6%), var(--rio-bg))'),
@@ -371,8 +442,9 @@ async function main() {
       probeEl.style.backgroundColor = '';
       const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
       const luminance = px[3] >= 200 ? 0.2126 * lin(px[0]) + 0.7152 * lin(px[1]) + 0.0722 * lin(px[2]) : null;
-      return { values, luminance, source, rio, aa, onColors, rawColors, derived };
-    }, { attrs, nested, vars, bgVars, semanticKinds: m.semantic || {}, aaVariables: tier.variables, onSources: m.legibilityOnColors || {} });
+      return { values, luminance, source, rio, aa, onColors, rawColors, derived, skin };
+    }, { attrs, nested, vars, bgVars, semanticKinds: m.semantic || {}, aaVariables: tier.variables,
+      onSources: m.legibilityOnColors || {}, skinRoles: m.defaultSchemes ? Object.keys(SKIN_TEXT) : [] });
 
     const diff = (a, b) => vars.filter((v) => a.values[v] !== b.values[v]);
     const result = { errors: [], warnings: [], appearance: {}, backgroundSource: null };
@@ -451,6 +523,45 @@ async function main() {
     }
     const snaps = {};
     for (const s of m.schemes) snaps[s] = await snap({ 'data-scheme': s });
+    if (m.defaultSchemes) {
+      for (const [appearance, scheme] of Object.entries(m.defaultSchemes)) {
+        if (snaps[scheme]?.values['color-scheme'] !== appearance) {
+          result.errors.push(`invalid ${appearance} default ${scheme}`);
+        }
+      }
+      const invalid = { 'data-scheme': 'unknown-scheme' };
+      const other = m.schemes.find((s) => s !== m.defaultScheme) || m.defaultScheme;
+      for (const actual of [await snap(invalid), await snap({ 'data-scheme': other }, invalid)]) {
+        if (diff(actual, snaps[m.defaultScheme]).length) result.errors.push('unknown scheme does not fall back');
+        tier.check(actual, result, 'unknown scheme', snaps[m.defaultScheme]);
+      }
+    }
+    for (const [alias, scheme] of Object.entries(m.schemeAliases || {})) {
+      const attrs = { 'data-scheme': alias };
+      const nestedUnder = { 'data-scheme': m.schemes.find((id) => id !== scheme) || scheme };
+      for (const actual of [await snap(attrs), await snap(nestedUnder, attrs)]) {
+        const changed = diff(actual, snaps[scheme]);
+        if (changed.length) result.errors.push(`scheme alias ${alias} differs from ${scheme}: ${changed.join(', ')}`);
+        tier.check(actual, result, `alias ${alias}`, snaps[scheme]);
+      }
+    }
+    for (const [alias, modes] of Object.entries(m.legacyModeAliases || {})) {
+      for (const [mode, scheme] of Object.entries(modes)) {
+        const attrs = { 'data-scheme': alias, 'data-mode': mode };
+        const nestedUnder = { 'data-scheme': m.schemes.find((id) => id !== scheme) || scheme };
+        const cases = [await snap(attrs), await snap(nestedUnder, attrs)];
+        if (alias === m.legacyDefaultScheme) {
+          const modeOnly = { 'data-mode': mode };
+          cases.push(await snap(modeOnly), await snap(nestedUnder, modeOnly));
+        }
+        for (const actual of cases) {
+          const label = `legacy mode ${alias}/${mode}`;
+          const changed = diff(actual, snaps[scheme]);
+          if (changed.length) result.errors.push(`${label} differs from ${scheme}: ${changed.join(', ')}`);
+          tier.check(actual, result, label, snaps[scheme]);
+        }
+      }
+    }
 
     const d = diff(untagged, snaps[m.defaultScheme]);
     if (d.length) result.errors.push(`untagged page differs from data-scheme="${m.defaultScheme}" in ${d.length} variables (e.g. ${d.slice(0, 3).join(', ')})`);
@@ -462,7 +573,16 @@ async function main() {
       const sig = JSON.stringify(snapshot.values);
       if (seen[sig] && s !== m.defaultScheme) result.errors.push(`scheme ${s} is identical to ${seen[sig]}`);
       seen[sig] = seen[sig] || s;
-      if (snapshot.luminance !== null) result.appearance[s] = snapshot.luminance < 0.18 ? 'dark' : 'light';
+      if (m.appearances[s]) {
+        result.appearance[s] = m.appearances[s];
+        if (snapshot.values['color-scheme'] !== m.appearances[s]) {
+          result.errors.push(`scheme ${s} disagrees with its registered appearance`);
+        }
+        for (const role of m.skinRoles) {
+          if (!snapshot.values[role]) result.errors.push(`${role} does not resolve in ${s}`);
+        }
+        tier.checkSkinSurfaces(snapshot, SKIN_TEXT, result, s);
+      } else if (snapshot.luminance !== null) result.appearance[s] = snapshot.luminance < 0.18 ? 'dark' : 'light';
       else result.warnings.push(`scheme ${s} has no measurable page background, so its appearance is unknown`);
       result.backgroundSource = result.backgroundSource || snapshot.source;
       const other = m.schemes.find((x) => x !== s) || s;
@@ -524,8 +644,11 @@ async function main() {
     await checkStylesheet(page, css, cssPath, m, result);
     await checkComponents(page, tmp, m, result);
     await checkProse(page, tmp, cssPath, m, result);
+    if (m.defaultSchemes) await checkChoices(page, m, result);
+    if (id === 'bauhaus') await checkChoiceLayout(page, m.defaultScheme, result);
     report[id] = result;
   }
+  await checkThemeSwitch(browser, manifests);
   await browser.close();
   fs.rmSync(tmp, { recursive: true, force: true });
   if (updateBaseline) {

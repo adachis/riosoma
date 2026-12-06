@@ -47,6 +47,8 @@ export interface DownloadOptions {
   body?: string;
   /** Hands back answers outside 2xx instead of refusing them, for callers that read the status */
   anyStatus?: boolean;
+  /** Leaves redirects to callers with their own rules for the next request */
+  redirect?: 'manual';
 }
 
 export interface Download {
@@ -174,6 +176,7 @@ export async function download(address: string, options: DownloadOptions): Promi
     const incoming = await request(url, await checkedAddress(url, options), options, headers);
     const status = incoming.statusCode ?? 0;
     if (
+      options.redirect !== 'manual' &&
       status >= 300 &&
       status < 400 &&
       incoming.headers.location &&
@@ -202,8 +205,10 @@ export async function download(address: string, options: DownloadOptions): Promi
     incoming.setTimeout(options.timeoutMs ?? TIMEOUT_MS, () =>
       incoming.destroy(new DownloadError('failed', 'timeout')),
     );
+    const body = Readable.from(limited(incoming, options.maxBytes), { objectMode: false });
+    body.once('close', () => incoming.destroy());
     return {
-      body: Readable.from(limited(incoming, options.maxBytes), { objectMode: false }),
+      body,
       declaredBytes,
       status,
       headers: incoming.headers,

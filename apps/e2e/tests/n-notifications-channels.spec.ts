@@ -203,15 +203,21 @@ test('notification channels work on a phone with keyboard controls and device ac
       name: 'Teams Sender',
       email: 'notifications-sender@exampleorganization.onmicrosoft.test',
     };
+    // WebKit refuses a fulfilled redirect, so the stand-in answers with a page that refreshes
+    // to the landing URL.  The browser loads that URL as a new document, just as after a real
+    // server redirect, and no script runs on the way.
     await route.fulfill({
-      status: 302,
-      headers: { location: '/settings/notifications?connected=microsoft-teams#organization' },
+      status: 200,
+      contentType: 'text/html',
+      body: '<!doctype html><meta http-equiv="refresh" content="0; url=/settings/notifications?connected=microsoft-teams#organization">',
     });
   });
   await page.reload();
   await channel.selectOption('teams');
   await expect(signInWithMicrosoft).toBeEnabled();
   await signInWithMicrosoft.press('Enter');
+  // The refresh must keep both the query and the fragment of the landing URL.
+  await expect(page).toHaveURL(`${base()}/settings/notifications?connected=microsoft-teams#organization`);
   const account = page.getByText(
     'Connected as Teams Sender (notifications-sender@exampleorganization.onmicrosoft.test)',
   );

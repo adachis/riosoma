@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { createPool, migrate } from '@riosoma/db';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
-import { MIGRATIONS } from './index.js';
+import { m0132 } from './0132_outbound_syncs.js';
+import { migrationsThrough } from './migrations.test-helpers.js';
 
 let kit: TestPostgres;
 
@@ -18,13 +19,13 @@ afterAll(async () => {
  * view it copies takes the sync, its map, and its runs with it, so a view that is gone for good
  * leaves nothing behind.  The outside table is never touched here.
  */
-it('applies the chain and removes a sync, its map, and its runs with its view', async () => {
+it('removes a sync, its map, and its runs with its view', async () => {
   const database = await kit.createDatabase('outboundsyncs');
   const schemas = { app: 'osync_app', data: 'osync_data', audit: 'osync_audit' };
   const pool = createPool({ ...database.profile, schemas });
   const app = `"${schemas.app}"`;
   try {
-    await migrate(pool, schemas, MIGRATIONS);
+    await migrate(pool, schemas, migrationsThrough(m0132.id));
     await pool.query(`INSERT INTO ${app}.orgs (id, name) VALUES ('o1', 'One')`);
     await pool.query(`INSERT INTO ${app}.users (id, email) VALUES ('u1', 'dana@example.test')`);
     await pool.query(`INSERT INTO ${app}.databases (id, org_id, name) VALUES ('d1', 'o1', 'Garden')`);

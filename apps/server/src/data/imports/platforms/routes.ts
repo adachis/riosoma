@@ -1,17 +1,22 @@
+import { Readable } from 'node:stream';
 import {
   AirtableImportId,
   AppError,
   DatabaseId,
+  FilePlatformImportRequest,
   IMPORT_PLATFORMS,
+  isFileImportPlatform,
   isImportDone,
   PlatformBasesRequest,
   PlatformImportRequest,
+  PlatformUploadId,
   SmartsheetImportRequest,
   type ImportPlatform,
   type PlatformBases,
   type PlatformImport,
   type PlatformImportList,
   type PlatformPreview,
+  type PlatformUploadResponse,
 } from '@riosoma/contracts';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -40,6 +45,7 @@ export async function platformImportRoutes(app: FastifyInstance): Promise<void> 
   const importer = new PlatformImporter(app);
   app.ctx.platformImports = importer;
   app.addHook('onReady', async () => {
+    await importer.uploads.initialize();
     importer.start();
   });
   app.addHook('onClose', async () => {
@@ -74,28 +80,74 @@ export async function platformImportRoutes(app: FastifyInstance): Promise<void> 
   );
 
   for (const platform of IMPORT_PLATFORMS) {
-    app.post(`/api/imports/${platform}/preview`, session, async (request): Promise<PlatformPreview> => {
-      const actor = requireActor(request);
-      if (actor.kind === 'guest') throw new AppError('forbidden', 'data.access.denied');
-      return importer.preview(
-        platform,
-        parse(platform === 'smartsheet' ? SmartsheetImportRequest : PlatformImportRequest, request.body),
-      );
-    });
-    app.post(`/api/imports/${platform}/bases`, session, async (request): Promise<PlatformBases> => {
-      const actor = requireActor(request);
-      if (actor.kind === 'guest') throw new AppError('forbidden', 'data.access.denied');
-      return { bases: await importer.bases(platform, parse(PlatformBasesRequest, request.body)) };
-    });
+    if (isFileImportPlatform(platform)) {
+      await app.register(async (plugin) => {
+        plugin.removeAllContentTypeParsers();
+        plugin.addContentTypeParser('*', (_request, payload, done) => {
+          done(null, payload);
+        });
+        plugin.post(
+          `/api/imports/${platform}/uploads`,
+          session,
+          async (request): Promise<PlatformUploadResponse> => {
+            const actor = requireActor(request);
+            if (actor.kind === 'guest') throw new AppError('forbidden', 'data.access.denied');
+            const rawUploadId = request.headers['x-upload-id'];
+            const rawRole = request.headers['x-file-role'];
+            const uploadId =
+              typeof rawUploadId === 'string' && rawUploadId
+                ? parse(PlatformUploadId, rawUploadId)
+                : undefined;
+            const role = rawRole === 'table' || rawRole === 'ddr' ? rawRole : undefined;
+            const payload = request.body instanceof Readable ? request.body : Readable.from([]);
+            const contentLength = Number(request.headers['content-length'] ?? 0) || undefined;
+            return importer.uploadFile(
+              actor,
+              platform,
+              {
+                rawName: request.headers['x-file-name'],
+                ...(uploadId ? { uploadId } : {}),
+                ...(role ? { role } : {}),
+                ...(contentLength ? { contentLength } : {}),
+              },
+              payload,
+            );
+          },
+        );
+      });
+      app.post(`/api/imports/${platform}/preview`, session, async (request): Promise<PlatformPreview> => {
+        const actor = requireActor(request);
+        if (actor.kind === 'guest') throw new AppError('forbidden', 'data.access.denied');
+        return importer.previewFile(actor, platform, parse(FilePlatformImportRequest, request.body));
+      });
+      app.post(`/api/imports/${platform}`, session, async (request): Promise<PlatformImport> => {
+        const actor = requireActor(request);
+        return importer.beginFile(actor, platform, parse(FilePlatformImportRequest, request.body));
+      });
+    } else {
+      app.post(`/api/imports/${platform}/preview`, session, async (request): Promise<PlatformPreview> => {
+        const actor = requireActor(request);
+        if (actor.kind === 'guest') throw new AppError('forbidden', 'data.access.denied');
+        return importer.preview(
+          platform,
+          parse(platform === 'smartsheet' ? SmartsheetImportRequest : PlatformImportRequest, request.body),
+        );
+      });
+      app.post(`/api/imports/${platform}/bases`, session, async (request): Promise<PlatformBases> => {
+        const actor = requireActor(request);
+        if (actor.kind === 'guest') throw new AppError('forbidden', 'data.access.denied');
+        return { bases: await importer.bases(platform, parse(PlatformBasesRequest, request.body)) };
+      });
 
-    app.post(`/api/imports/${platform}`, session, async (request): Promise<PlatformImport> => {
-      const actor = requireActor(request);
-      return importer.begin(
-        actor,
-        platform,
-        parse(platform === 'smartsheet' ? SmartsheetImportRequest : PlatformImportRequest, request.body),
-      );
-    });
+      app.post(`/api/imports/${platform}`, session, async (request): Promise<PlatformImport> => {
+        const actor = requireActor(request);
+        return importer.begin(
+          actor,
+          platform,
+          parse(platform === 'smartsheet' ? SmartsheetImportRequest : PlatformImportRequest, request.body),
+        );
+      });
+    }
 
     app.get(`/api/imports/${platform}`, session, async (request): Promise<PlatformImportList> => {
       const actor = requireActor(request);

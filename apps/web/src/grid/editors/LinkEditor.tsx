@@ -375,7 +375,7 @@ export function LinkPicker({
                 const item = current?.fields.find((item) => item.id === id);
                 return item ? (
                   <span key={id}>
-                    <span className="rio-link-picker__detail-name">{item.name}</span>
+                    <span>{item.name}</span>
                     <LinkValue
                       field={item}
                       value={match.values[id] ?? null}

@@ -1,3 +1,4 @@
+import { resolveScheme } from '@riosoma/tokens';
 import { trustedDocument } from '../../../security/trusted-types';
 import { Select, ListBoxItem, SortableList, SortableItem, SegmentedControl } from '@riosoma/ui';
 import { useState, type ReactNode } from 'react';
@@ -7,6 +8,7 @@ import { DialogTrigger } from 'react-aria-components';
 import {
   SiteSettings,
   LIMITS,
+  resolveThemePick,
   type CustomDomain,
   type InterfaceMeta,
   type PublishedSite,
@@ -75,7 +77,12 @@ function SiteEditor({ value, session, schema, initial }: Props & { initial: Publ
   const client = useQueryClient();
   const [settings, setSettings] = useState<SiteSettings>(
     () =>
-      initial?.settings ?? {
+      (initial?.settings
+        ? {
+            ...initial.settings,
+            theme: resolveThemePick(initial.settings.theme) ?? initial.settings.theme,
+          }
+        : null) ?? {
         slug: value.id.toLowerCase(),
         title: value.name,
         pages: value.pages.map((page, index) => ({
@@ -188,7 +195,7 @@ function SiteEditor({ value, session, schema, initial }: Props & { initial: Publ
       <label>
         {t({ id: 'settings.appearance.scheme', message: 'Color scheme' })}
         <select
-          value={settings.theme.scheme}
+          value={manifest.data ? resolveScheme(manifest.data, settings.theme.scheme) : settings.theme.scheme}
           onChange={(event) => update({ theme: { ...settings.theme, scheme: event.target.value } })}
         >
           {manifest.data?.schemes.map((scheme) => (

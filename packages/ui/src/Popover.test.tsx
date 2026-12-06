@@ -52,6 +52,28 @@ describe('Popover', () => {
     expect(popover.contains(document.activeElement)).toBe(true);
   });
 
+  it('carries the nearest scheme and writing direction into the portal', async () => {
+    render(
+      <div data-scheme="outer" dir="ltr">
+        <div data-testid="scope" data-scheme="inner" dir="rtl">
+          <DialogTrigger>
+            <Button>Filters</Button>
+            <Popover>Only failed queries</Popover>
+          </DialogTrigger>
+        </div>
+      </div>,
+    );
+    const trigger = screen.getByRole('button', { name: 'Filters' });
+    await userEvent.click(trigger);
+    const popover = await screen.findByRole('dialog');
+    expect(screen.getByTestId('scope').contains(popover)).toBe(false);
+    expect(popover.getAttribute('data-scheme')).toBe('inner');
+    expect(popover.getAttribute('dir')).toBe('rtl');
+
+    await userEvent.keyboard('{Escape}');
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it('closes on a press outside', async () => {
     render(
       <DialogTrigger>

@@ -1,0 +1,812 @@
+{
+  "themes": {
+    "industrial-retrofuturism": "industrial",
+    "retro-neo-future": "retro-neon-future"
+  },
+  "legacyDefaults": {
+    "art-deco": "lacquer",
+    "art-nouveau": "atelier",
+    "bauhaus": "werkbund",
+    "bitpixel": "midnight",
+    "boho": "clay",
+    "brutalist": "raw",
+    "brutalist-neo": "signal-jade",
+    "bubble": "bubble",
+    "chillhop": "loft",
+    "destiny": "destiny",
+    "diagram": "drafting",
+    "document": "mono",
+    "fashion": "salt",
+    "filigree": "gilt",
+    "funos": "house",
+    "gamer": "core",
+    "glitch": "signal",
+    "graffiti": "riot",
+    "groovy": "sunburst",
+    "holographic": "spectral",
+    "industrial": "red",
+    "japandi": "sumi",
+    "jmds": "hinomaru",
+    "kawaii": "peachy",
+    "london": "signal",
+    "magazine": "press",
+    "maximalist": "oi-prime",
+    "midcentury": "atomic",
+    "mos": "dark",
+    "museo": "gallery",
+    "nature": "grove",
+    "neumorph": "slate",
+    "optical-illusion": "ink-signal",
+    "palette": "house",
+    "panic-play": "signal",
+    "persona": "ink",
+    "pop-art": "signature",
+    "psone": "core",
+    "retro-90s": "arcade",
+    "retro-game-manual": "booklet",
+    "retro-neon-future": "platinum-amber",
+    "sketch": "field-notes",
+    "steampunk": "brass-and-soot",
+    "synthwave": "synthwave",
+    "system-7": "one-bit",
+    "victorian": "parlour",
+    "y2k": "rave"
+  },
+  "schemes": {
+    "bauhaus": {
+      "terracotta": "werkbund",
+      "harvest": "werkbund",
+      "lagoon": "atelier",
+      "neonmoss": "midnight",
+      "sorbet": "spectrum",
+      "seafoam": "atelier",
+      "sage": "atelier"
+    },
+    "bitpixel": {
+      "spectrum": "ember",
+      "voltage": "ember",
+      "apricot": "signal",
+      "mint": "matrix",
+      "candy": "signal",
+      "lagoon": "ember"
+    },
+    "boho": {
+      "spectrum": "desert",
+      "electric": "clay",
+      "coastal": "eucalyptus",
+      "lagoon": "desert",
+      "fern": "eucalyptus",
+      "candy": "peach",
+      "reef": "eucalyptus"
+    },
+    "chillhop": {
+      "boardwalk": "campfire",
+      "midnight-gold": "night",
+      "neon-dusk": "night",
+      "tide-pool": "campfire",
+      "bubblegum": "harbor",
+      "sea-glass": "harbor",
+      "sunset-deck": "soft-serve",
+      "sage": "campfire"
+    },
+    "diagram": {
+      "spectrum": "lagoon",
+      "voltage": "drafting",
+      "bisque": "lagoon",
+      "field": "lagoon",
+      "bubblegum": "drafting",
+      "tidewater": "lagoon",
+      "archive": "lagoon",
+      "sagebrush": "drafting"
+    },
+    "document": {
+      "mono": "mono-light",
+      "spectrum": "lagoon-light",
+      "midnight": "archive-light",
+      "electric": "electric-light",
+      "archive": "archive-light",
+      "apricot": "field-light",
+      "field": "field-light",
+      "lagoon": "lagoon-light",
+      "signal": "lagoon-light",
+      "candy": "electric-light",
+      "reef": "lagoon-light",
+      "press": "press-light",
+      "sage": "lagoon-light"
+    },
+    "fashion": {
+      "spectrum": "sage",
+      "voltage": "sage",
+      "terracotta": "sage",
+      "mint": "sage",
+      "neon": "noir",
+      "candy": "sage",
+      "lagoon": "sage",
+      "cobalt": "sage"
+    },
+    "filigree": {
+      "spectrum": "midnight-gilt",
+      "nocturne": "gilt",
+      "apricot": "porcelain",
+      "foundry": "midnight-gilt",
+      "verdigris": "gilt",
+      "absinthe": "gilt",
+      "confetti": "porcelain",
+      "lagoon": "gilt",
+      "ephemera": "porcelain"
+    },
+    "funos": {
+      "spectrum": "flag",
+      "peach": "navy",
+      "field": "navy",
+      "mint": "flag",
+      "candy": "flag",
+      "lagoon": "voltage",
+      "sage": "navy"
+    },
+    "gamer": {
+      "spectrum": "vaporwave",
+      "cobalt-flare": "neon-riot",
+      "soft-arcade": "vaporwave",
+      "ember-grove": "vaporwave",
+      "lagoon": "neon-riot",
+      "sunset-cup": "vaporwave",
+      "moss": "hydra"
+    },
+    "glitch": {
+      "spectrum": "signal",
+      "nightwatch": "signal",
+      "overdrive": "signal",
+      "bulletin": "signal",
+      "faded": "signal",
+      "campfire": "signal",
+      "candy": "signal",
+      "beacon": "signal",
+      "kiosk": "signal",
+      "moss": "vhs"
+    },
+    "japandi": {
+      "kiln": "setouchi",
+      "kabuki": "momiji",
+      "shinrin": "sakura",
+      "kokedama": "yozora",
+      "amezaiku": "momiji",
+      "nagisa": "setouchi",
+      "kitsune": "momiji"
+    },
+    "jmds": {
+      "tanaka": "hinomaru",
+      "riso": "hinomaru",
+      "showa": "hinomaru",
+      "sakura": "hinomaru"
+    },
+    "kawaii": {
+      "poppy": "bubblegum",
+      "harvest": "bubblegum",
+      "neonmoss": "midnight",
+      "lagoon": "bubblegum",
+      "sunbake": "bubblegum",
+      "sage": "bubblegum"
+    },
+    "london": {
+      "spectral": "signal",
+      "nightbus": "night-bus",
+      "neon": "signal",
+      "terracotta": "ledger",
+      "depot": "ledger",
+      "verdant": "signal",
+      "mintpunch": "mint-punch",
+      "sherbet": "signal",
+      "lagoon": "signal",
+      "sage": "signal"
+    },
+    "magazine": {
+      "spectrum": "broadsheet",
+      "voltage": "midnight",
+      "apricot": "broadsheet",
+      "almanac": "broadsheet",
+      "verdigris": "broadsheet",
+      "sherbet": "broadsheet",
+      "lagoon": "broadsheet",
+      "signal": "broadsheet",
+      "sage": "broadsheet"
+    },
+    "maximalist": {
+      "oi-noir": "noir",
+      "lime-siren": "oi-prime",
+      "cyan-blast": "violet-shock",
+      "amber-alarm": "violet-shock",
+      "bubble-mint": "violet-shock",
+      "sport-strip": "violet-shock",
+      "mist-clash": "violet-shock"
+    },
+    "midcentury": {
+      "atomic": "atomic-day",
+      "neon-noir": "nightfall",
+      "harbor": "cabin",
+      "apricot": "cabin",
+      "candy": "cabin",
+      "poolside": "cabin",
+      "spectrum": "cabin",
+      "sage": "cabin"
+    },
+    "museo": {
+      "gallery": "gallery-light",
+      "spectrum": "gallery-light",
+      "voltage": "gallery-light",
+      "terracotta": "gallery-light",
+      "depot": "archive",
+      "verdigris": "archive",
+      "nocturne": "midnight",
+      "playbill": "archive",
+      "lagoon": "archive",
+      "bauhaus": "archive",
+      "sage": "archive"
+    },
+    "optical-illusion": {
+      "ink-signal": "monochrome",
+      "signal-flag": "spectrum-wheel",
+      "warm-clay": "spectrum-wheel",
+      "field-slate": "spectrum-wheel",
+      "deep-mint": "spectrum-wheel",
+      "candy-pop": "spectrum-wheel",
+      "teal-punch": "spectrum-wheel",
+      "cobalt-cream": "spectrum-wheel",
+      "sage-fog": "spectrum-wheel"
+    },
+    "palette": {
+      "house": "spectrum-light",
+      "spectrum": "spectrum-light",
+      "midnight": "spectrum-dark",
+      "voltage": "cadet-light",
+      "cadet": "cadet-light",
+      "blush": "spectrum-light",
+      "timber": "spectrum-light",
+      "seafoam": "spectrum-light",
+      "fathom": "spectrum-dark",
+      "sherbet": "cadet-light",
+      "lagoon": "cadet-light",
+      "ember": "cadet-light",
+      "fieldstone": "spectrum-light"
+    },
+    "panic-play": {
+      "midnight": "midnight-dark"
+    },
+    "persona": {
+      "sherbet": "spectrum",
+      "campfire": "spectrum",
+      "verdant": "ember",
+      "mintshock": "spectrum",
+      "bubblegum": "spectrum",
+      "lagoon": "spectrum",
+      "sage": "spectrum"
+    },
+    "pop-art": {
+      "signature": "newsprint",
+      "spectrum": "voltage",
+      "sherbet": "bubblegum",
+      "dockside": "bubblegum",
+      "mint": "bubblegum",
+      "lagoon": "voltage",
+      "pressroom": "voltage",
+      "sage": "bubblegum"
+    },
+    "retro-90s": {
+      "arcade": "memphis",
+      "spectrum": "voltage",
+      "sandlot": "voltage",
+      "peach": "memphis",
+      "campfire": "voltage",
+      "mintwave": "memphis",
+      "neonfern": "voltage",
+      "bubblegum": "memphis",
+      "poolside": "voltage",
+      "playbill": "voltage",
+      "sagebrush": "memphis"
+    },
+    "retro-game-manual": {
+      "newsprint": "newsprint-light",
+      "spectrum": "newsprint-light",
+      "neon": "newsprint-light",
+      "issue": "field-guide-light",
+      "sunbleached": "newsprint-light",
+      "fieldguide": "newsprint-light",
+      "aqua": "newsprint-light",
+      "circuit": "newsprint-light",
+      "bubblegum": "newsprint-light",
+      "signal": "field-guide-light",
+      "letterpress": "newsprint-light",
+      "sage": "newsprint-light"
+    },
+    "retro-neon-future": {
+      "spectrum": "cadet-light",
+      "arcade": "cadet-light",
+      "cadet": "cadet-light",
+      "sorbet": "cadet-light",
+      "ember": "cadet-light",
+      "coolant": "coolant-light",
+      "cathode": "coolant-light",
+      "bubblegum": "cadet-light",
+      "seasignal": "cadet-light",
+      "kiosk": "platinum-amber",
+      "fatigue": "coolant-light"
+    },
+    "steampunk": {
+      "parlour-rose": "parlor-rose"
+    },
+    "synthwave": {
+      "spectrum": "ember",
+      "midnight": "midnight-gold",
+      "signal": "ember",
+      "peach": "ember",
+      "dune": "ember",
+      "mint": "mint-circuit",
+      "bubblegum": "ember",
+      "reef": "ember",
+      "sage": "mint-circuit"
+    },
+    "victorian": {
+      "gaslight": "menagerie",
+      "almanack": "pantomime",
+      "tearoom": "pantomime",
+      "absinthe": "pantomime",
+      "confectionery": "menagerie",
+      "seabathing": "pantomime",
+      "fernery": "pantomime"
+    },
+    "y2k": {
+      "spectrum": "bubblegum",
+      "siren": "bubblegum",
+      "sherbet": "bubblegum",
+      "arcade": "bubblegum",
+      "lagoon": "bubblegum",
+      "sage": "aqua"
+    }
+  },
+  "modes": {
+    "bubble": {
+      "bubble": {
+        "dark": "bubble-dark",
+        "light": "bubble"
+      },
+      "spectrum": {
+        "dark": "spectrum-dark",
+        "light": "spectrum"
+      },
+      "midnight": {
+        "dark": "midnight-dark",
+        "light": "midnight"
+      },
+      "voltage": {
+        "dark": "voltage-dark",
+        "light": "voltage"
+      },
+      "signal": {
+        "dark": "signal-dark",
+        "light": "signal"
+      },
+      "blush": {
+        "dark": "blush-dark",
+        "light": "blush"
+      },
+      "ember": {
+        "dark": "ember-dark",
+        "light": "ember"
+      },
+      "reef": {
+        "dark": "reef-dark",
+        "light": "reef"
+      },
+      "moss": {
+        "dark": "moss-dark",
+        "light": "moss"
+      },
+      "candy": {
+        "dark": "candy-dark",
+        "light": "candy"
+      },
+      "lagoon": {
+        "dark": "lagoon-dark",
+        "light": "lagoon"
+      },
+      "flare": {
+        "dark": "flare-dark",
+        "light": "flare"
+      },
+      "fern": {
+        "dark": "fern-dark",
+        "light": "fern"
+      }
+    },
+    "chillhop": {
+      "loft": {
+        "dark": "night",
+        "light": "loft"
+      },
+      "night": {
+        "dark": "night",
+        "light": "loft"
+      },
+      "boardwalk": {
+        "dark": "night",
+        "light": "campfire"
+      },
+      "midnight-gold": {
+        "dark": "night",
+        "light": "soft-serve"
+      },
+      "neon-dusk": {
+        "dark": "night",
+        "light": "soft-serve"
+      },
+      "harbor": {
+        "dark": "night",
+        "light": "harbor"
+      },
+      "soft-serve": {
+        "dark": "night",
+        "light": "soft-serve"
+      },
+      "campfire": {
+        "dark": "night",
+        "light": "campfire"
+      },
+      "tide-pool": {
+        "dark": "night",
+        "light": "campfire"
+      },
+      "fern-flare": {
+        "dark": "fern-flare",
+        "light": "loft"
+      },
+      "bubblegum": {
+        "dark": "night",
+        "light": "harbor"
+      },
+      "sea-glass": {
+        "dark": "night",
+        "light": "harbor"
+      },
+      "sunset-deck": {
+        "dark": "night",
+        "light": "soft-serve"
+      },
+      "sage": {
+        "dark": "night",
+        "light": "campfire"
+      }
+    },
+    "glitch": {
+      "signal": {
+        "dark": "signal",
+        "light": "bulletin-light"
+      },
+      "spectrum": {
+        "dark": "signal",
+        "light": "kiosk-light"
+      },
+      "nightwatch": {
+        "dark": "signal",
+        "light": "kiosk-light"
+      },
+      "overdrive": {
+        "dark": "signal",
+        "light": "kiosk-light"
+      },
+      "bulletin": {
+        "dark": "signal",
+        "light": "bulletin-light"
+      },
+      "faded": {
+        "dark": "signal",
+        "light": "beacon-light"
+      },
+      "campfire": {
+        "dark": "signal",
+        "light": "kiosk-light"
+      },
+      "coolant": {
+        "dark": "coolant",
+        "light": "bulletin-light"
+      },
+      "vhs": {
+        "dark": "vhs",
+        "light": "bulletin-light"
+      },
+      "candy": {
+        "dark": "signal",
+        "light": "kiosk-light"
+      },
+      "beacon": {
+        "dark": "signal",
+        "light": "beacon-light"
+      },
+      "kiosk": {
+        "dark": "signal",
+        "light": "kiosk-light"
+      },
+      "moss": {
+        "dark": "vhs",
+        "light": "kiosk-light"
+      }
+    },
+    "holographic": {
+      "spectral": {
+        "dark": "spectral",
+        "light": "spectral-light"
+      },
+      "midnight": {
+        "dark": "midnight",
+        "light": "midnight-light"
+      },
+      "ultraviolet": {
+        "dark": "ultraviolet",
+        "light": "ultraviolet-light"
+      },
+      "signal": {
+        "dark": "signal",
+        "light": "signal-light"
+      },
+      "apricot": {
+        "dark": "apricot",
+        "light": "apricot-light"
+      },
+      "terracotta": {
+        "dark": "terracotta",
+        "light": "terracotta-light"
+      },
+      "lagoon": {
+        "dark": "lagoon",
+        "light": "lagoon-light"
+      },
+      "foliage": {
+        "dark": "foliage",
+        "light": "foliage-light"
+      },
+      "bubblegum": {
+        "dark": "bubblegum",
+        "light": "bubblegum-light"
+      },
+      "reef": {
+        "dark": "reef",
+        "light": "reef-light"
+      },
+      "sandstone": {
+        "dark": "sandstone",
+        "light": "sandstone-light"
+      },
+      "sage": {
+        "dark": "sage",
+        "light": "sage-light"
+      }
+    },
+    "magazine": {
+      "press": {
+        "dark": "midnight",
+        "light": "press"
+      },
+      "spectrum": {
+        "dark": "midnight",
+        "light": "broadsheet"
+      },
+      "midnight": {
+        "dark": "midnight",
+        "light": "press"
+      },
+      "voltage": {
+        "dark": "midnight",
+        "light": "broadsheet"
+      },
+      "broadsheet": {
+        "dark": "neonpine",
+        "light": "broadsheet"
+      },
+      "apricot": {
+        "dark": "midnight",
+        "light": "broadsheet"
+      },
+      "almanac": {
+        "dark": "midnight",
+        "light": "broadsheet"
+      },
+      "verdigris": {
+        "dark": "neonpine",
+        "light": "broadsheet"
+      },
+      "neonpine": {
+        "dark": "neonpine",
+        "light": "broadsheet"
+      },
+      "sherbet": {
+        "dark": "midnight",
+        "light": "broadsheet"
+      },
+      "lagoon": {
+        "dark": "midnight",
+        "light": "broadsheet"
+      },
+      "signal": {
+        "dark": "midnight",
+        "light": "broadsheet"
+      },
+      "sage": {
+        "dark": "neonpine",
+        "light": "broadsheet"
+      }
+    },
+    "palette": {
+      "house": {
+        "dark": "spectrum-dark",
+        "light": "spectrum-light"
+      },
+      "spectrum": {
+        "dark": "spectrum-dark",
+        "light": "spectrum-light"
+      },
+      "midnight": {
+        "dark": "spectrum-dark",
+        "light": "spectrum-light"
+      },
+      "voltage": {
+        "dark": "cadet-dark",
+        "light": "cadet-light"
+      },
+      "cadet": {
+        "dark": "cadet-dark",
+        "light": "cadet-light"
+      },
+      "blush": {
+        "dark": "spectrum-dark",
+        "light": "spectrum-light"
+      },
+      "timber": {
+        "dark": "spectrum-dark",
+        "light": "spectrum-light"
+      },
+      "seafoam": {
+        "dark": "spectrum-dark",
+        "light": "spectrum-light"
+      },
+      "fathom": {
+        "dark": "spectrum-dark",
+        "light": "spectrum-light"
+      },
+      "sherbet": {
+        "dark": "cadet-dark",
+        "light": "cadet-light"
+      },
+      "lagoon": {
+        "dark": "cadet-dark",
+        "light": "cadet-light"
+      },
+      "ember": {
+        "dark": "cadet-dark",
+        "light": "cadet-light"
+      },
+      "fieldstone": {
+        "dark": "cadet-dark",
+        "light": "spectrum-light"
+      }
+    },
+    "retro-game-manual": {
+      "booklet": {
+        "dark": "midnight",
+        "light": "booklet"
+      },
+      "newsprint": {
+        "dark": "newsprint-dark",
+        "light": "newsprint-light"
+      },
+      "spectrum": {
+        "dark": "field-guide-dark",
+        "light": "newsprint-light"
+      },
+      "midnight": {
+        "dark": "midnight",
+        "light": "booklet"
+      },
+      "neon": {
+        "dark": "midnight",
+        "light": "newsprint-light"
+      },
+      "issue": {
+        "dark": "field-guide-dark",
+        "light": "field-guide-light"
+      },
+      "sunbleached": {
+        "dark": "field-guide-dark",
+        "light": "newsprint-light"
+      },
+      "fieldguide": {
+        "dark": "field-guide-dark",
+        "light": "newsprint-light"
+      },
+      "aqua": {
+        "dark": "newsprint-dark",
+        "light": "newsprint-light"
+      },
+      "circuit": {
+        "dark": "field-guide-dark",
+        "light": "newsprint-light"
+      },
+      "bubblegum": {
+        "dark": "field-guide-dark",
+        "light": "newsprint-light"
+      },
+      "signal": {
+        "dark": "field-guide-dark",
+        "light": "field-guide-light"
+      },
+      "letterpress": {
+        "dark": "midnight",
+        "light": "newsprint-light"
+      },
+      "sage": {
+        "dark": "field-guide-dark",
+        "light": "newsprint-light"
+      }
+    },
+    "retro-neon-future": {
+      "platinum-amber": {
+        "crt": "phosphor-crt",
+        "dark": "phosphor-crt",
+        "light": "platinum-amber"
+      },
+      "spectrum": {
+        "crt": "phosphor-crt",
+        "dark": "phosphor-crt",
+        "light": "cadet-light"
+      },
+      "arcade": {
+        "crt": "phosphor-crt",
+        "dark": "cadet-dark",
+        "light": "cadet-light"
+      },
+      "cadet": {
+        "crt": "phosphor-crt",
+        "dark": "cadet-dark",
+        "light": "cadet-light"
+      },
+      "sorbet": {
+        "crt": "phosphor-crt",
+        "dark": "cadet-dark",
+        "light": "cadet-light"
+      },
+      "ember": {
+        "crt": "phosphor-crt",
+        "dark": "phosphor-crt",
+        "light": "cadet-light"
+      },
+      "coolant": {
+        "crt": "phosphor-crt",
+        "dark": "coolant-dark",
+        "light": "coolant-light"
+      },
+      "cathode": {
+        "crt": "phosphor-crt",
+        "dark": "coolant-dark",
+        "light": "coolant-light"
+      },
+      "bubblegum": {
+        "crt": "phosphor-crt",
+        "dark": "cadet-dark",
+        "light": "cadet-light"
+      },
+      "seasignal": {
+        "crt": "phosphor-crt",
+        "dark": "cadet-dark",
+        "light": "cadet-light"
+      },
+      "kiosk": {
+        "crt": "phosphor-crt",
+        "dark": "phosphor-crt",
+        "light": "platinum-amber"
+      },
+      "fatigue": {
+        "crt": "phosphor-crt",
+        "dark": "phosphor-crt",
+        "light": "coolant-light"
+      }
+    }
+  }
+}

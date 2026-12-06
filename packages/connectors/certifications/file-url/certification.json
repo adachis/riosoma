@@ -1,7 +1,7 @@
 {
   "connector": "file-url",
-  "version": "0.95.0",
-  "date": "2026-11-26T03:11:29.748Z",
+  "version": "0.96.0-rc.1",
+  "date": "2026-12-05T19:34:39.986Z",
   "serverVersionTested": "Riosoma-Test-Fleet/1.0",
   "capabilitiesPassed": [
     "describe",

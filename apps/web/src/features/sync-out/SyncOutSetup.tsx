@@ -2,13 +2,19 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLingui } from '@lingui/react/macro';
 import {
   AIRTABLE_SYNC_OUT_SCOPES,
+  DESTINATION_LIMITS,
+  DESTINATION_NAMES,
+  SMARTSHEET_REGION_IDS,
   LIMITS,
   newId,
   SYNC_OUT_INTERVALS,
   type DestinationInput,
   type DestinationKind,
   type DestinationPlace,
+  type DestinationPlaces,
   type OutboundSync,
+  type SmartsheetContainer,
+  type SmartsheetRegion,
   type SyncOutInterval,
 } from '@riosoma/contracts';
 import {
@@ -36,12 +42,13 @@ import { lookupPlaces, previewSyncOut, sendSyncOutCommand, useRequest } from './
 import { ColumnPreview } from './ColumnPreview';
 import { AIRTABLE_TOKEN_URL, useSyncOutWords } from './words';
 
-const KIND_INFO: Record<DestinationKind, { name: string; description: string }> = {
-  airtable: { name: 'Airtable', description: 'A table in one of your bases' },
-  smartsheet: { name: 'Smartsheet', description: 'A sheet in your account' },
-};
-
 const STEPS = 4;
+
+/** A workspace or folder offered as a place to create a sheet. */
+type ContainerPlace = NonNullable<DestinationPlaces['containers']>[number];
+
+const containerKeyOf = (place: ContainerPlace) => `${place.kind}:${place.id}`;
+const writableContainer = (place: ContainerPlace) => place.canWrite && place.canCreate;
 
 /** The field error a places call carries when the token itself was refused, else null. */
 function tokenError(error: unknown): string | null {
@@ -76,27 +83,61 @@ export function SyncOutSetup({
   const [step, setStep] = useState(1);
   const [kind, setKind] = useState<DestinationKind>(kinds[0] ?? 'airtable');
   const [token, setToken] = useState('');
+  const [region, setRegion] = useState<SmartsheetRegion>('us');
+  const [containerKey, setContainerKey] = useState<string | null>(null);
+  // Folders opened one level at a time, root first.  Each level keeps its own listing, so going
+  // back up never asks again, and the whole tree is never loaded.
+  const [folderStack, setFolderStack] = useState<Array<{ folder: ContainerPlace; sub: DestinationPlaces }>>(
+    [],
+  );
+  const [drillTarget, setDrillTarget] = useState<ContainerPlace | null>(null);
   const [base, setBase] = useState<DestinationPlace | null>(null);
-  const [tableName, setTableName] = useState(viewName);
+  const [tableName, setTableName] = useState(() =>
+    viewName.slice(0, DESTINATION_LIMITS[kind].tableNameLength),
+  );
   const [name, setName] = useState('');
   const [nameTouched, setNameTouched] = useState(false);
   const [everyMinutes, setEveryMinutes] = useState<SyncOutInterval | null>(60);
   const [removeMissing, setRemoveMissing] = useState(true);
   const [showErrors, setShowErrors] = useState(false);
 
-  const buildDestination = (): DestinationInput | null =>
-    base
-      ? {
-          kind: 'airtable',
-          baseId: base.id,
-          baseName: base.name,
-          table: { mode: 'new', name: tableName.trim() },
-        }
-      : null;
-
+  const airtable = kind === 'airtable';
+  const nameLimit = DESTINATION_LIMITS[kind].tableNameLength;
   const places = useRequest((_: void, signal) =>
-    lookupPlaces(viewId, { kind: 'airtable', credential: { token } }, signal),
+    lookupPlaces(
+      viewId,
+      airtable
+        ? { kind: 'airtable', credential: { token } }
+        : { kind: 'smartsheet', region, credential: { token } },
+      signal,
+    ),
   );
+  const drill = useRequest((container: SmartsheetContainer, signal) =>
+    lookupPlaces(viewId, { kind: 'smartsheet', region, credential: { token }, container }, signal),
+  );
+  const level = folderStack[folderStack.length - 1];
+  const containers =
+    places.state === 'done'
+      ? level
+        ? [level.folder, ...(level.sub.containers ?? []).filter(writableContainer)]
+        : (places.data.containers ?? []).filter(writableContainer)
+      : [];
+  const container = containers.find((place) => containerKeyOf(place) === containerKey) ?? containers[0];
+  // The opened folder itself stays chosen, so only a different folder can be opened further.
+  const canOpenFolder =
+    !airtable &&
+    container?.kind === 'folder' &&
+    (!level || containerKeyOf(container) !== containerKeyOf(level.folder));
+  const noSmartsheetLocation = !airtable && places.state === 'done' && !container;
+  const buildDestination = (): DestinationInput | null => {
+    const table = { mode: 'new' as const, name: tableName.trim() };
+    if (!airtable) {
+      return container
+        ? { kind: 'smartsheet', region, container: { kind: container.kind, id: container.id }, table }
+        : null;
+    }
+    return base ? { kind: 'airtable', baseId: base.id, baseName: base.name, table } : null;
+  };
   const preview = useRequest((_: void, signal) => {
     const destination = buildDestination();
     if (!destination) return Promise.reject(new Error('no destination'));
@@ -128,7 +169,11 @@ export function SyncOutSetup({
     );
   });
 
-  const busy = places.state === 'loading' || preview.state === 'loading' || create.state === 'loading';
+  const busy =
+    places.state === 'loading' ||
+    drill.state === 'loading' ||
+    preview.state === 'loading' ||
+    create.state === 'loading';
   useEffect(() => onPending(busy), [busy, onPending]);
 
   const tokenRefused = tokenError(places.error);
@@ -140,12 +185,43 @@ export function SyncOutSetup({
   function changeToken(next: string) {
     setToken(next);
     setBase(null);
+    setContainerKey(null);
+    setFolderStack([]);
+    setDrillTarget(null);
     places.reset();
+    drill.reset();
   }
 
-  function findBases() {
+  function findPlaces() {
     setBase(null);
+    setContainerKey(null);
+    setFolderStack([]);
+    setDrillTarget(null);
+    drill.reset();
     void places.send().catch(() => {});
+  }
+
+  // Opens one folder: a scoped places call answers its immediate subfolders and sheets, and the
+  // picker moves down one level.  The folder itself stays selectable as the sheet's location.
+  function openFolder(folder: ContainerPlace) {
+    setDrillTarget(folder);
+    void drill.send({ kind: folder.kind, id: folder.id }).then(
+      (sub) => {
+        setFolderStack((stack) => [...stack, { folder, sub }]);
+        setContainerKey(containerKeyOf(folder));
+        setDrillTarget(null);
+      },
+      () => {},
+    );
+  }
+
+  // Returns to a level already read: the root listing, or one of the opened folders.
+  function goToLevel(depth: number) {
+    const folder = folderStack[depth - 1]?.folder;
+    setFolderStack((stack) => stack.slice(0, depth));
+    setContainerKey(folder ? containerKeyOf(folder) : null);
+    setDrillTarget(null);
+    drill.reset();
   }
 
   // Each step opens scrolled to the top, as the synced-table wizard does, by keying the body.
@@ -157,11 +233,14 @@ export function SyncOutSetup({
       void preview.send().catch(() => {});
     }
     if (next === 4 && !nameTouched)
-      setName(`${tableName.trim()} to ${KIND_INFO[kind].name}`.slice(0, LIMITS.nameLength));
+      setName(`${tableName.trim()} to ${DESTINATION_NAMES[kind]}`.slice(0, LIMITS.nameLength));
   }
 
   const step2Valid =
-    places.state === 'done' && Boolean(base) && Boolean(base?.canCreate) && tableName.trim().length > 0;
+    places.state === 'done' &&
+    (airtable ? Boolean(base?.canCreate) : Boolean(container)) &&
+    tableName.trim().length > 0 &&
+    tableName.trim().length <= nameLimit;
   const step3Valid = preview.state === 'done' && previewProblems().length === 0;
   const step4Valid = name.trim().length > 0;
 
@@ -226,7 +305,12 @@ export function SyncOutSetup({
           <RadioGroup
             label={t({ id: 'syncOut.setup.kind', message: 'Where should this view’s rows go?' })}
             value={kind}
-            onChange={(value) => setKind(value as DestinationKind)}
+            onChange={(value) => {
+              const next = value as DestinationKind;
+              setKind(next);
+              setTableName((current) => current.slice(0, DESTINATION_LIMITS[next].tableNameLength));
+              changeToken('');
+            }}
             {...anchor('syncOut.setup.kind')}
           >
             {kinds.map((option) => (
@@ -252,13 +336,45 @@ export function SyncOutSetup({
             {placesOther ? (
               <Banner tone="danger">
                 {message(errorInfo(placesOther)?.key ?? 'errors.internal', errorInfo(placesOther)?.params)}
-                <Button size="sm" onPress={findBases}>
+                <Button size="sm" onPress={findPlaces}>
                   {t({ id: 'syncOut.retry', message: 'Try again' })}
                 </Button>
               </Banner>
             ) : null}
+            {!airtable ? (
+              <Select
+                label={t({ id: 'import.smartsheet.region', message: 'Smartsheet region' })}
+                selectedKey={region}
+                onSelectionChange={(key) => {
+                  setRegion(key as SmartsheetRegion);
+                  setContainerKey(null);
+                  setFolderStack([]);
+                  setDrillTarget(null);
+                  places.reset();
+                  drill.reset();
+                }}
+              >
+                {SMARTSHEET_REGION_IDS.map((id) => (
+                  <ListBoxItem key={id} id={id}>
+                    {
+                      {
+                        us: t({ id: 'import.smartsheet.region.us', message: 'United States' }),
+                        eu: t({ id: 'import.smartsheet.region.eu', message: 'Europe' }),
+                        au: t({ id: 'import.smartsheet.region.au', message: 'Australia' }),
+                        gov: t({ id: 'syncOut.smartsheet.region.gov', message: 'Smartsheet Gov' }),
+                      }[id]
+                    }
+                  </ListBoxItem>
+                ))}
+              </Select>
+            ) : null}
             <PasswordField
-              label={t({ id: 'syncOut.airtable.token.label', message: 'Airtable personal access token' })}
+              label={
+                airtable
+                  ? t({ id: 'syncOut.airtable.token.label', message: 'Airtable personal access token' })
+                  : t({ id: 'syncOut.smartsheet.token.label', message: 'Smartsheet API token' })
+              }
+
               autoComplete="off"
               value={token}
               onChange={changeToken}
@@ -273,22 +389,33 @@ export function SyncOutSetup({
               {...anchor('syncOut.setup.token')}
             />
             <div className="rio-sync-out__token-help">
-              <p>
-                {t({
-                  id: 'syncOut.airtable.token.help',
-                  message: 'The token needs these scopes, and access to the base you’ll sync to:',
-                })}
-              </p>
-              <ul className="rio-sync-out__scopes">
-                {AIRTABLE_SYNC_OUT_SCOPES.map((scope) => (
-                  <li key={scope}>
-                    <code>{scope}</code>
-                  </li>
-                ))}
-              </ul>
-              <Link external href={AIRTABLE_TOKEN_URL}>
-                {t({ id: 'syncOut.airtable.token.link', message: 'Make a token on Airtable' })}
-              </Link>
+              {airtable ? (
+                <>
+                  <p>
+                    {t({
+                      id: 'syncOut.airtable.token.help',
+                      message: 'The token needs these scopes, and access to the base you’ll sync to:',
+                    })}
+                  </p>
+                  <ul className="rio-sync-out__scopes">
+                    {AIRTABLE_SYNC_OUT_SCOPES.map((scope) => (
+                      <li key={scope}>
+                        <code>{scope}</code>
+                      </li>
+                    ))}
+                  </ul>
+                  <Link external href={AIRTABLE_TOKEN_URL}>
+                    {t({ id: 'syncOut.airtable.token.link', message: 'Make a token on Airtable' })}
+                  </Link>
+                </>
+              ) : (
+                <p>
+                  {t({
+                    id: 'syncOut.smartsheet.token.help',
+                    message: 'Use a Smartsheet API token with permission to create sheets.',
+                  })}
+                </p>
+              )}
               <p className="rio-sync-out__note">
                 {t({
                   id: 'syncOut.token.note',
@@ -299,23 +426,115 @@ export function SyncOutSetup({
             <Button
               variant="secondary"
               isDisabled={token.trim().length === 0 || places.state === 'loading'}
-              onPress={findBases}
+              onPress={findPlaces}
             >
-              {t({ id: 'syncOut.airtable.find', message: 'Find bases' })}
+              {airtable
+                ? t({ id: 'syncOut.airtable.find', message: 'Find bases' })
+                : t({ id: 'syncOut.smartsheet.find', message: 'Find destinations' })}
             </Button>
             {showErrors &&
             token.trim().length > 0 &&
             places.state !== 'done' &&
             places.state !== 'loading' ? (
               <p className="rio-sync-out__field-error">
-                {t({ id: 'syncOut.setup.error.find.airtable', message: 'Choose Find bases first.' })}
+                {airtable
+                  ? t({ id: 'syncOut.setup.error.find.airtable', message: 'Choose Find bases first.' })
+                  : t({
+                      id: 'syncOut.setup.error.find.smartsheet',
+                      message: 'Choose Find destinations first.',
+                    })}
               </p>
             ) : null}
 
             {places.state === 'loading' ? (
               <Spinner label={t({ id: 'syncOut.finding', message: 'Looking…' })} />
             ) : places.state === 'done' ? (
-              bases.length === 0 ? (
+              noSmartsheetLocation ? (
+                <p className="rio-sync-out__note">{message('syncOut.smartsheet.containerRequired')}</p>
+              ) : !airtable && container ? (
+                <>
+                  {folderStack.length > 0 ? (
+                    <nav
+                      className="rio-sync-out__crumbs"
+                      aria-label={t({ id: 'syncOut.smartsheet.crumbs', message: 'Folder path' })}
+                    >
+                      <Button size="sm" variant="quiet" isDisabled={busy} onPress={() => goToLevel(0)}>
+                        {t({ id: 'syncOut.smartsheet.allLocations', message: 'All locations' })}
+                      </Button>
+                      {folderStack.map((entry, index) => (
+                        <span key={containerKeyOf(entry.folder)} className="rio-sync-out__crumb">
+                          <span aria-hidden="true">/</span>
+                          {index === folderStack.length - 1 ? (
+                            <span aria-current="page">{entry.folder.name}</span>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="quiet"
+                              isDisabled={busy}
+                              onPress={() => goToLevel(index + 1)}
+                            >
+                              {entry.folder.name}
+                            </Button>
+                          )}
+                        </span>
+                      ))}
+                    </nav>
+                  ) : null}
+                  <Select
+                    label={t({ id: 'syncOut.smartsheet.container', message: 'Sheet location' })}
+                    selectedKey={containerKeyOf(container)}
+                    onSelectionChange={(key) => setContainerKey(String(key))}
+                  >
+                    {containers.map((place) => (
+                      <ListBoxItem key={containerKeyOf(place)} id={containerKeyOf(place)}>
+                        {place.group ? `${place.group} / ${place.name}` : place.name}
+                      </ListBoxItem>
+                    ))}
+                  </Select>
+                  {canOpenFolder ? (
+                    <div className="rio-sync-out__folder-actions">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        isDisabled={busy}
+                        onPress={() => openFolder(container)}
+                      >
+                        {t({ id: 'syncOut.smartsheet.openFolder', message: 'Open folder' })}
+                      </Button>
+                    </div>
+                  ) : null}
+                  {drill.state === 'loading' ? (
+                    <Spinner label={t({ id: 'syncOut.finding', message: 'Looking…' })} />
+                  ) : drill.state === 'failed' ? (
+                    <Banner tone="danger">
+                      {message(
+                        errorInfo(drill.error)?.key ?? 'errors.internal',
+                        errorInfo(drill.error)?.params,
+                      )}
+                      {drillTarget ? (
+                        <Button size="sm" onPress={() => openFolder(drillTarget)}>
+                          {t({ id: 'syncOut.retry', message: 'Try again' })}
+                        </Button>
+                      ) : null}
+                    </Banner>
+                  ) : null}
+                  <TextField
+                    label={t({ id: 'syncOut.smartsheet.name', message: 'Sheet name' })}
+                    value={tableName}
+                    maxLength={nameLimit}
+                    isInvalid={showErrors && tableName.trim().length === 0}
+                    errorMessage={
+                      showErrors && tableName.trim().length === 0
+                        ? t({
+                            id: 'syncOut.setup.error.targetName.smartsheet',
+                            message: 'Name the new sheet.',
+                          })
+                        : undefined
+                    }
+                    onChange={setTableName}
+                  />
+                </>
+              ) : bases.length === 0 ? (
                 <p className="rio-sync-out__note">
                   {t({ id: 'syncOut.airtable.base.empty', message: 'This token can’t open any base.' })}
                 </p>
@@ -479,13 +698,9 @@ export function SyncOutSetup({
             <Checkbox
               isSelected={removeMissing}
               onChange={setRemoveMissing}
-              description={t({
-                id: 'syncOut.form.removeMissing.help',
-                message:
-                  'When a record is deleted or stops matching the view’s filters, its row is removed there too.',
-              })}
+              description={words.removalHelp(kind)}
             >
-              {t({ id: 'syncOut.form.removeMissing', message: 'Remove rows that leave the view' })}
+              {words.removalLabel(kind)}
             </Checkbox>
             <p className="rio-sync-out__note">
               {t({
@@ -513,7 +728,12 @@ export function SyncOutSetup({
           type="submit"
           variant="primary"
           isPending={create.state === 'loading'}
-          isDisabled={busy || (step === 3 && !step3Valid) || (step === 1 && kinds.length === 0)}
+          isDisabled={
+            busy ||
+            (step === 2 && noSmartsheetLocation) ||
+            (step === 3 && !step3Valid) ||
+            (step === 1 && kinds.length === 0)
+          }
           {...(step === STEPS ? anchor('syncOut.setup.start') : {})}
         >
           {continueLabel}

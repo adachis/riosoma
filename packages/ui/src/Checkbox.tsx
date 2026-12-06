@@ -22,14 +22,18 @@ export interface CheckboxProps extends Omit<CheckboxFieldProps, 'className' | 's
  */
 export function Checkbox({ description, className, children, ...rest }: CheckboxProps) {
   return (
-    <CheckboxField {...rest} className={cx('rio-checkbox', className)}>
-      <CheckboxButton className="rio-checkbox__control">
-        <span className="rio-checkbox__box" aria-hidden="true">
+    <CheckboxField {...rest} className={cx('rio-choice-field rio-checkbox', className)}>
+      <CheckboxButton className="rio-choice-field__control rio-checkbox__control">
+        <span className="rio-choice-field__indicator rio-checkbox__box" aria-hidden="true">
           {/* Both marks stay mounted and only fade, which keeps the box the same size. */}
-          <Icon icon={faCheck} className="rio-checkbox__tick" size="var(--rio-text-xs)" />
+          <Icon
+            icon={faCheck}
+            className="rio-checkbox__tick"
+            size="var(--rio-c-check-mark-size-inline, var(--rio-c-check-mark-size, var(--rio-text-sm)))"
+          />
           <Icon icon={faMinus} className="rio-checkbox__dash" size="var(--rio-text-xs)" />
         </span>
-        <span className="rio-checkbox__label">{children}</span>
+        <span className="rio-choice-field__label rio-checkbox__label">{children}</span>
       </CheckboxButton>
       {description == null ? null : <Description>{description}</Description>}
       <FieldError />

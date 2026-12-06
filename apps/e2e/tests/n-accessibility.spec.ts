@@ -9,8 +9,8 @@ import {
   type Page,
 } from '../accessibility';
 import { base } from '../base';
-import { labelName, asOwner, createDatabase, newId, offlineMap, OWNER, signIn, visit } from '../helpers';
-
+import { asOwner, captureOwnerTheme, createDatabase, newId } from '../helpers';
+import { labelName, offlineMap, OWNER, signIn, visit } from '../helpers';
 /**
  * An accessibility and phone layout pass over the app's screens, each opened with records of its
  * own.  Every screen gets axe's WCAG 2.1 AA rules at desktop width and at 375 by 812, and at phone
@@ -118,7 +118,7 @@ interface Fixture {
 let fixture: Fixture;
 /** The owner's session, which each signed-in test's window starts with */
 let owner: Cookies;
-
+let restoreOwnerTheme: (() => Promise<void>) | undefined;
 /** An ID of a kind the helpers don't make, with the same random tail. */
 function idOf(prefix: 'cmt' | 'dsh' | 'aut'): string {
   return prefix + newId('rec').slice(3);
@@ -655,7 +655,7 @@ test.beforeAll(async ({ browser }) => {
   const context = await browser.newContext({ serviceWorkers: 'block' });
   const page = await context.newPage();
   await signIn(page);
-  // The default theme, whatever an earlier spec chose, so every run judges the same colors.
+  restoreOwnerTheme = await captureOwnerTheme(page);
   await asOwner(page, 'PATCH', '/api/me/preferences', { theme: 'nature', scheme: 'grove' });
   fixture = await seed(page);
   // Seed once so both widths exercise the long folder picker within their scan time budget
@@ -1102,3 +1102,7 @@ for (const mode of ['forced-colors', 'rtl'] as const) {
     });
   }
 }
+
+test.afterAll(async () => {
+  await restoreOwnerTheme?.();
+});

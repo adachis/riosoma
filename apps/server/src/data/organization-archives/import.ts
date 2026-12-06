@@ -13,6 +13,10 @@ import {
   idKind,
   MENTION_PATTERN,
   newId,
+  normalizeOrgSettingsThemes,
+  normalizeThemeInRecord,
+  normalizeUnitPolicyThemes,
+  normalizeViewConfigTheme,
   SqlSettings,
   type OrganizationArchiveJob,
   type OrganizationDestination,
@@ -364,15 +368,20 @@ export async function importOrganization(
         // Reserved people have no account until they accept their invitation.
         for (const key of AUTHORS) if (key in row && row[key] !== actor.userId) row[key] = null;
         if (catalog === 'folders') row.owner_id = actor.userId;
+        if (catalog === 'orgs') row.settings = normalizeOrgSettingsThemes(row.settings);
         if (catalog === 'org_units') {
-          const policy = UnitPolicy.safeParse(row.policy ?? {});
+          const policy = UnitPolicy.safeParse(normalizeUnitPolicyThemes(row.policy ?? {}));
           if (!policy.success) throw invalidArchive();
           row.policy = policy.data;
         }
         if (catalog === 'databases') {
+          row.settings = normalizeThemeInRecord(row.settings);
           row.change_seq = 0;
           row.history_floor = 0;
         }
+        if (catalog === 'views') row.config = normalizeViewConfigTheme(row.config);
+        if (catalog === 'shared_views' || catalog === 'booking_pages' || catalog === 'published_sites')
+          row.settings = normalizeThemeInRecord(row.settings);
         if (catalog === 'named_functions') {
           // Parameters are local symbols, so ID-shaped names and bodies keep their original text.
           for (const key of ['name', 'parameters', 'body', 'description']) row[key] = item.row[key];

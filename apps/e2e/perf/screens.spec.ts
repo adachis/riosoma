@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-import { gzipSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
 import type { FileScannerInfo, OrgUnit, ScimAdministration } from '../../../packages/contracts/src';
 import { base } from '../base';
@@ -75,7 +74,7 @@ test('the production shell fits its gzip budget', async () => {
     }
     const sizes = [...assets].map((path) => ({
       path,
-      bytes: gzipSync(readFileSync(`${directory}/${path}`)).length,
+      bytes: readFileSync(`${directory}/${path}.gz`).length,
     }));
     await test
       .info()

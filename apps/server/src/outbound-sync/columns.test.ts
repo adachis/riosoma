@@ -12,7 +12,6 @@ import type { ColumnPlan, OutsideColumn, OutsideTable } from './destination.js';
 function plan(fieldId: string, name: string): ColumnPlan {
   return { fieldId, name, kind: 'text', primary: false };
 }
-const keyPlan: ColumnPlan = { fieldId: null, name: 'Riosoma record ID', kind: 'text', primary: false };
 
 function column(
   id: string,
@@ -45,13 +44,13 @@ function run(input: {
 }) {
   return reconcileColumns({
     plans: input.plans,
-    keyPlan,
     mapping: input.mapping ?? [],
     table: table(input.columns),
     keyColumnId: input.keyColumnId ?? null,
     createColumns: input.createColumns ?? true,
     columnNameLength: 50,
     fit,
+    keyFits: (column) => column.writable && column.type === 'singleLineText',
   });
 }
 

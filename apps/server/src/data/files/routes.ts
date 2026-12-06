@@ -200,7 +200,10 @@ export async function fileRoutes(app: FastifyInstance): Promise<void> {
       return reply.code(304).send();
     }
     const { pool, schemas } = dataStore(app.ctx);
-    if (requireActor(request).demo && (file.storage === 's3' || file.storage === 'azure-blob'))
+    if (
+      requireActor(request).demo &&
+      (file.storage === 's3' || file.storage === 'azure-blob' || file.storage === 'gcs')
+    )
       throw demoReadOnly();
     const storage = fileStorage(file.storage, pool, schemas.app, app.ctx.config);
     const location =

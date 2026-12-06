@@ -31,7 +31,7 @@ If you've added a passkey or an authenticator app, signing in with a password or
 
 ## With another account
 
-If your organization set it up, the sign-in page has a button for each other way to sign in, such as with a Google or Microsoft account.  Choose one, sign in there, and you come back to Riosoma signed in.  The first time, Riosoma connects that account to your Riosoma account when both use the same email address, or makes you a new account if your administrator allows it.
+If your organization set it up, the sign-in page has a button for each other way to sign in, such as with a Google, Microsoft, or GitHub account.  Choose one, sign in there, and you come back to Riosoma signed in.  The first time, Riosoma connects that account to your Riosoma account when both use the same email address, or makes you a new account if your administrator allows it.
 
 If the page says "{{ui:sso.noAccount}}", there's no Riosoma account for you yet.
 

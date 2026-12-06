@@ -921,6 +921,9 @@ it('recovers a calendar event after a lost creation response', async () => {
     refused: async (): Promise<never> => {
       throw new Error('Token refused');
     },
+    renew: async (): Promise<never> => {
+      throw new Error('Token refused');
+    },
   };
   expect(await insertEvent(access, calendar('google-calendar'), newId('command'))).toMatchObject({
     eventId: createdId,
@@ -1263,6 +1266,9 @@ it.each([400, 403])('preserves a calendar POST refusal with status %s', async (s
     refused: async (): Promise<never> => {
       throw new Error('Refused');
     },
+    renew: async (): Promise<never> => {
+      throw new Error('Refused');
+    },
   };
   await expect(insertEvent(access, calendar('google-calendar'), newId('command'))).rejects.toMatchObject({
     messageKey: 'drives.providerFailed',
@@ -1278,6 +1284,9 @@ it('sends Microsoft events in the selected zone with local wall time', async () 
     app: { clientId: '', clientSecret: '', apiKey: '' },
     accessToken: randomBytes(24).toString('hex'),
     refused: async (): Promise<never> => {
+      throw new Error('Refused');
+    },
+    renew: async (): Promise<never> => {
       throw new Error('Refused');
     },
   };

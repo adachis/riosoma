@@ -41,13 +41,14 @@ export interface Reconciliation {
 
 export interface ReconcileInput {
   plans: readonly ColumnPlan[];
-  keyPlan: ColumnPlan;
   mapping: readonly SyncOutColumn[];
   table: OutsideTable;
   keyColumnId: string | null;
+  reservedColumnIds?: readonly string[];
   createColumns: boolean;
   columnNameLength: number;
   fit(plan: ColumnPlan, column: OutsideColumn): SyncOutWrite | null;
+  keyFits(column: OutsideColumn, mapped: boolean): boolean;
 }
 
 function cut(name: string, length: number): string {
@@ -58,32 +59,9 @@ function norm(name: string): string {
   return name.trim().toLowerCase();
 }
 
-export function reconcileColumns(input: ReconcileInput): Reconciliation {
-  const { table, columnNameLength, fit } = input;
-  const byId = new Map(table.columns.map((column) => [column.id, column]));
-  const claimed = new Set<string>();
-
-  // The key column first, so a field can't take it by name.
-  let key: Reconciliation['key'];
-  const keyById = input.keyColumnId ? byId.get(input.keyColumnId) : undefined;
-  if (keyById) {
-    key = { action: 'match', column: keyById };
-    claimed.add(keyById.id);
-  } else {
-    const named = table.columns.find((column) => norm(column.name) === SYNC_OUT_KEY_COLUMN_LC);
-    if (named) {
-      // Adopt a column by the key's name only when it is a writable text column.
-      key =
-        fit(input.keyPlan, named) === 'typed' ? { action: 'match', column: named } : { action: 'blocked' };
-      if (key.action === 'match') claimed.add(named.id);
-    } else {
-      key = { action: 'create' };
-    }
-  }
-
-  // Names already taken, so a new column's name is unique against every column and every new one.
-  const taken = new Set(table.columns.map((column) => norm(column.name)));
-  const uniqueName = (base: string): string => {
+export function uniqueColumnNames(names: string[], columnNameLength: number) {
+  const taken = new Set(names.map(norm));
+  return (base: string): string => {
     const start = cut(base, columnNameLength);
     if (!taken.has(norm(start))) {
       taken.add(norm(start));
@@ -98,6 +76,46 @@ export function reconcileColumns(input: ReconcileInput): Reconciliation {
       }
     }
   };
+}
+
+export function nameColumnPlans(
+  plans: readonly ColumnPlan[],
+  keyPlan: ColumnPlan,
+  length: number,
+  reserved: string[] = [],
+): ColumnPlan[] {
+  const uniqueName = uniqueColumnNames([keyPlan.name, ...reserved], length);
+  return plans.map((plan) => ({ ...plan, name: uniqueName(plan.name) }));
+}
+
+export function reconcileColumns(input: ReconcileInput): Reconciliation {
+  const { table, columnNameLength, fit, keyFits } = input;
+  const byId = new Map(table.columns.map((column) => [column.id, column]));
+  const claimed = new Set(input.reservedColumnIds);
+
+  // The key column first, so a field can't take it by name.
+  let key: Reconciliation['key'];
+  const keyById = input.keyColumnId ? byId.get(input.keyColumnId) : undefined;
+  if (keyById) {
+    key = keyFits(keyById, true) ? { action: 'match', column: keyById } : { action: 'blocked' };
+    claimed.add(keyById.id);
+  } else {
+    const named = table.columns.find(
+      (column) => !claimed.has(column.id) && norm(column.name) === SYNC_OUT_KEY_COLUMN_LC,
+    );
+    if (named) {
+      // Adopt a column by the key's name only when it is a writable text column.
+      key = keyFits(named, false) ? { action: 'match', column: named } : { action: 'blocked' };
+      if (key.action === 'match') claimed.add(named.id);
+    } else {
+      key = { action: 'create' };
+    }
+  }
+
+  const uniqueName = uniqueColumnNames(
+    table.columns.map((column) => column.name),
+    columnNameLength,
+  );
 
   const columns: ColumnOutcome[] = [];
   for (const plan of input.plans) {

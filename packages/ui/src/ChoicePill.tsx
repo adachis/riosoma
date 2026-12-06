@@ -28,11 +28,9 @@ function isCutOff(label: RefObject<HTMLSpanElement | null>): boolean {
 }
 
 /**
- * One option's name on a tint of the color that belongs to it.  The pill stays on one line and
- * clips with an ellipsis, and the whole name is a tooltip away only while it really is cut off: a
- * name that fits has no reason to repeat itself.  Nothing changes size between states — the border
- * is always there and only takes a color in forced colors, and the remove button keeps its room
- * for as long as it is mounted.
+ * One option's name on a tint of the color that belongs to it.  Standard pills can wrap.  Dense
+ * pills clip with an ellipsis and offer a tooltip when the name does not fit.  The remove button
+ * keeps its room for as long as it is mounted.
  */
 export function ChoicePill({ name, color, size = 'md', onRemove, className }: ChoicePillProps) {
   const { t } = useLingui();

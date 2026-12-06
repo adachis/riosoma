@@ -26,11 +26,17 @@ const entry = (id: string, name: string, defaultScheme: string): ThemeIndexEntry
   schemeCount: 2,
   modes: [],
 });
-const INDEX = [entry('nature', 'Nature', 'grove'), entry('bauhaus', 'Bauhaus', 'werkbund'), entry('kawaii', 'Kawaii', 'peachy')];
+const INDEX = [
+  entry('nature', 'Nature', 'grove'),
+  entry('bauhaus', 'Bauhaus', 'werkbund'),
+  entry('kawaii', 'Kawaii', 'peachy'),
+  entry('brutalist-neo', 'Brutalist Neo', 'signal-jade'),
+];
 const MANIFESTS: Record<string, ThemeManifest> = {
   nature: manifest('nature', 'Nature', ['grove', 'lagoon']),
   bauhaus: manifest('bauhaus', 'Bauhaus', ['werkbund', 'midnight']),
   kawaii: manifest('kawaii', 'Kawaii', ['peachy', 'bubblegum']),
+  'brutalist-neo': manifest('brutalist-neo', 'Brutalist Neo', ['signal-jade', 'spectrum']),
 };
 
 function manifest(id: string, name: string, schemes: string[]): ThemeManifest {
@@ -199,6 +205,26 @@ describe('the database theme dialog', () => {
     expect(run).toHaveBeenLastCalledWith([{ kind: 'database.update', theme: null }]);
   });
 
+  it('commits only the last selection when a manifest is still loading', async () => {
+    let releaseManifest!: (manifest: ThemeManifest) => void;
+    const pending = new Promise<ThemeManifest>((resolve) => (releaseManifest = resolve));
+    vi.mocked(themes.manifest).mockImplementation(async (id) =>
+      id === 'bauhaus' ? pending : MANIFESTS[id]!,
+    );
+    const { run } = open(null);
+    await screen.findByRole('dialog', { name: 'Database theme' });
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /Theme for everyone/ }).hasAttribute('disabled')).toBe(false),
+    );
+    await choose(/Theme for everyone/, 'Bauhaus');
+    expect((await screen.findByRole('status')).textContent).toContain('Loading theme');
+    await choose(/Theme for everyone/, 'Kawaii');
+    await act(async () => releaseManifest(MANIFESTS.bauhaus!));
+    expect(run).toHaveBeenCalledExactlyOnceWith([
+      { kind: 'database.update', theme: { id: 'kawaii', scheme: 'peachy' } },
+    ]);
+  });
+
   it('offers only the themes the organization allows, and says why a forced one outside them isn’t shown', async () => {
     open({ id: 'bauhaus', scheme: 'midnight' }, limited(['nature', 'kawaii']));
     const note = await screen.findByRole('note');
@@ -210,5 +236,20 @@ describe('the database theme dialog', () => {
     // The forced theme still shows, so the list says what's picked, but nothing else outside the list.
     expect(options).toEqual(['Each person’s own theme', 'Nature', 'Bauhaus', 'Kawaii']);
     await userEvent.keyboard('{Escape}');
+  });
+
+  it('resolves a retired database theme to its replacement and default scheme in the picker', async () => {
+    open({ id: 'kicks', scheme: 'riot' });
+    const dialog = await screen.findByRole('dialog', { name: 'Database theme' });
+    await waitFor(() =>
+      expect(within(dialog).getByRole('button', { name: /Theme for everyone/ }).textContent).toContain(
+        'Brutalist Neo',
+      ),
+    );
+    await waitFor(() =>
+      expect(within(dialog).getByRole('button', { name: /Color scheme/ }).textContent).toContain(
+        'Signal-jade',
+      ),
+    );
   });
 });

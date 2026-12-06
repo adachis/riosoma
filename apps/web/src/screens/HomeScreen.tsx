@@ -23,15 +23,23 @@ import type { NewDatabaseValues } from './home/payload';
 import { runDatabaseCommand } from './trash/database-commands';
 
 import { isOrgAdmin } from '../features/archives/access';
+import { useCelebrations, type Celebrate } from '../features/celebrations/useCelebrations';
 import { useSession } from '../session';
-import { useCelebrations } from '../features/celebrations/useCelebrations';
-import { prefetchTrashWindow, useTrashPhrase, useTrashWindowFor } from '../features/retention/window';
 import { useLevel } from '../levels/context';
 import { LevelSuggestion } from '../levels/LevelSuggestion';
 import './home/home.css';
 
-const ConfirmDialog = lazyFeature(() =>
-  import('../shell/ConfirmDialog').then((module) => ({ default: module.ConfirmDialog })),
+function trackFirstTable(celebrations: Celebrate, mode: 'below' | 'reached' | 'retire') {
+  try {
+    if (mode === 'retire') celebrations.retire('firstTable', 'you');
+    else celebrations.observe('firstTable', 'you', mode === 'reached');
+  } catch {
+    // A celebration failure must not interrupt database creation.
+  }
+}
+
+const DeleteDatabaseDialog = lazyFeature(() =>
+  import('./home/DeleteDatabaseDialog').then((module) => ({ default: module.DeleteDatabaseDialog })),
 );
 
 const NewDatabaseDialog = lazyFeature(() =>
@@ -74,8 +82,6 @@ export function HomeScreen() {
   const { new: intent, trash: trashAsked } = useSearch({ strict: false });
   const [trashOpen, setTrashOpen] = useState(false);
   const [deleting, setDeleting] = useState<DatabaseSummary | null>(null);
-  // A database can carry its own window, so the confirmation reads the one being deleted.
-  const trash = useTrashPhrase(useTrashWindowFor(deleting?.id));
   const [duplicating, setDuplicating] = useState<DatabaseSummary | null>(null);
   const [creating, setCreating] = useState(false);
   const [documentImport, setDocumentImport] = useState(false);
@@ -84,10 +90,10 @@ export function HomeScreen() {
   const [platform, setPlatform] = useState<ImportPlatform | null>(null);
   const databases = useQuery(databasesQuery);
   const session = useSession();
+  const celebrations = useCelebrations();
   const { offers } = useLevel();
   // Importing is a Standard feature, so Simple leaves its buttons out, and the palette still has it.
   const platforms = IMPORT_PLATFORMS.some((platform) => offers('home', `import.${platform}`));
-  const { observe, retire } = useCelebrations();
   const favorite = useMutation({
     mutationFn: (database: DatabaseSummary) =>
       api(`/api/databases/${database.id}/favorite`, {
@@ -137,7 +143,7 @@ export function HomeScreen() {
     onSuccess: async (schema, { folderId }) => {
       await fileCreatedDatabase(schema.database.id, folderId);
       void queryClient.invalidateQueries({ queryKey: ['home'] });
-      if (schema.tables?.length) observe('firstTable', 'you', true);
+      if (schema.tables?.length) trackFirstTable(celebrations, 'reached');
       void queryClient.invalidateQueries({ queryKey: listKey });
       setCreating(false);
       void navigate({ to: `/${schema.database.id}` });
@@ -149,9 +155,9 @@ export function HomeScreen() {
   const count = databases.data?.length;
   const making = creating || importing || create.isPending;
   useEffect(() => {
-    if (count === 0) observe('firstTable', 'you', false);
-    else if (count !== undefined && !making) retire('firstTable', 'you');
-  }, [count, making, observe, retire]);
+    if (count === 0) trackFirstTable(celebrations, 'below');
+    else if (count !== undefined && !making) trackFirstTable(celebrations, 'retire');
+  }, [count, making, celebrations]);
   const errorText = (error: Error | null) =>
     error
       ? message(
@@ -207,7 +213,11 @@ export function HomeScreen() {
             favoritePending={favorite.isPending ? favorite.variables.id : undefined}
             onDelete={(database) => {
               // The confirmation names the window the administrator chose, so read it first.
-              void prefetchTrashWindow(queryClient, database.id).then(() => setDeleting(database));
+              void DeleteDatabaseDialog.preload()
+                .then(() => import('./home/DeleteDatabaseDialog'))
+                .then(({ prepareDeleteDatabase }) => prepareDeleteDatabase(queryClient, database.id))
+                .catch(() => undefined)
+                .then(() => setDeleting(database));
             }}
             onDuplicate={session?.membership?.kind === 'guest' ? undefined : setDuplicating}
             databases={items}
@@ -244,28 +254,11 @@ export function HomeScreen() {
       </FolderHome>
       {deleting && (
         <LazyBoundary size="dialog" onDismiss={() => setDeleting(null)}>
-          <ConfirmDialog
-            isOpen
-            onOpenChange={(open) => {
-              if (!open) setDeleting(null);
-            }}
-            title={t({ id: 'home.delete.title', message: `Delete ${deleting?.name ?? ''}?` })}
-            message={t({
-              id: 'home.delete.body',
-              message: `It's deleted for everyone it's shared with.  You can restore it from the trash ${trash}.`,
-            })}
-            confirmLabel={t({ id: 'home.card.delete', message: 'Delete database' })}
-            tone="danger"
-            onConfirm={async () => {
-              if (!deleting) return;
-              try {
-                await trashDatabase(deleting);
-              } catch (error) {
-                // The dialog stays open on failure, so say why before the person tries again.
-                toast.show({ title: errorText(error instanceof Error ? error : null), tone: 'danger' });
-                throw error;
-              }
-            }}
+          <DeleteDatabaseDialog
+            database={deleting}
+            onClose={() => setDeleting(null)}
+            onConfirm={trashDatabase}
+            errorText={errorText}
           />
         </LazyBoundary>
       )}

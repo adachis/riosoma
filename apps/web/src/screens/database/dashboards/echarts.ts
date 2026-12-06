@@ -1,7 +1,7 @@
 // ECharts names its registration `use`, which reads as a React hook, so it goes by another name here.
 import { init, use as register } from 'echarts/core';
 import { BarChart, LineChart, PieChart, ScatterChart } from 'echarts/charts';
-import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components';
+import { AriaComponent, GridComponent, LegendComponent, TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import type { ChartOption } from './chart-option';
 
@@ -11,6 +11,7 @@ register([
   LineChart,
   PieChart,
   ScatterChart,
+  AriaComponent,
   GridComponent,
   LegendComponent,
   TooltipComponent,

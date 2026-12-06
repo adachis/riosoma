@@ -106,6 +106,7 @@ it('translates permission advice and its object label without inventing an Okta 
         'sources.app.okta.applications': 'Applications',
         'sources.app.gitlab.issues': '{parent} issues',
         'sources.app.zoom.meetings': '{label} meetings',
+        'sources.app.pipedrive.projectsAccess': 'Projects enabled for this user',
       },
     },
   });
@@ -137,4 +138,12 @@ it('translates permission advice and its object label without inventing an Okta 
   ).toBe(
     'The key cannot read Example Person meetings.  Required permissions: meeting:read:list_meetings:admin.',
   );
+  expect(
+    serverMessage(i18n, 'sources.app.objectNotAllowed', {
+      object: 'projects',
+      permission: 'projects:read',
+      permissionMessageId: 'sources.app.pipedrive.projectsAccess',
+      hasPermission: true,
+    }),
+  ).toBe('The key cannot read projects.  Required permissions: Projects enabled for this user.');
 });

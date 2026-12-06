@@ -1,6 +1,6 @@
 # @riosoma/ui
 
-Shared components, built on React Aria Components and styled only with the `--rio-*` variables, so every one of them works in all 52 themes and their color schemes.
+Shared components, built on React Aria Components and styled only with the `--rio-*` variables, so every one of them works in all 47 themes and their color schemes.
 
 ## Conventions
 

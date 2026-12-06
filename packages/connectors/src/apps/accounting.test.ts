@@ -18,7 +18,14 @@ let omitted = '';
 let refusedOrganization = '';
 let faultCode = '3100';
 let credential: string;
-const requests: Array<{ name: string; page: number; method: string; tenant: boolean; host: string }> = [];
+const requests: Array<{
+  name: string;
+  page: number;
+  method: string;
+  tenant: boolean;
+  host: string;
+  authorization: string | undefined;
+}> = [];
 const select = (name: string): SourceSelect => ({ kind: 'object', object: { schema: null, name } });
 
 beforeAll(async () => {
@@ -37,11 +44,18 @@ beforeAll(async () => {
       method: req.method!,
       tenant: req.headers['xero-tenant-id'] === 'organization-one',
       host: String(req.headers['x-test-host']),
+      authorization: req.headers.authorization,
     });
     res.setHeader('content-type', 'application/json');
-    if (req.headers.authorization !== `Bearer ${credential}`) {
+    if (req.headers.authorization !== `Bearer ${credential}` || refused) {
       res.writeHead(401);
-      res.end('{}');
+      res.end(
+        JSON.stringify(
+          entity || refused
+            ? { Fault: { type: 'AuthenticationFault', Error: [{ code: '3200', Message: credential }] } }
+            : {},
+        ),
+      );
       return;
     }
     if (
@@ -52,15 +66,6 @@ beforeAll(async () => {
     ) {
       res.writeHead(400);
       res.end('{}');
-      return;
-    }
-    if (refused) {
-      res.writeHead(401);
-      res.end(
-        JSON.stringify({
-          Fault: { type: 'AuthenticationFault', Error: [{ code: '3200', Message: credential }] },
-        }),
-      );
       return;
     }
     if (refusedOrganization && req.headers['xero-tenant-id'] === refusedOrganization) {
@@ -209,6 +214,60 @@ for (const preset of [xero, quickbooks])
   });
 
 describe('accounting request settings', () => {
+  it('keeps the renewed Xero token across pages', async () => {
+    const { connector, context } = source(xero);
+    const expired = credential;
+    credential = randomBytes(24).toString('hex');
+    context.onTokenRenew = vi.fn(async () => ({ accessToken: credential }));
+    const rows: SourceRow[] = [];
+    for await (const batch of connector.read(context, select('Invoices'), {
+      columns: ['InvoiceID'],
+      types: { InvoiceID: 'text' },
+      keyColumns: ['InvoiceID'],
+      batchSize: 200,
+    }))
+      rows.push(...batch);
+
+    expect(rows).toHaveLength(201);
+    expect(context.onTokenRenew).toHaveBeenCalledExactlyOnceWith(expired);
+    expect(requests.map(({ page, authorization }) => [page, authorization])).toEqual([
+      [1, `Bearer ${expired}`],
+      [1, `Bearer ${credential}`],
+      [2, `Bearer ${credential}`],
+      [3, `Bearer ${credential}`],
+    ]);
+  });
+
+  it('renews the QuickBooks token after a 401 AuthenticationFault', async () => {
+    const { connector, context } = source(quickbooks);
+    const expired = credential;
+    credential = randomBytes(24).toString('hex');
+    context.onTokenRenew = vi.fn(async () => ({ accessToken: credential }));
+    context.onAuthRefused = vi.fn(async (): Promise<never> => {
+      throw new Error('Unexpected account refusal');
+    });
+
+    expect((await connector.preview(context, select('Customer'), 1)).rows).toHaveLength(1);
+    expect(context.onTokenRenew).toHaveBeenCalledExactlyOnceWith(expired);
+    expect(context.onAuthRefused).not.toHaveBeenCalled();
+  });
+
+  it('asks the QuickBooks account owner to reconnect when the renewal is refused', async () => {
+    const { connector, context } = source(quickbooks);
+    refused = true;
+    const reconnect = new ConnectorError('sources.app.reconnect', undefined, { name: 'Account owner' });
+    context.onTokenRenew = vi.fn(async () => {
+      throw reconnect;
+    });
+
+    await expect(connector.preview(context, select('Customer'), 1)).rejects.toMatchObject({
+      messageKey: 'sources.app.reconnect',
+      params: { name: 'Account owner' },
+    });
+    expect(context.onTokenRenew).toHaveBeenCalledExactlyOnceWith(credential);
+    expect(requests).toHaveLength(1);
+  });
+
   it('keeps the shared Xero account usable after another organization refuses access', async () => {
     const { connector, context } = source(xero);
     context.onAuthRefused = vi.fn(async (): Promise<never> => {

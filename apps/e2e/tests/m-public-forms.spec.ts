@@ -243,6 +243,12 @@ test('a form shared publicly takes an answer from a signed-out visitor', async (
   await expect(form.getByRole('heading', { name: 'Volunteers', level: 1 })).toBeVisible();
   await form.getByRole('textbox', { name: 'Name' }).fill('Avery Quinn');
   await form.getByRole('textbox', { name: 'Notes' }).fill('Weekends, and the odd evening');
+  await form.emulateMedia({ media: 'print' });
+  await expect(form.getByRole('heading', { name: 'Volunteers', level: 1 })).toBeVisible();
+  await expect(form.getByRole('textbox', { name: 'Name' })).toBeHidden();
+  await expect(form.getByRole('button', { name: 'Submit' })).toBeHidden();
+  await form.emulateMedia({ media: 'screen' });
+  await expect(form.getByRole('textbox', { name: 'Name' })).toHaveValue('Avery Quinn');
   await form.getByRole('button', { name: 'Submit' }).click();
   await expect(form.getByRole('status')).toContainText('Thanks!  Your answer was recorded.');
   await visitor.close();

@@ -7,8 +7,10 @@ import {
   type SyncOutPreviewRequest,
 } from '@riosoma/contracts';
 import type { Actor } from '../http/policy.js';
-import { destinationFor } from './destination.js';
+import { nameColumnPlans } from './columns.js';
+import { destinationFor, PLACES_DEADLINE_MS } from './destination.js';
 import { syncRead } from './read.js';
+import { SMARTSHEET_INSERT_MARKER_NAME } from './smartsheet/plan.js';
 import { buildColumnPlans } from './values.js';
 import type { SyncWorkerLike } from './engine.js';
 
@@ -28,10 +30,13 @@ export async function syncOutPreview(
   viewId: string,
   request: SyncOutPreviewRequest,
 ): Promise<SyncOutPreview> {
-  const adapter = destinationFor(request.destination.kind);
+  const { destination } = request;
+  const adapter = destinationFor(destination.kind);
   if (!adapter) throw new AppError('validation_failed', 'syncOut.destination.unknownKind');
-  if (request.destination.table.mode !== 'new')
-    throw new AppError('validation_failed', 'syncOut.target.newOnly');
+  if (destination.table.mode !== 'new') throw new AppError('validation_failed', 'syncOut.target.newOnly');
+  const smartsheet = destination.kind === 'smartsheet';
+  if (smartsheet && !destination.container)
+    throw new AppError('validation_failed', 'syncOut.smartsheet.containerRequired');
 
   const reading = await syncRead(worker.app.ctx, worker.snapshots, actor, viewId, request.timeZone);
   if (!reading.ok) {
@@ -40,38 +45,44 @@ export async function syncOutPreview(
   }
 
   const limits = adapter.limits;
-  const { plans } = buildColumnPlans(reading.fields, reading.read.table.primaryFieldId, {
+  const { plans: fieldPlans, keyPlan } = buildColumnPlans(reading.fields, reading.read.table.primaryFieldId, {
     timeZone: request.timeZone,
     locale: request.locale,
   });
+  const plans = smartsheet
+    ? nameColumnPlans(fieldPlans, keyPlan, limits.columnNameLength, [SMARTSHEET_INSERT_MARKER_NAME])
+    : fieldPlans;
   const planByField = new Map(plans.map((plan) => [plan.fieldId, plan]));
   const snapshot = (await worker.snapshots.get(reading.read)).snapshot;
   const rows = snapshot.rids.length;
 
   const problems: SyncOutMessage[] = [];
-  const columnCount = plans.length + 1;
+  const columnCount = plans.length + (smartsheet ? 2 : 1);
   if (columnCount > limits.columns)
     problems.push({
-      messageKey: 'syncOut.airtable.columns',
+      messageKey: `syncOut.${adapter.kind}.columns`,
       params: { count: columnCount, limit: limits.columns },
     });
   if (rows > limits.rows)
-    problems.push({ messageKey: 'syncOut.airtable.rows', params: { count: rows, limit: limits.rows } });
+    problems.push({
+      messageKey: `syncOut.${adapter.kind}.rows`,
+      params: { count: rows, limit: limits.rows },
+    });
   if (limits.cells !== null && rows * columnCount > limits.cells)
     problems.push({
-      messageKey: 'syncOut.airtable.cells',
+      messageKey: `syncOut.${adapter.kind}.cells`,
       params: { count: rows * columnCount, limit: limits.cells },
     });
 
   // A new table whose name is already in the base can't be made, so Continue is blocked.
-  if (request.destination.kind === 'airtable' && request.destination.table.mode === 'new') {
-    const name = request.destination.table.name;
+  if (destination.kind === 'airtable' && destination.table.mode === 'new') {
+    const name = destination.table.name;
     const lookup = {
       kind: 'airtable' as const,
       credential: request.credential,
-      baseId: request.destination.baseId,
+      baseId: destination.baseId,
     };
-    const ctx = worker.context(adapter, lookup, request.credential, AbortSignal.timeout(60_000));
+    const ctx = worker.context(adapter, lookup, request.credential, AbortSignal.timeout(PLACES_DEADLINE_MS));
     const places = await adapter.places(ctx, lookup);
     if (places.places.some((place) => place.name.trim().toLowerCase() === name.trim().toLowerCase()))
       problems.push({ messageKey: 'syncOut.airtable.nameTaken', params: { name } });

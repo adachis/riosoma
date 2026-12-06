@@ -31,6 +31,8 @@ const RAW = JSON as unknown as {
 export const SAMPLE_RECORDS = 1_000;
 /** Pages read for a sample at most, however few records they hold. */
 export const SAMPLE_PAGES = 10;
+/** The most raw pages a sample walks when dropped records leave its pages empty. */
+export const SAMPLE_PAGE_CAP = 100;
 /** Columns a record set may have, a guard against records keyed by their own values. */
 export const MAX_COLUMNS = 500;
 const MAX_NAME = 255;
@@ -88,6 +90,28 @@ export class Leaf {
   toJSON(): unknown {
     return this.json;
   }
+}
+
+/** Choice labels travel together through flattening and retain their text rendering. */
+export class ChoiceList extends Leaf {
+  constructor(
+    readonly labels: readonly string[],
+    json: unknown,
+  ) {
+    const text = labels.length ? labels.join(', ') : null;
+    super(text, 'list', json, text);
+  }
+
+  static from(items: unknown[]): ChoiceList | unknown[] {
+    if (!items.every(isScalar)) return items;
+    return new ChoiceList(items.filter((item) => item !== null).map(scalarText), items);
+  }
+}
+
+export type RestCell = FileCell | ChoiceList;
+
+function asFileCell(cell: RestCell | undefined): FileCell | undefined {
+  return cell instanceof ChoiceList ? cell.cell : cell;
 }
 
 /** Reads a JSON answer, keeping long whole numbers, like large IDs, exactly as written. */
@@ -163,7 +187,7 @@ function scalarText(value: unknown): string {
   return RAW.isRawJSON(value) ? value.rawJSON : String(value);
 }
 
-export type Emit = (name: string, cell: FileCell, shape: Shape | null) => void;
+export type Emit = (name: string, cell: RestCell, shape: Shape | null) => void;
 
 /**
  * Every column one record has, with its cell and how the value arrived.  A record that isn't an
@@ -177,7 +201,7 @@ export function flatten(
 ) {
   const value = (name: string, raw: unknown): void => {
     if (raw === null || raw === undefined) emit(name, null, null);
-    else if (raw instanceof Leaf) emit(name, raw.cell, raw.shape);
+    else if (raw instanceof Leaf) emit(name, raw instanceof ChoiceList ? raw : raw.cell, raw.shape);
     else if (typeof raw === 'string') emit(name, raw, 'string');
     else if (typeof raw === 'number') emit(name, Number.isFinite(raw) ? raw : null, 'number');
     else if (typeof raw === 'boolean') emit(name, raw, 'boolean');
@@ -205,12 +229,29 @@ export function cellsOf(
   endpoint: Pick<RestEndpoint, 'flattenDepth' | 'arrays'>,
   nameOf?: (path: string[]) => string,
 ): Map<string, FileCell> {
-  const cells = new Map<string, FileCell>();
+  return collectCells(record, endpoint, (cell) => asFileCell(cell) ?? null, nameOf);
+}
+
+/** Keep structured choices available to the REST connector's field conversion. */
+export function restCellsOf(
+  record: unknown,
+  endpoint: Pick<RestEndpoint, 'flattenDepth' | 'arrays'>,
+): Map<string, RestCell> {
+  return collectCells(record, endpoint, (cell) => cell);
+}
+
+function collectCells<Cell>(
+  record: unknown,
+  endpoint: Pick<RestEndpoint, 'flattenDepth' | 'arrays'>,
+  project: (cell: RestCell) => Cell,
+  nameOf?: (path: string[]) => string,
+): Map<string, Cell> {
+  const cells = new Map<string, Cell>();
   flatten(
     record,
     endpoint,
     (name, cell) => {
-      if (!cells.has(name)) cells.set(name, cell);
+      if (!cells.has(name)) cells.set(name, project(cell));
     },
     nameOf,
   );
@@ -222,8 +263,8 @@ export interface RestColumn {
   column: SourceColumn;
   reading: CellReading;
   keyable: boolean;
-  value(cell: FileCell | undefined, fieldType: string): CellValue;
-  key(cell: FileCell | undefined): CellValue;
+  value(cell: RestCell | undefined, fieldType: string): CellValue;
+  key(cell: RestCell | undefined): CellValue;
 }
 
 /** A column read with no sample behind it, as text, the way a missing column's values arrive. */
@@ -252,12 +293,15 @@ function restColumn(
         : described,
     reading,
     keyable: !json && KEYABLE_TYPES.has(keyType),
-    value: (cell, fieldType) => cellValue(cell ?? null, fieldType, reading),
+    value: (cell, fieldType) =>
+      cellValue(asFileCell(cell), fieldType, reading, cell instanceof ChoiceList ? cell.labels : undefined),
     // Keys preserve source values even when a numeric or date field is requested.
-    key: (cell) =>
-      typeof cell === 'string' || typeof cell === 'number' || typeof cell === 'boolean'
-        ? cell
-        : cellValue(cell ?? null, 'text', PLAIN_TEXT),
+    key: (cell) => {
+      const value = asFileCell(cell);
+      return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
+        ? value
+        : cellValue(value, 'text', PLAIN_TEXT);
+    },
   };
 }
 
@@ -272,24 +316,43 @@ function unsupportedColumn(name: string, sourceType: string): RestColumn {
   };
 }
 
-/**
- * Collects records' columns in the order they first appear, with what the type rules notice about
- * each one, until it has seen enough to describe them.
- */
+type SampledColumn = { stats: CellStats; shapes: Set<Shape>; exactText: boolean; label?: string };
+
+/** Collects columns in order of appearance within each group, with the sample used to infer types. */
 export class Sampler {
-  private readonly columns = new Map<string, { stats: CellStats; shapes: Set<Shape>; exactText: boolean }>();
+  private readonly columns = new Map<string, SampledColumn>();
+  private readonly secondaryColumns = new Map<string, SampledColumn>();
+  private secondaryOverflow = false;
   records = 0;
 
   constructor(
     private readonly endpoint: Pick<RestEndpoint, 'flattenDepth' | 'arrays'>,
     private readonly nameOf?: (path: string[]) => string,
+    private readonly isSecondaryColumn?: (name: string) => boolean,
   ) {}
 
+  private column(name: string): SampledColumn | undefined {
+    if (name.length > MAX_NAME) return undefined;
+    const secondary = this.isSecondaryColumn?.(name);
+    const columns = secondary ? this.secondaryColumns : this.columns;
+    const existing = columns.get(name);
+    if (existing) return existing;
+    if (columns.size >= MAX_COLUMNS) {
+      if (secondary) this.secondaryOverflow = true;
+      return undefined;
+    }
+    const column = { stats: emptyStats(), shapes: new Set<Shape>(), exactText: false };
+    columns.set(name, column);
+    return column;
+  }
+
   /** Metadata adds names without inventing records or influencing inferred types. */
-  declare(names: readonly string[]): void {
-    for (const name of names)
-      if (!this.columns.has(name) && this.columns.size < MAX_COLUMNS && name.length <= MAX_NAME)
-        this.columns.set(name, { stats: emptyStats(), shapes: new Set(), exactText: false });
+  declare(names: readonly string[], labels?: ReadonlyMap<string, string>): void {
+    for (const name of names) {
+      const label = labels?.get(name);
+      const column = this.column(name);
+      if (column && label !== undefined && column.label === undefined) column.label = label;
+    }
   }
 
   add(record: unknown): void {
@@ -299,15 +362,12 @@ export class Sampler {
     flatten(
       record,
       this.endpoint,
-      (name, cell, shape) => {
+      (name, raw, shape) => {
         if (named.has(name)) return;
         named.add(name);
-        let column = this.columns.get(name);
-        if (!column) {
-          if (this.columns.size >= MAX_COLUMNS || name.length > MAX_NAME) return;
-          column = { stats: emptyStats(), shapes: new Set(), exactText: false };
-          this.columns.set(name, column);
-        }
+        const column = this.column(name);
+        if (!column) return;
+        const cell = asFileCell(raw);
         const number = typeof cell === 'number' ? cell : typeof cell === 'string' ? parseNumber(cell) : null;
         // Long digit strings can be identifiers even when their numeric value would fit.
         column.exactText ||=
@@ -324,13 +384,22 @@ export class Sampler {
     return this.records >= SAMPLE_RECORDS;
   }
 
+  get secondaryColumnsDropped(): boolean {
+    return this.secondaryOverflow || this.columns.size + this.secondaryColumns.size > MAX_COLUMNS;
+  }
+
   describe(): RestColumn[] {
-    return [...this.columns].map(([name, { stats, shapes, exactText }]) => {
+    const columns = [...this.columns, ...this.secondaryColumns].slice(0, MAX_COLUMNS);
+    return columns.map(([name, { stats, shapes, exactText, label }]) => {
+      // A declared label travels with the column, so a new field can take the name people know.
+      const withLabel = (entry: RestColumn): RestColumn =>
+        label === undefined ? entry : { ...entry, column: { ...entry.column, label } };
       const sourceType = shapes.size === 0 ? 'null' : shapes.size === 1 ? [...shapes][0]! : 'mixed';
       const json = shapes.has('json');
       // Values Riosoma can't hold read as empty, so a column of nothing else is left out.
       const held = [...shapes].filter((shape) => !UNSUPPORTED_SHAPES.has(shape));
-      if (!json && shapes.size > 0 && held.length === 0) return unsupportedColumn(name, sourceType);
+      if (!json && shapes.size > 0 && held.length === 0)
+        return withLabel(unsupportedColumn(name, sourceType));
       const exact = held.some((shape) => EXACT_SHAPES.has(shape));
       const reading: CellReading = json
         ? { type: 'longText', precision: 0, dateOrder: 'mdy' }
@@ -339,7 +408,7 @@ export class Sampler {
             PLAIN_TEXT
           : readingOf(stats);
       const numeric = !json && exact && held.every((shape) => NUMERIC_SHAPES.has(shape));
-      return restColumn(name, sourceType, reading, json, numeric);
+      return withLabel(restColumn(name, sourceType, reading, json, numeric));
     });
   }
 }
@@ -357,7 +426,7 @@ export class KeyScan {
       this.open.set(column.column.name, { column, seen: new Set() });
   }
 
-  add(cells: Map<string, FileCell>): void {
+  add(cells: Map<string, RestCell>): void {
     this.records++;
     for (const [name, entry] of this.open) {
       const key = entry.column.key(cells.get(name));

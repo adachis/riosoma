@@ -20,7 +20,9 @@ import { zohoCrm } from './zoho-crm.js';
 import { gitlab } from './gitlab.js';
 import { okta } from './okta.js';
 import { freshdesk } from './freshdesk.js';
+import { zendesk } from './zendesk.js';
 import { mailchimp } from './mailchimp.js';
+import { REPORT_APPS } from './reports/index.js';
 
 export const APP_PRESETS = registerAppPresets([
   hubspot,
@@ -39,6 +41,7 @@ export const APP_PRESETS = registerAppPresets([
   gitlab,
   okta,
   freshdesk,
+  zendesk,
   mailchimp,
   coda,
   typeform,
@@ -46,6 +49,8 @@ export const APP_PRESETS = registerAppPresets([
   xero,
   quickbooks,
 ]);
+
+export const APP_CATALOG_PRESETS = [...APP_PRESETS, ...REPORT_APPS];
 
 export { APP_INSPECTION_TIMEOUT_MS, createAppConnector } from './connector.js';
 export type { AppAddressChoice, AppDiscovery, AppDiscoveredObject, AppObject, AppPreset } from './types.js';

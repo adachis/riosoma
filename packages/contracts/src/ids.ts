@@ -38,6 +38,7 @@ export const ID_PREFIXES = {
   token: 'tok',
   source: 'src',
   job: 'job',
+  platformUpload: 'upl',
   audit: 'aud',
   notification: 'ntf',
   webhook: 'whk',

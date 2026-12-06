@@ -113,6 +113,32 @@ function savePreference(key: string | undefined, value: string[], listId: string
   }
 }
 
+/** How many rows of group buttons show before the strip scrolls */
+const GROUP_ROWS = 3;
+
+/**
+ * Ends the group strip at the bottom of its last whole row when it has more rows than it shows,
+ * so the scroll edge falls between rows.  A button's height comes from its theme and its label can
+ * wrap, so the rows are measured rather than assumed.
+ */
+function fitGroupRows(strip: HTMLElement) {
+  const edge = strip.getBoundingClientRect().top + strip.clientTop - strip.scrollTop;
+  const buttons = Array.from(strip.querySelectorAll(':scope > .rio-button'), (button) => {
+    const rect = button.getBoundingClientRect();
+    return { top: Math.round(rect.top - edge), bottom: rect.bottom - edge };
+  });
+  const rows = [...new Set(buttons.map((button) => button.top))].sort((a, b) => a - b);
+  const firstHidden = rows[GROUP_ROWS];
+  if (firstHidden === undefined) {
+    strip.style.removeProperty('max-block-size');
+    return;
+  }
+  const bottom = Math.max(
+    ...buttons.filter((button) => button.top < firstHidden).map((button) => button.bottom),
+  );
+  strip.style.maxBlockSize = `${bottom}px`;
+}
+
 export function rememberPickerItem(listId: string | undefined, id: string) {
   if (!listId) return;
   const key = `rio.picker.${listId}.recent`;
@@ -198,6 +224,30 @@ function ListContents({
   }, [items, query, recentlyUsed, recent, recentLabel, allLabel, keepSelectedVisible, selectedKeys]);
   const collapsible = groups.groups.filter((group) => group.id !== 'group:');
   const canCollapse = collapsible.length > 1;
+  const groupsRef = useRef<HTMLDivElement>(null);
+  const groupLabels = canCollapse
+    ? JSON.stringify(collapsible.map((group) => [group.name, group.items.length]))
+    : '';
+  // The rows move whenever the strip's width, a button's label, or a button's font does, and each
+  // of those changes the size of the strip or of a button.  The first fit comes before the first
+  // paint.  A later fit writes the strip's own size, and the observer watches the strip, so it waits
+  // for the next frame instead of resizing the strip while resize notifications are delivered.
+  useLayoutEffect(() => {
+    const strip = groupsRef.current;
+    if (strip == null || typeof ResizeObserver !== 'function') return;
+    fitGroupRows(strip);
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => fitGroupRows(strip));
+    });
+    observer.observe(strip);
+    for (const button of strip.querySelectorAll(':scope > .rio-button')) observer.observe(button);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [groupLabels]);
   const visible = useMemo(
     () =>
       groups.groups
@@ -300,6 +350,7 @@ function ListContents({
         })}
       </div>
       <div
+        ref={groupsRef}
         className="rio-filterable-list__groups"
         role="group"
         aria-label={t({ id: 'ui.picker.groups', message: 'Groups' })}

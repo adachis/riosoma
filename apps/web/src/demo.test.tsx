@@ -31,7 +31,7 @@ it('keeps demo appearance choices in this browser without any request or account
   await act(async () => {
     await hook.result.current.mutateAsync({
       theme: 'midcentury',
-      mode: 'dark',
+      scheme: 'atomic-night',
       level: null,
       recordLayout: 'panel',
     });
@@ -39,7 +39,7 @@ it('keeps demo appearance choices in this browser without any request or account
   expect(isDemoSession()).toBe(true);
   expect(await demoPreferences(identity.preferences)).toEqual({
     theme: 'midcentury',
-    mode: 'dark',
+    scheme: 'atomic-night',
     recordLayout: 'panel',
   });
   expect(identity.preferences).toEqual({ level: 'advanced' });

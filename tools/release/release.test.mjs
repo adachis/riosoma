@@ -153,6 +153,13 @@ async function workflow(name) {
   return value(ast.children[0].children.find((node) => node.type === 'documentBody'));
 }
 
+test('CI enforces the compressed theme budget alongside the font policy', async () => {
+  const { jobs } = await workflow('ci.yml');
+  const step = jobs.themes.steps.find((step) => step.name === 'Test theme generator and font policy');
+  assert.match(step.run, /node --test tools\/release\/theme-budget\.test\.mjs/);
+  assert.equal(step.if, undefined);
+});
+
 test('the release tags an image only after its digest is scanned and signed', async () => {
   const { jobs } = await workflow('release.yml');
   const steps = jobs.image.steps;

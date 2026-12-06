@@ -7,11 +7,12 @@ import { ident, query, sql, type Queryable } from '@riosoma/db';
 import type { FastifyReply } from 'fastify';
 import type { RuntimeConfig } from '../../config.js';
 import { azureStorage, type AzureSettings } from './azure-storage.js';
+import { gcsStorage, type GcsSettings } from './gcs-storage.js';
 import type { RemoteOptions } from './remote.js';
 import { s3Storage, type S3Settings } from './s3-storage.js';
 
 export const CHUNK_BYTES = 1024 * 1024;
-export const STORAGE_KINDS = ['postgres', 'local', 's3', 'azure-blob'] as const;
+export const STORAGE_KINDS = ['postgres', 'local', 's3', 'azure-blob', 'gcs'] as const;
 export type StorageKind = (typeof STORAGE_KINDS)[number];
 export interface ByteRange {
   start: number;
@@ -31,7 +32,8 @@ export interface SignedUrlOptions {
  * where it reads as empty.  A write that fails leaves nothing under its key.
  */
 export interface FileStorage {
-  write(key: string, source: Readable): Promise<void>;
+  /** The exact size in bytes, when the caller knows it before reading the source. */
+  write(key: string, source: Readable, size?: number): Promise<void>;
   read(key: string, range?: ByteRange): Readable;
   delete(key: string): Promise<void>;
   /** Copies stored bytes to a new key, inside the store itself where it can. */
@@ -43,7 +45,7 @@ export interface FileStorage {
   signedUrl?(key: string, options: SignedUrlOptions): Promise<string | null>;
 }
 
-export type FileStorageConfig = Pick<RuntimeConfig, 'filesDir' | 'filesS3' | 'filesAzure'>;
+export type FileStorageConfig = Pick<RuntimeConfig, 'filesDir' | 'filesS3' | 'filesAzure' | 'filesGcs'>;
 
 /**
  * Whether a kind's writes belong to the database transaction they happen in.  Only PostgreSQL's
@@ -80,6 +82,7 @@ export function missingSetting(kind: StorageKind, config: FileStorageConfig): st
   if (kind === 'local' && !config.filesDir) return 'RIOSOMA_FILES_DIR';
   if (kind === 's3' && !config.filesS3) return 'RIOSOMA_FILES_S3_BUCKET';
   if (kind === 'azure-blob' && !config.filesAzure) return 'RIOSOMA_FILES_AZURE_ACCOUNT';
+  if (kind === 'gcs' && !config.filesGcs) return 'RIOSOMA_FILES_GCS_BUCKET';
   return null;
 }
 
@@ -230,5 +233,8 @@ export function outsideStorage(
     case 'azure-blob':
       if (options && config.filesAzure) return azureStorage(config.filesAzure, options);
       return remote<AzureSettings>(config.filesAzure, kind, (settings) => azureStorage(settings));
+    case 'gcs':
+      if (options && config.filesGcs) return gcsStorage(config.filesGcs, options);
+      return remote<GcsSettings>(config.filesGcs, kind, (settings) => gcsStorage(settings));
   }
 }

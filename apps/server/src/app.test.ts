@@ -1,7 +1,8 @@
 import { randomBytes } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
@@ -29,7 +30,11 @@ afterAll(async () => {
   await kit?.stop();
 });
 
-async function makeApp(): Promise<{ app: FastifyInstance; ctx: AppContext; configDir: string }> {
+async function makeApp(themesDir?: string): Promise<{
+  app: FastifyInstance;
+  ctx: AppContext;
+  configDir: string;
+}> {
   const configDir = mkdtempSync(join(tmpdir(), 'rio-config-'));
   const config: RuntimeConfig = {
     demoMode: false,
@@ -51,7 +56,7 @@ async function makeApp(): Promise<{ app: FastifyInstance; ctx: AppContext; confi
     setupTokenFromEnv: TOKEN,
     logLevel: 'silent',
     webDir: undefined,
-    themesDir: undefined,
+    themesDir,
     trustProxy: 'loopback',
     production: true,
   };
@@ -173,6 +178,105 @@ describe('server basics', () => {
         child.get('/v0/meta/open', async () => ({ open: true }));
       }),
     ).rejects.toThrow(/GET \/v0\/meta\/open has no access policy/);
+  });
+});
+
+describe('theme static files', () => {
+  const cssUrl = '/themes/x/theme.css';
+  const acceptGzip = { 'accept-encoding': 'gzip' };
+  const css = Buffer.from('body { color: rebeccapurple; }\n'.repeat(30));
+  const gzipCss = gzipSync(css);
+
+  async function themeApp() {
+    const directory = mkdtempSync(join(tmpdir(), 'rio-theme-static-'));
+    cleanups.push(() => rmSync(directory, { recursive: true, force: true }));
+    const manifest = JSON.stringify({ id: 'x', name: 'Sample theme'.repeat(30) });
+    mkdirSync(join(directory, 'x/assets/fonts'), { recursive: true });
+    mkdirSync(join(directory, 'y'));
+    writeFileSync(join(directory, 'index.json'), '{"themes":[]}');
+    writeFileSync(join(directory, 'x/theme.css'), css);
+    writeFileSync(join(directory, 'x/theme.css.gz'), gzipCss);
+    writeFileSync(join(directory, 'x/theme.json'), manifest);
+    writeFileSync(join(directory, 'x/theme.json.gz'), gzipSync(manifest));
+    writeFileSync(join(directory, 'x/assets/fonts/sample.woff2'), 'font fixture');
+    writeFileSync(join(directory, 'y/theme.css'), css);
+    return (await makeApp(directory)).app;
+  }
+
+  it('serves the negotiated theme stylesheet and varies on accept-encoding', async () => {
+    const app = await themeApp();
+    const compressed = await app.inject({ url: cssUrl, headers: acceptGzip });
+    const raw = await app.inject({ url: cssUrl });
+
+    expect(compressed.statusCode).toBe(200);
+    expect(compressed.headers['content-encoding']).toBe('gzip');
+    expect(compressed.rawPayload).toEqual(gzipCss);
+    expect(raw.statusCode).toBe(200);
+    expect(raw.headers['content-encoding']).toBeUndefined();
+    expect(raw.rawPayload).toEqual(css);
+    for (const reply of [compressed, raw]) {
+      expect(reply.headers['content-type']).toContain('text/css');
+      expect(String(reply.headers.vary).toLowerCase().split(/,\s*/)).toContain('accept-encoding');
+    }
+  });
+
+  it('serves the raw stylesheet when precompressed files are absent', async () => {
+    const app = await themeApp();
+    for (const headers of [{}, acceptGzip]) {
+      const reply = await app.inject({ url: '/themes/y/theme.css', headers });
+      expect(reply.statusCode).toBe(200);
+      expect(reply.headers['content-encoding']).toBeUndefined();
+      expect(reply.rawPayload).toEqual(css);
+    }
+  });
+
+  it('refuses direct requests for gzip theme files', async () => {
+    const app = await themeApp();
+    for (const headers of [{}, acceptGzip]) {
+      const reply = await app.inject({ url: `${cssUrl}.gz`, headers });
+      expect(reply.statusCode).toBe(404);
+    }
+  });
+
+  it('revalidates each theme stylesheet encoding with its own ETag', async () => {
+    const app = await themeApp();
+    const compressed = await app.inject({ url: cssUrl, headers: acceptGzip });
+    const raw = await app.inject({ url: cssUrl });
+    const gzipTag = compressed.headers.etag;
+    const rawTag = raw.headers.etag;
+
+    expect(gzipTag).toBeTypeOf('string');
+    expect(rawTag).toBeTypeOf('string');
+    expect(gzipTag).not.toBe(rawTag);
+    for (const [headers, etag, otherTag] of [
+      [acceptGzip, gzipTag!, rawTag!],
+      [{}, rawTag!, gzipTag!],
+    ] as const) {
+      const fresh = await app.inject({ url: cssUrl, headers: { ...headers, 'if-none-match': etag } });
+      expect(fresh.statusCode).toBe(304);
+      expect(fresh.headers.etag).toBe(etag);
+      expect(fresh.rawPayload).toHaveLength(0);
+      const stale = await app.inject({
+        url: cssUrl,
+        headers: { ...headers, 'if-none-match': otherTag },
+      });
+      expect(stale.statusCode).toBe(200);
+    }
+  });
+
+  it('keeps the cache policy for theme stylesheets, manifests, and fonts', async () => {
+    const app = await themeApp();
+    for (const headers of [{}, acceptGzip]) {
+      for (const [url, cacheControl] of [
+        [cssUrl, 'no-cache'],
+        ['/themes/x/theme.json', 'no-cache'],
+        ['/themes/x/assets/fonts/sample.woff2', 'public, max-age=86400'],
+      ]) {
+        const reply = await app.inject({ url, headers });
+        expect(reply.statusCode).toBe(200);
+        expect(reply.headers['cache-control'], url).toBe(cacheControl);
+      }
+    }
   });
 });
 

@@ -46,7 +46,7 @@ export function Shortcuts({
         {(item) => {
           const name = item.name ?? t({ id: 'home.shortcuts.unavailable', message: 'Unavailable shortcut' });
           return (
-            <HomeDragItem key={item.id} id={item.id} name={name} as="li">
+            <HomeDragItem key={item.id} id={item.id} name={name} as="li" className="rio-card-frame">
               {item.available && !item.trashed && item.href ? (
                 <a
                   className="rio-home-shortcut"

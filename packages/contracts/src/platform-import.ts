@@ -61,6 +61,13 @@ export { IMPORT_PLATFORMS } from './import-platforms.js';
 export const ImportPlatform = z.enum(IMPORT_PLATFORMS);
 export type ImportPlatform = z.infer<typeof ImportPlatform>;
 
+export const FILE_IMPORT_PLATFORMS = ['access', 'filemaker'] as const satisfies readonly ImportPlatform[];
+export type FileImportPlatform = (typeof FILE_IMPORT_PLATFORMS)[number];
+
+export function isFileImportPlatform(platform: ImportPlatform): platform is FileImportPlatform {
+  return (FILE_IMPORT_PLATFORMS as readonly ImportPlatform[]).includes(platform);
+}
+
 /** Names for fields synthesized from task properties, supplied in the person's language. */
 export const TASK_IMPORT_FIELDS = [
   'name',
@@ -115,10 +122,12 @@ export const PLATFORM_NAMES: Readonly<Record<ImportPlatform, string>> = {
   notion: 'Notion',
   monday: 'monday.com',
   smartsheet: 'Smartsheet',
+  access: 'Microsoft Access',
+  filemaker: 'FileMaker',
 };
 
 /** Where each tool's hosted service answers, for people who don't run their own */
-export const PLATFORM_CLOUD_URLS: Readonly<Record<ImportPlatform, string>> = {
+export const PLATFORM_CLOUD_URLS: Readonly<Partial<Record<ImportPlatform, string>>> = {
   nocodb: 'https://app.nocodb.com',
   baserow: 'https://api.baserow.io',
   grist: 'https://docs.getgrist.com',
@@ -135,6 +144,7 @@ export const SMARTSHEET_REGIONS = {
   us: 'https://api.smartsheet.com/2.0',
   eu: 'https://api.smartsheet.eu/2.0',
   au: 'https://api.smartsheet.au/2.0',
+  gov: 'https://api.smartsheetgov.com/2.0',
 } as const;
 
 export const PLATFORM_IMPORT_LIMITS = {
@@ -148,6 +158,10 @@ export const PLATFORM_IMPORT_LIMITS = {
   bases: 1_000,
   /** Recent imports `GET /api/imports/:platform` answers */
   recent: 10,
+  /** The largest uploaded database or XML export file one file-based migration accepts (2 GB) */
+  uploadBytes: 2 * 1024 ** 3,
+  /** Maximum uploaded files in one FileMaker import set */
+  uploadFiles: 200,
 } as const;
 
 /**
@@ -266,6 +280,35 @@ export const PlatformImportRequest = z
   .strict()
   .refine(oneWayIn, { message: 'a token, or an email address and password', path: ['token'] });
 export type PlatformImportRequest = z.infer<typeof PlatformImportRequest>;
+
+export const PlatformUploadId = z.string().regex(/^upl[0-9A-Za-z]{14}$/);
+export type PlatformUploadId = z.infer<typeof PlatformUploadId>;
+
+export const PlatformUploadFile = z.object({
+  name: z.string(),
+  size: z.number().int().nonnegative(),
+  role: z.enum(['database', 'table', 'ddr']),
+});
+export type PlatformUploadFile = z.infer<typeof PlatformUploadFile>;
+
+export const PlatformUploadResponse = z.object({
+  uploadId: PlatformUploadId,
+  name: z.string(),
+  files: z.array(PlatformUploadFile),
+});
+export type PlatformUploadResponse = z.infer<typeof PlatformUploadResponse>;
+
+export const FilePlatformImportRequest = z
+  .object({
+    uploadId: PlatformUploadId,
+    fieldNames: z.partialRecord(z.enum(PLATFORM_IMPORT_FIELDS), Name).optional(),
+    /** The new database's name, or the uploaded file's name when left out */
+    name: Name.optional(),
+    /** A name for the grid view a table gets when it had none, in the person's language */
+    viewName: Name.optional(),
+  })
+  .strict();
+export type FilePlatformImportRequest = z.infer<typeof FilePlatformImportRequest>;
 
 /** Companion fields need names in the caller's language before a sheet can be previewed or imported. */
 export const SmartsheetImportRequest = PlatformImportRequest.refine(

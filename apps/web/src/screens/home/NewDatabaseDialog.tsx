@@ -1,3 +1,4 @@
+import './NewDatabaseDialog.css';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { CHOICE_COLORS, LIMITS } from '@riosoma/contracts';
 import {

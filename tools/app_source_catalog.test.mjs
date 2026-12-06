@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { APP_PRESETS } from '../packages/connectors/dist/apps/index.js';
+import { APP_CATALOG_PRESETS } from '../packages/connectors/dist/apps/index.js';
 import { appBrandsSource, catalogSource } from './app_source_catalog.mjs';
 
 test('keeps the standalone public catalog current with the preset index', async () => {
@@ -9,13 +9,13 @@ test('keeps the standalone public catalog current with the preset index', async 
     new URL('../packages/contracts/src/app-catalog.generated.ts', import.meta.url),
     'utf8',
   );
-  assert.equal(current, await catalogSource(APP_PRESETS));
+  assert.equal(current, await catalogSource(APP_CATALOG_PRESETS));
 });
 
 test('keeps bundled brands current and generates new catalog brands without a manual mapping', async () => {
   assert.equal(
     await readFile(new URL('../packages/icons/src/app-brands.generated.ts', import.meta.url), 'utf8'),
-    await appBrandsSource(APP_PRESETS),
+    await appBrandsSource(APP_CATALOG_PRESETS),
   );
   const presets = ['HubSpot', 'GitHub', 'Garden Forms'].map((name, index) => ({
     catalog: { id: `app-${index}`, name },
@@ -28,9 +28,9 @@ test('keeps bundled brands current and generates new catalog brands without a ma
 });
 
 test('generates a third indexed app as public metadata without its transport', async () => {
-  const base = APP_PRESETS[0];
+  const base = APP_CATALOG_PRESETS[0];
   const presets = [
-    ...APP_PRESETS,
+    ...APP_CATALOG_PRESETS,
     {
       ...base,
       catalog: {

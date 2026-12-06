@@ -1,18 +1,18 @@
 import { createHash } from 'node:crypto';
-import type {
-  CellValue,
-  RestConnection,
-  RestEndpoint,
-  SourceObject,
-  SourceSelect,
-  SourceTestResult,
-  TestStep,
+import {
+  AppError,
+  type CellValue,
+  type RestConnection,
+  type RestEndpoint,
+  type SourceObject,
+  type SourceSelect,
+  type SourceTestResult,
+  type TestStep,
 } from '@riosoma/contracts';
 import { transportFailure, withErrorDiagnostic } from './errors.js';
 import { Budget } from '../common.js';
 import { nodeSockets, type Sockets } from '../files/connector.js';
 import { FileNetworkError, NO_NETWORK, type FileNetwork, type FileResponse } from '../files/network.js';
-import type { FileCell } from '../files/cells.js';
 import { sourceKey } from '../registry.js';
 import { positive } from '../sql.js';
 import {
@@ -38,16 +38,18 @@ import {
   UNDATED_TOKEN_MS,
 } from './http.js';
 import {
-  cellsOf,
   isRecordObject,
   KeyScan,
   listPaths,
   parseJson,
   plainColumn,
+  restCellsOf,
   SAMPLE_PAGES,
+  SAMPLE_PAGE_CAP,
   Sampler,
   textAt,
   valueAt,
+  type RestCell,
   type RestColumn,
 } from './records.js';
 
@@ -136,7 +138,12 @@ export interface RestConnectorOptions {
   ): Promise<void>;
   /** Declared columns remain available when the source contains no rows. */
   columnNames?(): readonly string[];
+  /** What people call declared columns, when their names are IDs, for naming new fields. */
+  columnLabels?(): ReadonlyMap<string, string>;
+  /** These columns use the space left after the other columns have been sampled. */
+  secondaryColumns?: { includes(name: string): boolean; warningMessageKey: string };
   queryBody?(ctx: ConnectorContext, url: URL): string;
+  contentType?: string;
   /** Adds a discovered projection to a page before the existing request rules run. */
   requestUrl?(ctx: ConnectorContext, url: URL): URL;
   /** Additional projections share the active call's deadline, cancellation, and retry limits. */
@@ -155,6 +162,8 @@ export interface RestConnectorOptions {
     canRenewToken: boolean,
     headers: Readonly<Record<string, string | undefined>>,
   ): ConnectorError | undefined;
+  /** A connected account's bearer token, refreshed once after the API refuses it. */
+  renewToken?(failedToken: string): Promise<RenewedBearer>;
   sockets?: Sockets;
   /** The most one answer may hold: 50 MB unless set */
   maxPageBytes?: number;
@@ -172,8 +181,20 @@ export interface RestConnectorOptions {
   keyColumns?: readonly string[];
   /** Declarative app fields are projected before sampling, key scans, and conversion. */
   record?(value: unknown): unknown;
+  /** Records whose value at this path equals one of these values are left out of every read. */
+  drop?: { path: string; values: readonly (string | number | boolean)[] };
   /** Independent field projections page separately and join by their stable record key. */
   recordGroups?: { endpoints: readonly RestEndpoint[]; key: string; changedMessageKey: string };
+  /** A list whose path or query binds IDs from one or more paged parent lists. */
+  parentLists?: {
+    endpoints: readonly RestEndpoint[];
+    id: string;
+    batchSize?: number;
+    distinctKey?: string;
+    document: (document: unknown, endpoint: RestEndpoint) => unknown;
+    isUnavailable?: (error: ConnectorError) => boolean;
+    record?: (record: unknown, parent: string) => unknown;
+  };
   lastPage?: { path: string; value: boolean };
   /** Fixed preset headers accompany every guarded API request. */
   headers?: Readonly<Record<string, string>>;
@@ -188,7 +209,7 @@ export interface RestConnectorOptions {
 
 /** An API connector, which can also show an endpoint's first page while it's being set up. */
 export interface RestConnector extends Connector {
-  request(ctx: RestConnectorContext, url: URL): Promise<Buffer>;
+  request(ctx: RestConnectorContext, url: URL, body?: string): Promise<Buffer>;
   records(ctx: ConnectorContext, select: SourceSelect): AsyncGenerator<unknown[]>;
   firstPage(ctx: ConnectorContext, select: SourceSelect, limit: number): Promise<SourcePreviewRows>;
 }
@@ -196,6 +217,13 @@ export interface RestConnector extends Connector {
 export interface RestConnectorContext extends ConnectorContext {
   /** Absolute deadline in milliseconds for an app operation that spans multiple REST calls. */
   deadlineAt?: number;
+  /** An app operation shares its renewed bearer credentials across REST calls. */
+  bearer?: { renewed?: RenewedBearer };
+}
+
+interface RenewedBearer {
+  accessToken: string;
+  baseUrl?: string;
 }
 
 export function isRestConnector(connector: Connector): connector is RestConnector {
@@ -207,6 +235,8 @@ const DEFAULT_DEADLINE_MS = 20 * 60_000;
 const DEFAULT_RETRY_WAIT_MS = 60_000;
 const DEFAULT_RETRIES = 5;
 const DEFAULT_KEY_SCAN_MS = 15_000;
+/** A sample probes at most this many child pages for each page of records it wants. */
+const SAMPLE_CHILD_PROBES = 10;
 /** How much of an error answer is read for the API's own words. */
 const ERROR_BYTES = 16 * 1024;
 const TOKEN_BYTES = 64 * 1024;
@@ -226,13 +256,15 @@ interface Answer {
 interface Page {
   records: unknown[];
   last: boolean;
-  answer: Answer;
+  /** No child page was ever read because every parent list was empty. */
+  unproven?: boolean;
 }
 
 /** One call's settings, when it must stop, and the values no message of its may hold. */
 interface Call {
   ctx: ConnectorContext;
   settings: RestConnection;
+  bearer: NonNullable<RestConnectorContext['bearer']>;
   signal: AbortSignal;
   deadline: number;
   idleMs: number;
@@ -352,6 +384,7 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
     return {
       ctx,
       settings,
+      bearer: ctx.bearer ?? {},
       signal: AbortSignal.any([
         ...(ctx.signal ? [ctx.signal] : []),
         ...(extra ? [extra] : []),
@@ -385,7 +418,8 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
   }
 
   /** The error a call leaves with: a key people can act on, and scrubbed words behind it. */
-  function failure(error: unknown, ctx: ConnectorContext, call?: Call): ConnectorError {
+  function failure(error: unknown, ctx: ConnectorContext, call?: Call): ConnectorError | AppError {
+    if (error instanceof AppError) return error;
     if (
       error instanceof FileNetworkError &&
       error.problem === 'failed' &&
@@ -529,7 +563,7 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
     call: Call,
     target: URL,
     freshToken: boolean,
-  ): Promise<{ url: URL; headers: Record<string, string> }> {
+  ): Promise<{ url: URL; headers: Record<string, string>; bearerToken?: string }> {
     const url = new URL(target.href);
     const headers: Record<string, string> = {
       accept: options.accept ?? 'application/json',
@@ -540,9 +574,12 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
     switch (auth.method) {
       case 'none':
         break;
-      case 'bearer':
-        headers.authorization = `Bearer ${secretOf(call.ctx, 'token')}`;
-        break;
+      case 'bearer': {
+        const token = call.bearer.renewed?.accessToken ?? secretOf(call.ctx, 'token');
+        call.hidden.add(token);
+        headers.authorization = `Bearer ${token}`;
+        return { url, headers, bearerToken: token };
+      }
       case 'header':
         headers[auth.name] = `${auth.prefix ?? ''}${secretOf(call.ctx, 'apiKey')}`;
         break;
@@ -701,14 +738,18 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
     if (project && options.requestUrl) target = options.requestUrl(call.ctx, new URL(target.href));
     let renewed = false;
     for (let attempt = 0; ; attempt++) {
-      const { url, headers } = await signed(call, target, renewed);
+      const address = activeTarget(call, target);
+      const { url, headers, bearerToken } = await signed(call, address, renewed);
       let answer: Answer;
       try {
-        const body = queryBody ?? options.queryBody?.(call.ctx, target);
+        const body = queryBody ?? options.queryBody?.(call.ctx, address);
         answer = await exchange(call, {
           url,
           method: body !== undefined ? 'POST' : 'GET',
-          headers: body !== undefined ? { ...headers, 'content-type': 'application/json' } : headers,
+          headers:
+            body !== undefined
+              ? { ...headers, 'content-type': options.contentType ?? 'application/json' }
+              : headers,
           ...(body !== undefined ? { body } : {}),
           maxBytes: maxPageBytes,
         });
@@ -717,7 +758,10 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
           continue;
         throw error;
       }
-      const canRenewToken = answer.status === 401 && call.settings.auth.method === 'oauth-client' && !renewed;
+      const renewBearer = options.renewToken;
+      const canRenewBearer = bearerToken !== undefined && !call.bearer.renewed && renewBearer !== undefined;
+      const canRenewToken =
+        answer.status === 401 && !renewed && (call.settings.auth.method === 'oauth-client' || canRenewBearer);
       const error = options.responseError?.(
         call.ctx,
         answer.status,
@@ -726,8 +770,10 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
         canRenewToken,
         answer.headers,
       );
+      if (error) error.status = answer.status;
       // A declared permission failure cannot be repaired by exchanging the same credentials again.
       if (canRenewToken && !error) {
+        if (canRenewBearer) call.bearer.renewed = await renewBearer(bearerToken);
         renewed = true;
         continue;
       }
@@ -756,21 +802,36 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
     }
   }
 
+  /** Retargets requests built from the original settings when a renewal changes the API origin. */
+  function activeTarget(call: Call, target: URL): URL {
+    const baseUrl = call.bearer.renewed?.baseUrl;
+    if (!baseUrl || target.origin !== new URL(call.settings.baseUrl).origin) return target;
+    const url = new URL(baseUrl);
+    url.pathname = target.pathname;
+    url.search = target.search;
+    url.hash = target.hash;
+    return url;
+  }
+
   /** The error an answer outside 2xx stands for. */
   function refusal(call: Call, answer: Answer, endpoint: RestEndpoint): ConnectorError {
     const words = apiWords(answer.body);
     const detail = `HTTP ${answer.status}${words ? `: ${words}` : ''}`;
+    let error: ConnectorError;
     if (answer.status === 401 || answer.status === 403)
-      return new ConnectorError(DENIED[call.settings.auth.method], detail);
-    if (answer.status === 404 || answer.status === 410)
-      return new ConnectorError(REST_KEYS.notFound, detail, { endpoint: endpoint.name });
-    return new ConnectorError(REST_KEYS.status, detail, { status: answer.status });
+      error = new ConnectorError(DENIED[call.settings.auth.method], detail);
+    else if (answer.status === 404 || answer.status === 410)
+      error = new ConnectorError(REST_KEYS.notFound, detail, { endpoint: endpoint.name });
+    else error = new ConnectorError(REST_KEYS.status, detail, { status: answer.status });
+    error.status = answer.status;
+    return error;
   }
 
   /** A projection stays on this API and uses the active call's transport and sign-in. */
   async function request(call: Call, url: URL, project = true, queryBody?: string): Promise<Buffer> {
     const base = new URL(call.settings.baseUrl);
-    if (url.origin !== base.origin || url.username || url.password)
+    const active = call.bearer.renewed?.baseUrl ?? base.origin;
+    if ((url.origin !== base.origin && url.origin !== active) || url.username || url.password)
       throw new ConnectorError(REST_KEYS.nextElsewhere);
     const answer = await get(call, url, project, queryBody);
     if (answer.status < 200 || answer.status >= 300) throw refusal(call, answer, call.settings.endpoints[0]!);
@@ -832,38 +893,64 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
   function nextPage(
     call: Call,
     endpoint: RestEndpoint,
-    state: { first: URL; current: URL; number: number; offset: number; seen: Set<string> },
+    state: { first: URL; current: URL; number: number; seen: Set<string> },
     page: { records: unknown[]; document: unknown; answer: Answer },
   ): URL | null {
     const { paging } = endpoint;
-    // An empty page ends every style, so an API that keeps offering more of nothing stops here.
-    if (paging.style === 'none' || page.records.length === 0) return null;
+    if (paging.style === 'none') return null;
+    const empty = page.records.length === 0;
     if (options.lastPage && valueAt(page.document, options.lastPage.path) === options.lastPage.value)
       return null;
     const next = new URL(state.first.href);
     let address: string | null = null;
     switch (paging.style) {
       case 'page': {
+        const count = paging.countPath ? valueAt(page.document, paging.countPath) : undefined;
+        if (empty && count == null) return null;
         if (paging.countPath) {
-          const count = valueAt(page.document, paging.countPath);
           if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0)
             throw new ConnectorError(REST_KEYS.pagingLoop);
           // A zero start selects zero-based numbering, and positive starts use one-based numbering.
           const base = paging.start === 0 ? 0 : 1;
           if (paging.start + state.number - base >= count) return null;
         }
-        if (paging.size !== undefined && page.records.length < paging.size) return null;
+        if (!empty && paging.size !== undefined && page.records.length < paging.size) return null;
         const position = String(paging.start + state.number * (paging.step ?? 1));
         next.searchParams.set(paging.param, paging.valueTemplate?.replaceAll('{page}', position) ?? position);
         return next;
       }
-      case 'offset':
+      case 'offset': {
+        const current = Number(state.current.searchParams.get(paging.offsetParam));
+        const loaded = current + page.records.length;
+        // An explicit continuation without an offset advances by the requested page size on an empty page.
+        const advanced = empty ? current + paging.limit : loaded;
+        let nextOffset = advanced;
+        let continued = false;
+        for (const continuation of paging.continuation ?? []) {
+          const more = valueAt(page.document, continuation.morePath);
+          const offset = valueAt(page.document, continuation.offsetPath);
+          if (more === false) return null;
+          if (offset != null) {
+            if (typeof offset !== 'number' || !Number.isSafeInteger(offset) || offset <= current)
+              throw new ConnectorError(REST_KEYS.pagingLoop);
+            nextOffset = offset;
+          }
+          if (more === true || offset != null) {
+            continued = true;
+            break;
+          }
+        }
+        if (continued) {
+          next.searchParams.set(paging.offsetParam, String(nextOffset));
+          break;
+        }
         if (paging.totalPath) {
           const total = valueAt(page.document, paging.totalPath);
+          if (empty && total == null) return null;
           if (typeof total !== 'number' || !Number.isSafeInteger(total) || total < 0)
             throw new ConnectorError(REST_KEYS.pagingLoop);
-          if (state.offset + page.records.length >= total) return null;
-          next.searchParams.set(paging.offsetParam, String(state.offset + page.records.length));
+          if (loaded >= total) return null;
+          next.searchParams.set(paging.offsetParam, String(advanced));
           return next;
         }
         if (paging.lastPath && valueAt(page.document, paging.lastPath) === true) return null;
@@ -872,8 +959,9 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
           page.records.length < paging.limit
         )
           return null;
-        next.searchParams.set(paging.offsetParam, String(state.offset + page.records.length));
+        next.searchParams.set(paging.offsetParam, String(advanced));
         return next;
+      }
       case 'last-record': {
         if (page.records.length < paging.size) return null;
         const cursor = textAt(page.records.at(-1), paging.cursorPath);
@@ -904,11 +992,13 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
         throw new ConnectorError(REST_KEYS.pagingLoop, 'the next page’s address doesn’t read as one');
       }
       // Credentials go only where the source points, so a next page elsewhere is never asked for.
-      if (url.origin !== new URL(call.settings.baseUrl).origin)
+      if (url.origin !== new URL(call.bearer.renewed?.baseUrl ?? call.settings.baseUrl).origin)
         throw new ConnectorError(REST_KEYS.nextElsewhere, `the next page is at ${url.host}`);
     }
-    if (state.seen.has(url.href))
+    if (state.seen.has(url.href)) {
+      if (empty) return null;
       throw new ConnectorError(REST_KEYS.pagingLoop, `page ${state.number + 1} asks for a page read before`);
+    }
     return url;
   }
 
@@ -934,7 +1024,7 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
       );
     const first = firstUrl(call.settings, endpoint);
     const { paging } = endpoint;
-    const state = { first, current: first, number: 0, offset: 0, seen: new Set<string>() };
+    const state = { first, current: first, number: 0, seen: new Set<string>() };
     const limit = mode.full ? endpoint.maxPages : Math.min(mode.pages, endpoint.maxPages);
     let total = 0;
     let previous: string | null = null;
@@ -949,8 +1039,7 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
           : metadata
             ? metadata(answer.document ? answer.document.value : documentOf(answer))
             : await pageDocument(call, state.current, answer);
-      const records =
-        answer.status === 204 ? [] : recordsOf(document, endpoint, state.number === 1, !metadata);
+      const records = answer.status === 204 ? [] : recordsOf(document, endpoint, state.number === 1, false);
       total += records.length;
       if (mode.full && total > endpoint.maxRecords)
         throw new ConnectorError(
@@ -968,7 +1057,20 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
         previous = hash;
       }
       const next = nextPage(call, endpoint, state, { records, document, answer });
-      yield { records, last: next === null, answer };
+      // Dropped records still count toward paging, so a page of only dropped records keeps going.
+      // The drop rule reads the raw record before keep/omit can leave its path out, and it never
+      // applies to the definition pages prepare() reads through metadata.
+      const drop = metadata ? undefined : options.drop;
+      const kept = drop
+        ? records.filter((record) => {
+            const value = valueAt(record, drop.path);
+            return !drop.values.some((candidate) => candidate === value);
+          })
+        : records;
+      yield {
+        records: !metadata && options.record ? kept.map(options.record) : kept,
+        last: next === null,
+      };
       if (next === null) return;
       if (state.number >= limit) {
         if (mode.full)
@@ -977,9 +1079,95 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
           });
         return;
       }
-      state.offset += records.length;
       state.current = next;
     }
+  }
+
+  /** Read only as many parents and child pages as the active operation needs. */
+  async function* parentPages(
+    call: Call,
+    endpoint: RestEndpoint,
+    mode: { full: true } | { full: false; pages: number },
+    parents: NonNullable<RestConnectorOptions['parentLists']>,
+  ): AsyncGenerator<Page> {
+    const seen = new Set<string>();
+    const distinct = new Set<string>();
+    const batchSize = parents.batchSize ?? 1;
+    let pages = 0;
+    let sampled = 0;
+    let count = 0;
+    let parentRefusal: ConnectorError | undefined;
+    let readableParent = false;
+
+    async function* parentListPages(parent: RestEndpoint): AsyncGenerator<Page> {
+      try {
+        yield* endpointPages(call, parent, { full: true }, (document) => parents.document(document, parent));
+        readableParent = true;
+      } catch (error) {
+        if (!(error instanceof ConnectorError) || !parents.isUnavailable?.(error)) throw error;
+        parentRefusal ??= error;
+      }
+    }
+
+    async function* childPages(child: RestEndpoint): AsyncGenerator<Page> {
+      try {
+        yield* endpointPages(call, child, mode);
+      } catch (error) {
+        if (batchSize !== 1 || !(error instanceof ConnectorError) || error.status !== 404) throw error;
+        yield { records: [], last: true };
+      }
+    }
+
+    for (const parent of parents.endpoints) {
+      for await (const { records } of parentListPages(parent)) {
+        const ids = records.flatMap((record) => {
+          const id = textAt(record, parents.id);
+          if (id === null || id === '.' || id === '..') throw new ConnectorError(REST_KEYS.records);
+          if (seen.has(id)) return [];
+          seen.add(id);
+          return [id];
+        });
+        for (let start = 0; start < ids.length; start += batchSize) {
+          const group = ids.slice(start, start + batchSize);
+          const child = {
+            ...endpoint,
+            path: endpoint.path.replaceAll('{parent}', encodeURIComponent(group[0]!)),
+            query: endpoint.query.map(({ name, value }) => ({
+              name,
+              value: value.replaceAll('{parent}', () => group.join(',')),
+            })),
+          };
+          for await (const page of childPages(child)) {
+            if (++pages > endpoint.maxPages)
+              throw new ConnectorError(REST_KEYS.pageLimit, undefined, { pages: endpoint.maxPages });
+            count += page.records.length;
+            if (count > endpoint.maxRecords)
+              throw new ConnectorError(REST_KEYS.recordLimit, undefined, { records: endpoint.maxRecords });
+            const rows = parents.distinctKey
+              ? page.records.filter((record) => {
+                  const key = textAt(record, parents.distinctKey!);
+                  if (key === null || distinct.has(key)) return key === null;
+                  distinct.add(key);
+                  return true;
+                })
+              : page.records;
+            if (rows.length)
+              yield {
+                records: parents.record ? rows.map((record) => parents.record!(record, group[0]!)) : rows,
+                last: false,
+              };
+            if (!mode.full) {
+              // Empty child pages leave the sample budget intact, while a bounded probe count
+              // keeps thousands of childless parents from paging forever.
+              if (page.records.length) sampled++;
+              if (sampled >= mode.pages || pages >= mode.pages * SAMPLE_CHILD_PROBES) return;
+            }
+          }
+        }
+      }
+    }
+    if (!readableParent && parentRefusal) throw parentRefusal;
+    yield { records: [], last: true, unproven: pages === 0 };
   }
 
   /** Field groups keep their own cursors and page sizes, sharing the active call's bounds. */
@@ -988,6 +1176,10 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
     endpoint: RestEndpoint,
     mode: { full: true } | { full: false; pages: number },
   ): AsyncGenerator<Page> {
+    if (options.parentLists) {
+      yield* parentPages(call, endpoint, mode, options.parentLists);
+      return;
+    }
     const groups = options.recordGroups;
     if (!groups || groups.endpoints.length < 2) {
       yield* endpointPages(call, groups?.endpoints[0] ?? endpoint, mode);
@@ -1052,17 +1244,28 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
     call: Call,
     endpoint: RestEndpoint,
     pageLimit = SAMPLE_PAGES,
-  ): Promise<{ records: unknown[]; sampler: Sampler; complete: boolean }> {
+    rawPageCap = SAMPLE_PAGE_CAP,
+  ): Promise<{ records: unknown[]; sampler: Sampler; complete: boolean; unproven: boolean }> {
     const records: unknown[] = [];
-    const sampler = new Sampler(endpoint);
-    for await (const page of pages(call, endpoint, { full: false, pages: pageLimit })) {
+    const sampler = new Sampler(endpoint, undefined, options.secondaryColumns?.includes);
+    let kept = 0;
+    // Count pages that keep records, so early pages of only dropped records don't end the sample
+    // with nothing typed; the raw-page budget stays bounded so an all-dropped source still stops.
+    // An access probe passes a raw-page cap of 1 so it reads a single page even if all are dropped.
+    for await (const page of pages(call, endpoint, {
+      full: false,
+      pages: options.parentLists ? pageLimit : Math.max(pageLimit, rawPageCap),
+    })) {
       records.push(...page.records);
-      sampler.declare(options.columnNames?.() ?? []);
+      sampler.declare(options.columnNames?.() ?? [], options.columnLabels?.());
       for (const record of page.records) sampler.add(record);
-      if (page.last) return { records, sampler, complete: true };
-      if (sampler.full) break;
+      if (page.last) return { records, sampler, complete: true, unproven: page.unproven === true };
+      if (page.records.length > 0) kept++;
+      if (sampler.full || kept >= pageLimit) break;
     }
-    return { records, sampler, complete: false };
+    // A child probe can reach its limit without yielding a page.
+    sampler.declare(options.columnNames?.() ?? [], options.columnLabels?.());
+    return { records, sampler, complete: false, unproven: false };
   }
 
   /**
@@ -1073,26 +1276,31 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
     call: Call,
     endpoint: RestEndpoint,
     described: (columns: RestColumn[]) => void,
-  ): AsyncGenerator<Array<Map<string, FileCell>>> {
-    const sampler = new Sampler(endpoint);
+  ): AsyncGenerator<Array<Map<string, RestCell>>> {
+    const sampler = new Sampler(endpoint, undefined, options.secondaryColumns?.includes);
     let held: unknown[] | null = [];
     let count = 0;
+    let walked = 0;
     const settle = () => {
-      sampler.declare(options.columnNames?.() ?? []);
+      sampler.declare(options.columnNames?.() ?? [], options.columnLabels?.());
       described(sampler.describe());
-      const cells = held!.map((record) => cellsOf(record, endpoint));
+      const cells = held!.map((record) => restCellsOf(record, endpoint));
       held = null;
       return cells;
     };
     for await (const page of pages(call, endpoint, { full: true })) {
       if (held === null) {
-        yield page.records.map((record) => cellsOf(record, endpoint));
+        yield page.records.map((record) => restCellsOf(record, endpoint));
         continue;
       }
       held.push(...page.records);
-      sampler.declare(options.columnNames?.() ?? []);
+      sampler.declare(options.columnNames?.() ?? [], options.columnLabels?.());
       for (const record of page.records) sampler.add(record);
-      if (sampler.full || ++count >= SAMPLE_PAGES) yield settle();
+      // Only pages that keep records count toward the sample, so early pages of only dropped
+      // records don't settle it with nothing typed; a raw-page cap still bounds an all-dropped read.
+      if (page.records.length > 0) count++;
+      walked++;
+      if (sampler.full || count >= SAMPLE_PAGES || walked >= SAMPLE_PAGE_CAP) yield settle();
     }
     if (held !== null) yield settle();
   }
@@ -1104,7 +1312,7 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
     limit: number,
   ): CellValue[][] {
     return records.slice(0, limit).map((record) => {
-      const cells = cellsOf(record, endpoint);
+      const cells = restCellsOf(record, endpoint);
       return columns.map((entry) =>
         entry.column.suggested
           ? entry.value(cells.get(entry.column.name), entry.column.suggested.type)
@@ -1118,26 +1326,39 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
     select: SourceSelect,
     limit: number,
     pageLimit: number,
+    rawPageCap = SAMPLE_PAGE_CAP,
   ): Promise<SourcePreviewRows> {
     let call: Call | undefined;
     try {
       positive(limit, 50);
       // Paced field groups can span many requests while each individual request keeps its idle timeout.
-      call = begin(ctx, options.recordGroups ? deadlineMs : positive(ctx.timeoutMs, 30000));
+      const baseMs = options.recordGroups ? deadlineMs : positive(ctx.timeoutMs, 30000);
+      // A slow pace waits seconds between requests, and the sample may walk its whole page budget.
+      // Give a source paced under one request a second that waiting time on top of the call's own
+      // deadline, so its normal multi-page preview and describe still finish; a source that answers
+      // at a request a second or faster keeps the deadline it had.
+      const intervalMs = 1_000 / settingsOf(ctx).requestsPerSecond;
+      const paceMs = intervalMs > 1_000 ? (Math.max(pageLimit, rawPageCap) - 1) * intervalMs : 0;
+      call = begin(ctx, baseMs + paceMs);
       const endpoint = endpointOf(call.settings, select);
-      const { records, sampler, complete } = await sample(call, endpoint, pageLimit);
+      const { records, sampler, complete, unproven } = await sample(call, endpoint, pageLimit, rawPageCap);
       const columns = sampler.describe();
+      if (options.secondaryColumns && sampler.secondaryColumnsDropped) {
+        const first = columns[0]!.column;
+        first.notes = [...(first.notes ?? []), { messageKey: options.secondaryColumns.warningMessageKey }];
+      }
       return {
         columns: columns.map((entry) => entry.column),
         rows: rowsOf(records, columns, endpoint, limit),
         rowEstimate: complete ? records.length : null,
+        ...(unproven ? { childUnproven: true } : {}),
       };
     } catch (error) {
       throw failure(error, ctx, call);
     }
   }
 
-  async function test(ctx: ConnectorContext): Promise<SourceTestResult> {
+  async function test(ctx: RestConnectorContext): Promise<SourceTestResult> {
     const steps: SourceTestResult['steps'] = [];
     let current: TestStep = 'resolve';
     let start = Date.now();
@@ -1165,7 +1386,7 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
       };
       const settings = settingsOf(ctx);
       const endpoint = settings.endpoints[0]!;
-      const address = new URL(settings.baseUrl);
+      const address = new URL(ctx.bearer?.renewed?.baseUrl ?? settings.baseUrl);
       const port = Number(address.port || (address.protocol === 'https:' ? 443 : 80));
       if (!network.allowsAddress(address))
         throw new FileNetworkError('https', `${address.protocol} addresses aren’t allowed`);
@@ -1202,7 +1423,7 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
       passed('records');
 
       enter('paging');
-      const state = { first, current: first, number: 1, offset: 0, seen: new Set([first.href]) };
+      const state = { first, current: first, number: 1, seen: new Set([first.href]) };
       const next = nextPage(tested, endpoint, state, { records, document, answer });
       // Without paging, or with every record on the first page, there's no second page to ask for.
       if (next === null) {
@@ -1221,16 +1442,20 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
       passed('paging');
       return done();
     } catch (error) {
-      const detail = scrubbed(error instanceof ConnectorError ? (error.detail ?? '') : error, ctx, call);
+      const detail =
+        error instanceof AppError
+          ? undefined
+          : scrubbed(error instanceof ConnectorError ? (error.detail ?? '') : error, ctx, call);
+      const params = error instanceof AppError || error instanceof ConnectorError ? error.params : undefined;
       steps.push({
         step: current,
         status: 'failed',
         ms: Date.now() - start,
         messageKey: testKey(error, current),
-        ...(error instanceof ConnectorError && error.params
+        ...(params
           ? {
               params: Object.fromEntries(
-                Object.entries(error.params).filter((entry): entry is [string, string | number | boolean] =>
+                Object.entries(params).filter((entry): entry is [string, string | number | boolean] =>
                   ['string', 'number', 'boolean'].includes(typeof entry[1]),
                 ),
               ),
@@ -1244,6 +1469,7 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
 
   /** The advice a failed step carries.  Keys that need a value filled in give way to the step's own. */
   function testKey(error: unknown, step: TestStep): string {
+    if (error instanceof AppError) return error.messageKey;
     if (error instanceof ConnectorError) {
       if (error.messageKey === REST_KEYS.timeout) return REST_KEYS.timeout;
       return options.responseError || ADVICE.has(error.messageKey)
@@ -1273,13 +1499,13 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
         throw failure(error, ctx, call);
       }
     },
-    async request(ctx, url) {
+    async request(ctx, url, body) {
       let call: Call | undefined;
       try {
         // App setup shares the operation deadline.  A 30-second idle attempt and a 1-second
         // backoff already need more than 30 seconds, even before pacing or a successful response.
         call = begin(ctx, ctx.deadlineAt === undefined ? positive(ctx.timeoutMs, 30000) : deadlineMs);
-        return await request(call, url);
+        return await request(call, url, true, body);
       } catch (error) {
         throw failure(error, ctx, call);
       }
@@ -1302,7 +1528,9 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
       return (await preview(ctx, select, 1, SAMPLE_PAGES)).columns;
     },
     preview: (ctx, select, limit) => preview(ctx, select, limit, SAMPLE_PAGES),
-    firstPage: (ctx, select, limit) => preview(ctx, select, limit, 1),
+    // An access probe reads at most one raw page, even when every record on it is dropped, so a
+    // tight rate limit can't time out a whole connection over early pages of deleted records.
+    firstPage: (ctx, select, limit) => preview(ctx, select, limit, 1, 1),
     async keyCandidates(ctx, object) {
       // A full read proves which columns are keys, and one that runs out of time offers none.
       const scan = new AbortController();
@@ -1341,7 +1569,7 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
           }
           return column;
         };
-        const toRow = (cells: Map<string, FileCell>): SourceRow => ({
+        const toRow = (cells: Map<string, RestCell>): SourceRow => ({
           key: sourceKey(readOptions.keyColumns.map((name) => columnOf(name).key(cells.get(name)))),
           values: Object.fromEntries(
             readOptions.columns.map((name) => {

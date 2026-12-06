@@ -1,6 +1,6 @@
 {
   "name": "@riosoma/cli",
-  "version": "0.95.0",
+  "version": "0.96.0-rc.1",
   "private": true,
   "type": "module",
   "description": "The riosoma command-line tool: sign in, read and change records, move data in and out, and save a database's schema",
@@ -27,6 +27,6 @@
     "@riosoma/contracts": "workspace:*",
     "@riosoma/server": "workspace:*",
     "@riosoma/testkit": "workspace:*",
-    "@types/node": "24.19.2"
+    "@types/node": "24.19.4"
   }
 }

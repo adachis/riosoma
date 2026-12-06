@@ -1,0 +1,51 @@
+@layer rio.app {
+  .rio-data-table {
+    border: var(--rio-c-grid-frame-edge, 1px solid var(--rio-aa-border));
+    border-block-start: var(
+      --rio-c-grid-frame-edge-block-start,
+      var(--rio-c-grid-frame-edge, 1px solid var(--rio-aa-border))
+    );
+    border-block-end: var(
+      --rio-c-grid-frame-edge-block-end,
+      var(--rio-c-grid-frame-edge, 1px solid var(--rio-aa-border))
+    );
+    border-radius: var(--rio-c-grid-frame-radius, var(--rio-radius));
+    background: var(--rio-c-grid-frame-fill, var(--rio-surface));
+    color: var(--rio-aa-text);
+    box-shadow: var(--rio-c-grid-frame-shadow, none);
+  }
+
+  .rio-data-table:focus-visible {
+    outline: 2px solid var(--rio-aa-focus);
+    outline-offset: -2px;
+  }
+
+  .rio-data-table > table {
+    font: max(var(--rio-text-lg), var(--rio-c-type-body-size, var(--rio-text-md))) / var(--rio-leading-normal)
+      var(--rio-c-type-body-font, var(--rio-font-body));
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rio-data-table > table :is(th, td) {
+    border-block-end: var(--rio-c-grid-line-row, 1px solid var(--rio-border));
+  }
+
+  .rio-data-table > table thead th {
+    border-block-end: var(--rio-c-grid-header-block-end-rule, 1px solid var(--rio-aa-border));
+    background-color: var(--rio-c-grid-header-fill, var(--rio-surface-raised));
+    color: var(--rio-c-grid-header-ink, var(--rio-aa-text));
+    font-family: var(--rio-c-grid-header-label-font, var(--rio-font-body));
+    font-size: var(--rio-c-grid-header-label-size, var(--rio-text-sm));
+    font-style: var(--rio-c-grid-header-label-style, normal);
+    font-weight: var(--rio-c-grid-header-label-weight, var(--rio-weight-medium));
+    letter-spacing: var(--rio-c-grid-header-label-tracking, normal);
+    text-transform: var(--rio-c-grid-header-label-case, none);
+  }
+
+  @media (forced-colors: active) {
+    .rio-data-table,
+    .rio-data-table > table :is(th, td) {
+      border-color: CanvasText;
+    }
+  }
+}

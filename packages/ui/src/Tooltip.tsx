@@ -1,13 +1,14 @@
 import {
   Tooltip as AriaTooltip,
   TooltipTrigger as AriaTooltipTrigger,
+  TooltipTriggerStateContext,
   type TooltipProps as AriaTooltipProps,
   type TooltipTriggerComponentProps as AriaTooltipTriggerProps,
 } from 'react-aria-components';
 import { cx } from './cx';
 import './Tooltip.css';
 import { ButtonTooltipContext } from './button-tooltip-context';
-import { Children, cloneElement, isValidElement, type ReactElement } from 'react';
+import { Children, cloneElement, isValidElement, useContext, type ReactElement } from 'react';
 
 /** Long enough that a pointer passing over a control does not pop a tooltip on the way by. */
 const DEFAULT_DELAY = 600;
@@ -47,6 +48,18 @@ export interface TooltipProps extends Omit<AriaTooltipProps, 'className' | 'styl
  * colors, so it reads as an annotation of the page rather than a part of it.
  */
 export function Tooltip({ className, offset = 4, ...props }: TooltipProps) {
+  const trigger = useContext(TooltipTriggerStateContext);
+  // When another tooltip replaces this one, discard its skipped exit.  A later press or blur
+  // can clear the skip flag while the tooltip is still closed.
+  if (
+    trigger?.shouldSkipAnimation &&
+    !trigger.isOpen &&
+    props.isOpen == null &&
+    props.defaultOpen == null &&
+    !props.isExiting
+  ) {
+    return null;
+  }
   return (
     <AriaTooltip
       {...props}

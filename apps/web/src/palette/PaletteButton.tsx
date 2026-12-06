@@ -1,7 +1,7 @@
 import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
 import { useLingui } from '@lingui/react/macro';
 import { Button } from '@riosoma/ui';
-import { anchor } from '../demos/anchors';
+import { shellAnchor } from '../demos/shell-anchors';
 import { shortcutKeys } from '../shortcuts/runtime';
 import './PaletteButton.css';
 
@@ -22,7 +22,7 @@ export function PaletteButton({ onPress }: { onPress(): void }) {
       aria-label={t({ id: 'palette.openWithShortcut', message: `${label} ${keys}` })}
       onPress={onPress}
       primaryAction
-      {...anchor('palette.open')}
+      {...shellAnchor('palette.open')}
     >
       <span className="rio-palette__label">{label}</span>{' '}
       {/* The space keeps the visible text reading "Search Ctrl+K", like the name, where keys are

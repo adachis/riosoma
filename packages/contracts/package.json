@@ -1,12 +1,20 @@
 {
   "name": "@riosoma/contracts",
-  "version": "0.95.0",
+  "version": "0.96.0-rc.1",
   "private": true,
   "type": "module",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./retired-themes": {
+      "types": "./dist/retired-themes.d.ts",
+      "import": "./dist/retired-themes.js"
+    },
+    "./theme-remap": {
+      "types": "./dist/theme-remap.d.ts",
+      "import": "./dist/theme-remap.js"
     }
   },
   "main": "./dist/index.js",

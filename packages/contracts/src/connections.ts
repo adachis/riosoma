@@ -13,7 +13,7 @@ import { AttachmentMeta } from './data/files.js';
  * - `GET /api/connections` (session): each provider, whether it's offered, and the person's account.
  * - `DELETE /api/connections/:provider` (session): disconnects the person's account.
  * - `GET /api/connections/:provider/files?folder=&query=&cursor=` (session): one page of a folder,
- *   or of a search, in Dropbox or Box.
+ *   or of a search, in Dropbox, Box, or Microsoft OneDrive and SharePoint.
  * - `GET /api/connections/:provider/thumbnails/:fileId` (session): a small picture of a file.
  * - `GET /api/connections/google/picker` (session): what Google's Picker needs to open.
  * - `POST /api/tables/:tableId/fields/:fieldId/records/:recordId/imports` (edit access to the
@@ -21,7 +21,7 @@ import { AttachmentMeta } from './data/files.js';
  * - `GET /api/admin/integrations`, `PUT /api/admin/integrations/:provider`, and
  *   `POST /api/admin/integrations/:provider/test` (admins with the Integrations role).
  */
-export const CLOUD_PROVIDERS = ['dropbox', 'box', 'google'] as const;
+export const CLOUD_PROVIDERS = ['dropbox', 'box', 'google', 'microsoft-onedrive'] as const;
 export const CloudProvider = z.enum(CLOUD_PROVIDERS);
 export type CloudProvider = z.infer<typeof CloudProvider>;
 
@@ -32,6 +32,9 @@ export const CONNECTED_PROVIDERS = [
   'github',
   'xero',
   'quickbooks',
+  'pipedrive',
+  'google-analytics',
+  'google-ads',
 ] as const;
 export const ConnectedProvider = z.enum(CONNECTED_PROVIDERS);
 export type ConnectedProvider = z.infer<typeof ConnectedProvider>;
@@ -40,7 +43,7 @@ export const IntegrationProvider = z.enum([...CONNECTED_PROVIDERS, 'microsoft-te
 export type IntegrationProvider = z.infer<typeof IntegrationProvider>;
 
 /** The drives with Riosoma's own picker.  Google Drive uses Google's. */
-export const BROWSED_PROVIDERS = ['dropbox', 'box'] as const;
+export const BROWSED_PROVIDERS = ['dropbox', 'box', 'microsoft-onedrive'] as const;
 export const BrowsedProvider = z.enum(BROWSED_PROVIDERS);
 export type BrowsedProvider = z.infer<typeof BrowsedProvider>;
 

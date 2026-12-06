@@ -13,7 +13,7 @@ import {
   SearchField,
   Spinner,
 } from '@riosoma/ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { GridList, GridListItem, type Selection } from 'react-aria-components';
 import { ApiError } from '../../api';
 import { useServerMessage } from '../../messages/useServerMessage';
@@ -38,10 +38,10 @@ function Thumbnail({ provider, entry }: { provider: BrowsedProvider; entry: Driv
 }
 
 /**
- * Riosoma's own picker for Dropbox and Box, through their APIs alone: folders to open, a search
- * across the drive, thumbnails, sizes, and several files at once, kept while moving between
- * folders.  The list is a grid of rows, so arrow keys move between entries, Space picks a file,
- * and Enter opens a folder.  It fills a phone's screen.
+ * Riosoma's own picker for Dropbox, Box, and Microsoft OneDrive and SharePoint, through their APIs
+ * alone: folders to open, a search across the drive, thumbnails, sizes, and several files at once,
+ * kept while moving between folders.  The list is a grid of rows, so arrow keys move between
+ * entries, Space picks a file, and Enter opens a folder.  It fills a phone's screen.
  */
 export function DrivePicker({
   provider,
@@ -58,8 +58,18 @@ export function DrivePicker({
   const message = useServerMessage();
   const names = useProviderNames();
   const name = names[provider];
+  const view = useSyncExternalStore(connectionStore.subscribe, connectionStore.snapshot);
   const { loaded, connection } = useConnection(provider);
-  const connected = Boolean(connection?.account && !connection.account.needsReconnect);
+  const ownConnected = Boolean(connection?.account && !connection.account.needsReconnect);
+  const sharedMicrosoft =
+    provider === 'microsoft-onedrive' &&
+    !ownConnected &&
+    Boolean(
+      view?.providers.some(
+        (entry) => entry.provider.startsWith('microsoft-') && entry.account && !entry.account.needsReconnect,
+      ),
+    );
+  const connected = ownConnected || sharedMicrosoft;
   const [trail, setTrail] = useState<Place[]>([{ id: '', name }]);
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
@@ -68,7 +78,9 @@ export function DrivePicker({
   const folder = trail.at(-1)!;
   const place = { folder: search ? '' : folder.id, query: search };
   // Connecting again gives the account a new date, which reads the listing again.
-  const key = [connected, connection?.account?.connectedAt, place.folder, place.query].join('\u0000');
+  const key = [connected, ownConnected, connection?.account?.connectedAt, place.folder, place.query].join(
+    '\u0000',
+  );
   const [result, setResult] = useState<{
     key: string;
     entries: DriveEntry[];
@@ -105,11 +117,11 @@ export function DrivePicker({
     setMore(true);
     try {
       const page = await listDrive(provider, { ...place, cursor: current.cursor });
-      setResult((latest) =>
-        latest?.key === key
-          ? { ...latest, entries: [...latest.entries, ...page.entries], cursor: page.cursor }
-          : latest,
-      );
+      setResult((latest) => {
+        if (latest?.key !== key) return latest;
+        const entries = new Map([...latest.entries, ...page.entries].map((entry) => [entry.id, entry]));
+        return { ...latest, entries: [...entries.values()], cursor: page.cursor };
+      });
     } catch (failure) {
       setResult((latest) =>
         latest?.key === key ? { ...latest, error: failure instanceof ApiError ? failure : null } : latest,

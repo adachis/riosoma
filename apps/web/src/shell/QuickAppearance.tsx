@@ -1,3 +1,5 @@
+import './QuickAppearance.css';
+import { resolveScheme } from '@riosoma/tokens';
 import { useState } from 'react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
@@ -7,6 +9,8 @@ import { Dialog, DialogBody, DialogTitle, ListBoxItem, Modal, Select } from '@ri
 import { themeFor, themes } from '../preferences';
 import { appliedSettings, useSession } from '../session';
 import { useOverriddenTheme } from '../features/themes/override';
+import { ThemePreview } from '../features/themes/ThemePreview';
+import { ThemeSelectionFeedback, useThemeSelection } from '../features/themes/useThemeSelection';
 import { useSavePreferences } from '../screens/settings/usePreferences';
 import { useServerMessage } from '../messages/shellMessage';
 import { ApiError } from '../api';
@@ -18,7 +22,7 @@ export function QuickAppearance({ onClose }: { onClose(): void }) {
   const message = useServerMessage();
   const override = useOverriddenTheme();
   const current = themeFor(session?.preferences, appliedSettings(session));
-  const [loading, setLoading] = useState(false);
+  const selection = useThemeSelection();
   const [error, setError] = useState<string | null>(null);
   const index = useQuery({
     queryKey: ['themes', 'index'],
@@ -41,22 +45,17 @@ export function QuickAppearance({ onClose }: { onClose(): void }) {
       setError(message(failure instanceof ApiError ? failure.info.messageKey : 'errors.internal'));
     }
   };
-  const chooseTheme = async (theme: string) => {
-    setLoading(true);
+  const chooseTheme = (theme: string) => {
     setError(null);
-    try {
-      const next = await themes.manifest(theme);
-      await change({
-        theme,
+    void selection.choose(theme, (next) => {
+      void change({
+        theme: next.id,
         scheme: next.defaultScheme,
         ...(next.defaultMode ? { mode: next.defaultMode } : {}),
       });
-    } catch {
-      setError(t({ id: 'shell.appearance.failed', message: 'Couldn’t load this theme.' }));
-    } finally {
-      setLoading(false);
-    }
+    });
   };
+  const scheme = manifest.data && resolveScheme(manifest.data, current.scheme, current.mode);
   return (
     <Modal
       isOpen
@@ -82,7 +81,7 @@ export function QuickAppearance({ onClose }: { onClose(): void }) {
           <Select
             label={t({ id: 'settings.appearance.theme', message: 'Theme' })}
             selectedKey={current.theme}
-            isDisabled={!index.data || loading || save.isPending}
+            isDisabled={!index.data || save.isPending}
             onSelectionChange={(key) => {
               if (key !== null) void chooseTheme(String(key));
             }}
@@ -95,10 +94,16 @@ export function QuickAppearance({ onClose }: { onClose(): void }) {
           </Select>
           <Select
             label={t({ id: 'settings.appearance.scheme', message: 'Color scheme' })}
-            selectedKey={current.scheme ?? manifest.data?.defaultScheme}
-            isDisabled={!manifest.data || loading || save.isPending}
+            filterable={manifest.data?.skin === 'mos'}
+            selectedKey={scheme ?? current.scheme}
+            isDisabled={!manifest.data || save.isPending}
             onSelectionChange={(key) => {
-              if (key !== null) void change({ theme: current.theme, scheme: String(key) });
+              selection.cancel();
+              if (key !== null) {
+                const mode =
+                  current.mode && manifest.data?.modes.includes(current.mode) ? current.mode : undefined;
+                void change({ theme: current.theme, scheme: String(key), ...(mode ? { mode } : {}) });
+              }
             }}
           >
             {(manifest.data?.schemes ?? []).map((scheme) => (
@@ -107,6 +112,10 @@ export function QuickAppearance({ onClose }: { onClose(): void }) {
               </ListBoxItem>
             ))}
           </Select>
+          <ThemeSelectionFeedback status={selection.status} />
+          {manifest.data && scheme ? (
+            <ThemePreview manifest={manifest.data} scheme={scheme} mode={current.mode} />
+          ) : null}
           {session?.demo && (
             <>
               <Select

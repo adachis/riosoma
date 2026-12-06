@@ -1,16 +1,15 @@
 import { recoverImport } from '../asset-recovery';
-import { AppLogo } from '../brand/OrganizationLogo';
+import { AppLogo } from '../brand/AppLogo';
 import { RiosomaLogo } from '../brand/RiosomaLogo';
 import { appConfigQuery } from '../app-config';
 import { PersonalMenu } from './PersonalMenu';
-import { CompactHeaderStatus } from './CompactHeaderStatus';
 import { ShellFooter } from './ShellFooter';
 import { settingsReturn } from './settings-return';
 import { NavLinks } from './NavLinks';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Outlet, useLocation, useNavigate, useRouteContext, useSearch } from '@tanstack/react-router';
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, Suspense, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
 import { faBars, faCommentDots, faXmark } from '@fortawesome/free-solid-svg-icons';
@@ -34,7 +33,7 @@ import { DemoHost } from '../demos/DemoHost';
 import { NotificationBell } from '../features/notifications/NotificationBell';
 import { UpdateNotice } from '../features/updates/UpdateNotice';
 
-import { CelebrationLayer } from '../features/celebrations/CelebrationLayer';
+import { DeferredCelebrations } from '../features/celebrations/DeferredCelebrations';
 import {
   appliedSettings,
   canManagePeople,
@@ -43,13 +42,11 @@ import {
   sameSessionIdentity,
   sessionQuery,
 } from '../session';
-import { canOpenUnits } from '../screens/settings/units/access';
 import { useShortcut } from '../shortcuts/useShortcut';
 import { useAppliedTheme } from './useAppliedTheme';
 import { useMediaQuery } from './useMediaQuery';
 import { SidebarResizer, useSidebarWidth } from './SidebarResizer';
 import './AppShell.css';
-import { SettingsDraftFooter } from '../screens/settings/SettingsDraftFooter';
 import { useSettingsLeaveGuard } from '../screens/settings/SettingsDraftContext';
 import type { HelpContext, HelpTopic } from '../docs/context';
 import { HELP_REQUEST, type HelpRequest } from '../docs/help-request';
@@ -57,6 +54,12 @@ import { HELP_REQUEST, type HelpRequest } from '../docs/help-request';
 const SettingsDraftProvider = lazyFeature(() =>
   import('../screens/settings/SettingsDraftProvider').then((module) => ({
     default: module.SettingsDraftProvider,
+  })),
+);
+
+const SettingsDraftFooter = lazyFeature(() =>
+  import('../screens/settings/SettingsDraftFooter').then((module) => ({
+    default: module.SettingsDraftFooter,
   })),
 );
 
@@ -477,6 +480,8 @@ function Shell() {
                       variant="quiet"
                       size="sm"
                       primaryAction
+                      aria-haspopup="dialog"
+                      aria-expanded={menuOpen}
                       icon={faBars}
                       aria-label={t({ id: 'shell.menu', message: 'Menu' })}
                       onHoverStart={ShellDrawer.preload}
@@ -492,7 +497,7 @@ function Shell() {
                       <PaletteButton onPress={openPalette} />
                     </span>
                     <span className="rio-shell__org">{session.org.name}</span>
-                    {compactHeader ? <CompactHeaderStatus /> : <UpdateNotice />}
+                    <UpdateNotice compact={compactHeader} />
                     {!session.demo && <NotificationBell />}
                     {/* Personal actions stay reachable from every signed-in screen. */}
                     {inSettings && (
@@ -557,9 +562,11 @@ function Shell() {
                     style={{ inlineSize: width }}
                     aria-label={t({ id: 'shell.sidebar', message: 'Sidebar' })}
                   >
-                    {!phone && <div className="rio-shell__sidebar-slot" ref={setSidebarTarget} />}
-                    <div className="rio-shell__default-nav">
-                      <NavLinks />
+                    <div className="rio-shell__sidebar-scroll">
+                      {!phone && <div className="rio-shell__sidebar-slot" ref={setSidebarTarget} />}
+                      <div className="rio-shell__default-nav">
+                        <NavLinks />
+                      </div>
                     </div>
                     <SidebarResizer width={width} onChange={setWidth} />
                   </nav>
@@ -600,7 +607,13 @@ function Shell() {
                       </span>
                     )
                   }
-                  page={<SettingsDraftFooter />}
+                  page={
+                    inSettings && (
+                      <Suspense fallback={null}>
+                        <SettingsDraftFooter />
+                      </Suspense>
+                    )
+                  }
                 />
                 {menuOpen && (
                   <LazyBoundary size="dialog" onDismiss={() => setMenuOpen(false)}>
@@ -609,7 +622,10 @@ function Shell() {
                       title={t({ id: 'shell.menu', message: 'Menu' })}
                       onClose={() => setMenuOpen(false)}
                     >
-                      <nav aria-label={t({ id: 'shell.sidebar', message: 'Sidebar' })}>
+                      <nav
+                        className="rio-shell__phone-nav"
+                        aria-label={t({ id: 'shell.sidebar', message: 'Sidebar' })}
+                      >
                         {/* Following a link closes the menu. */}
                         {phone && (
                           <div
@@ -645,7 +661,6 @@ function Shell() {
                       onClose={() => setPaletteOpen(false)}
                       canManagePeople={canManagePeople(session)}
                       canUseTokens={canUseTokens(session)}
-                      canOpenUnits={canOpenUnits(session)}
                       // Help opens over whatever page the person is on, at the topic a command names, or else
                       // at the one they were reading.
                       onOpenHelp={(topic) =>
@@ -671,7 +686,7 @@ function Shell() {
                     <QuickAppearance onClose={() => setOverlay('appearance', false)} />
                   </LazyBoundary>
                 )}
-                <CelebrationLayer />
+                <DeferredCelebrations />
                 {signedOut && !signingOut && !session.demo ? (
                   <LazyBoundary size="dialog">
                     <ReauthenticationDialog identity={session} deactivated={deactivated} />

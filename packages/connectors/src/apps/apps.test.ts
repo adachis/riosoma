@@ -247,6 +247,37 @@ describe('app source frame', () => {
     expect(JSON.stringify(error)).not.toContain(marker);
   });
 
+  it('treats a plan 402 as an object refusal for any app, not a transport failure', async () => {
+    const marker = 'external-response-marker';
+    const network: FileNetwork = {
+      allowsAddress: () => true,
+      check: async () => ({ address: '127.0.0.1', family: 4 }),
+      async request(request) {
+        return {
+          status: 402,
+          headers: {},
+          url: request.url,
+          body: (async function* () {
+            yield Buffer.from(JSON.stringify({ message: marker }));
+          })(),
+          close() {},
+        };
+      },
+    };
+    const source = createAppConnector({ network }, TEST_PRESETS);
+    const ctx: ConnectorContext = { connection, secrets: { password: randomBytes(24).toString('hex') } };
+    expect(await source.listObjects(ctx)).toEqual([]);
+    const error: unknown = await source
+      .preview(ctx, { kind: 'object', object: { schema: null, name: 'items' } }, 1)
+      .catch((error: unknown) => error);
+    expect(error).toMatchObject({
+      messageKey: 'sources.app.objectNotAllowed',
+      params: { object: 'items' },
+    });
+    expect(String(error)).not.toContain(marker);
+    expect(JSON.stringify(error)).not.toContain(marker);
+  });
+
   it.each([429, 503])('classifies declared permission errors before retrying HTTP %s', async (status) => {
     const preset: AppPreset = {
       ...TEST_PRESETS.at(-1)!,
@@ -328,5 +359,52 @@ describe('app source frame', () => {
       expect(() =>
         mergePropertyPages([first(), changed], endpoint, 'id', 'properties', ['email', 'name']),
       ).toThrow('sources.app.batchChanged');
+  });
+
+  it('drops a record by a path its keep projection leaves out', async () => {
+    const preset: AppPreset = {
+      ...TEST_PRESETS.at(-1)!,
+      objects: [
+        {
+          name: 'items',
+          key: 'id',
+          // The keep projection leaves out status, the very path the drop rule reads.
+          keep: ['id', 'name'],
+          drop: { path: 'status', values: ['deleted'] },
+          endpoint: RestEndpoint.parse({ name: 'items', path: '/items', records: 'data' }),
+        },
+      ],
+    };
+    const network: FileNetwork = {
+      allowsAddress: () => true,
+      check: async () => ({ address: '127.0.0.1', family: 4 }),
+      async request(request) {
+        return {
+          status: 200,
+          headers: {},
+          url: request.url,
+          body: (async function* () {
+            yield Buffer.from(
+              JSON.stringify({
+                data: [
+                  { id: 1, name: 'kept', status: 'open' },
+                  { id: 2, name: 'gone', status: 'deleted' },
+                ],
+              }),
+            );
+          })(),
+          close() {},
+        };
+      },
+    };
+    const source = createAppConnector({ network }, [preset]);
+    const ctx: ConnectorContext = {
+      connection,
+      secrets: { password: randomBytes(24).toString('hex') },
+    };
+    // The drop rule reads the raw record before keep leaves status out, so the deleted record
+    // is still dropped instead of slipping through because its status was projected away.
+    const preview = await source.preview(ctx, { kind: 'object', object: { schema: null, name: 'items' } }, 5);
+    expect(preview.rows).toHaveLength(1);
   });
 });

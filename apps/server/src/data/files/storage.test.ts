@@ -1,4 +1,4 @@
-import { createHmac, randomBytes } from 'node:crypto';
+import { createHmac, generateKeyPairSync, randomBytes } from 'node:crypto';
 import { mkdtempSync } from 'node:fs';
 import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -14,9 +14,21 @@ import { refusedPort, startTestPostgres, type TestPostgres } from '@riosoma/test
 import { loadConfig } from '../../config.js';
 import { MIGRATIONS } from '../../migrations/index.js';
 import { startServer, type ServerFixture } from '../../test/fixture.js';
-import { AZURITE_URL, S3_URL, azureRequest, s3Request, testAzure, testS3 } from '../../test/stores.js';
+import {
+  AZURITE_URL,
+  GCS_URL,
+  S3_URL,
+  azureRequest,
+  gcsRequest,
+  s3Request,
+  testAzure,
+  testGcs,
+  testS3,
+} from '../../test/stores.js';
+import { serviceAccount } from '../../service-account.test-helpers.js';
 import { azureStorage, blobSas, sharedKey, type AzureSettings } from './azure-storage.js';
 import { checkFileStorage } from './check.js';
+import type { GcsSettings } from './gcs-storage.js';
 import { PART_BYTES } from './remote.js';
 import type { S3Settings } from './s3-storage.js';
 import {
@@ -30,9 +42,10 @@ import {
 
 /**
  * The contract every store keeps, run against each kind: PostgreSQL and a local folder always,
- * MinIO when `RIOSOMA_TEST_S3_URL` names it, and Azurite when `RIOSOMA_TEST_AZURITE_URL` does (see
- * `test/stores.ts`).  Writes, reads, ranges, deletes, copies, uploads in parts, and uploads that
- * fail partway, which must leave nothing behind.
+ * MinIO when `RIOSOMA_TEST_S3_URL` names it, Azurite when `RIOSOMA_TEST_AZURITE_URL` does, and
+ * fake-gcs-server when `RIOSOMA_TEST_GCS_URL` does (see `test/stores.ts`).  Writes, reads, ranges,
+ * deletes, copies, uploads in parts, and uploads that fail partway, which must leave nothing
+ * behind.
  */
 
 let kit: TestPostgres;
@@ -81,6 +94,7 @@ const kinds: StorageKind[] = [
   'local',
   ...(S3_URL ? (['s3'] as const) : []),
   ...(AZURITE_URL ? (['azure-blob'] as const) : []),
+  ...(GCS_URL ? (['gcs'] as const) : []),
 ];
 
 describe.each(kinds)('%s storage contract', (kind) => {
@@ -88,6 +102,7 @@ describe.each(kinds)('%s storage contract', (kind) => {
   let directory: string;
   let s3: S3Settings | null = null;
   let azure: AzureSettings | null = null;
+  let gcs: GcsSettings | null = null;
   const requests: string[] = [];
   const recording: typeof fetch = (input, init) => {
     const url = new URL(input instanceof Request ? input.url : input);
@@ -99,7 +114,8 @@ describe.each(kinds)('%s storage contract', (kind) => {
     directory = await mkdtemp(join(tmpdir(), 'rio-store-test-'));
     if (kind === 's3') s3 = await testS3('contract');
     if (kind === 'azure-blob') azure = await testAzure('contract');
-    const config: FileStorageConfig = { filesDir: directory, filesS3: s3, filesAzure: azure };
+    if (kind === 'gcs') gcs = await testGcs('contract');
+    const config: FileStorageConfig = { filesDir: directory, filesS3: s3, filesAzure: azure, filesGcs: gcs };
     storage =
       kind === 'postgres'
         ? fileStorage(kind, pool, schemas.app, config)
@@ -141,6 +157,17 @@ describe.each(kinds)('%s storage contract', (kind) => {
       const text = await response.text();
       expect(response.status, text).toBe(200);
       expect(text).not.toContain('<Blob>');
+    }
+    if (gcs) {
+      // An object that was written but never deleted would still be listed here.
+      const response = await gcsRequest(
+        gcs,
+        'GET',
+        `/storage/v1/b/${gcs.bucket}/o?prefix=${encodeURIComponent(`${gcs.prefix}${key}`)}`,
+      );
+      const answer = (await response.json()) as { items?: unknown[] };
+      expect(response.status).toBe(200);
+      expect(answer.items ?? []).toHaveLength(0);
     }
   }
 
@@ -208,6 +235,11 @@ describe.each(kinds)('%s storage contract', (kind) => {
       expect(requests.filter((request) => request.startsWith('PUT ?comp=block&'))).toHaveLength(2);
       expect(requests).toContain('PUT ?comp=blocklist');
     }
+    if (kind === 'gcs') {
+      expect(requests.some((request) => request.startsWith('POST ?uploadType=resumable'))).toBe(true);
+      // The second data chunk declares the total and completes the upload.
+      expect(requests.filter((request) => request.startsWith('PUT ?uploadType=resumable'))).toHaveLength(2);
+    }
   }, 60_000);
 
   it('leaves nothing behind when an upload fails, whether small or in parts', async () => {
@@ -237,6 +269,27 @@ describe.each(kinds)('%s storage contract', (kind) => {
       const altered = new URL(url!);
       altered.searchParams.set(kind === 's3' ? 'response-content-type' : 'rsct', 'text/html');
       expect((await fetch(altered)).status).toBe(403);
+    },
+  );
+
+  it.runIf(kind === 'gcs')(
+    'signs short-lived addresses that answer with the given type and disposition',
+    async () => {
+      const key = newId('attachment');
+      const bytes = randomBytes(5000);
+      await storage.write(key, Readable.from([bytes]));
+      const disposition = `attachment; filename="r_sum_.txt"; filename*=UTF-8''r%C3%A9sum%C3%A9.txt`;
+      const url = await storage.signedUrl!(key, { seconds: 60, type: 'text/plain', disposition });
+      // The emulator takes any signature; the unit suite checks the signing itself.
+      expect(url).toContain('X-Goog-Algorithm=GOOG4-RSA-SHA256');
+      const whole = await fetch(url!);
+      expect(whole.status).toBe(200);
+      expect(whole.headers.get('content-type')).toBe('text/plain');
+      expect(whole.headers.get('content-disposition')).toBe(disposition);
+      expect(Buffer.from(await whole.arrayBuffer()).equals(bytes)).toBe(true);
+      const part = await fetch(url!, { headers: { range: 'bytes=10-19' } });
+      expect(part.status).toBe(206);
+      expect(Buffer.from(await part.arrayBuffer()).equals(bytes.subarray(10, 20))).toBe(true);
     },
   );
 });
@@ -301,6 +354,14 @@ describe('the start check', () => {
         filesAzure: { ...settings, accountKey: randomBytes(64).toString('base64') },
       }),
     ).rejects.toMatchObject({ detail: '403 AuthorizationFailure' });
+  });
+
+  it.runIf(GCS_URL)('names the service error for a missing GCS bucket', async () => {
+    const settings = await testGcs('check');
+    expect(await checkFileStorage({ filesStorage: 'gcs', filesGcs: settings })).toBe('gcs');
+    await expect(
+      checkFileStorage({ filesStorage: 'gcs', filesGcs: { ...settings, bucket: 'riosoma-missing-bucket' } }),
+    ).rejects.toMatchObject({ setting: 'RIOSOMA_FILES_STORAGE', detail: '404 notFound' });
   });
 });
 
@@ -427,13 +488,17 @@ describe('Azure signing', () => {
   });
 });
 
-describe.each(kinds.filter((kind) => kind === 's3' || kind === 'azure-blob'))(
+describe.each(kinds.filter((kind) => kind === 's3' || kind === 'azure-blob' || kind === 'gcs'))(
   '%s downloads through signed addresses',
   (kind) => {
     let server: ServerFixture;
     beforeAll(async () => {
       const settings =
-        kind === 's3' ? { filesS3: await testS3('redirect') } : { filesAzure: await testAzure('redirect') };
+        kind === 's3'
+          ? { filesS3: await testS3('redirect') }
+          : kind === 'azure-blob'
+            ? { filesAzure: await testAzure('redirect') }
+            : { filesGcs: await testGcs('redirect') };
       server = await startServer(kit, `redirect_${kind.replace('-', '_')}`, {
         filesStorage: kind,
         filesSignedUrlSeconds: 120,
@@ -558,4 +623,60 @@ it('reads every setting each kind needs, and names the one that is missing', () 
   );
   expect(loadConfig({ ...azure, RIOSOMA_FILES_SIGNED_URL_SECONDS: '300' }).filesSignedUrlSeconds).toBe(300);
   expect(loadConfig(base).filesSignedUrlSeconds).toBe(0);
+
+  const pair = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const gcsKeyJson = JSON.stringify(
+    serviceAccount({
+      project_id: 'stand-in-project',
+      private_key_id: 'stand-in-key-id',
+      private_key: pair.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+      client_email: 'riosoma-files@stand-in-project.iam.gserviceaccount.com',
+    }),
+  );
+  const gcs = {
+    ...base,
+    RIOSOMA_FILES_STORAGE: 'gcs',
+    RIOSOMA_FILES_GCS_BUCKET: 'riosoma-files',
+    RIOSOMA_FILES_GCS_SERVICE_ACCOUNT_JSON: gcsKeyJson,
+  };
+  expect(loadConfig(gcs).filesGcs).toEqual({
+    bucket: 'riosoma-files',
+    prefix: '',
+    endpoint: 'https://storage.googleapis.com',
+    serviceAccountJson: gcsKeyJson,
+  });
+  expect(
+    loadConfig({
+      ...gcs,
+      RIOSOMA_FILES_GCS_PREFIX: 'riosoma/files//',
+      RIOSOMA_FILES_GCS_ENDPOINT: 'http://127.0.0.1:14443',
+      RIOSOMA_FILES_GCS_ANONYMOUS: 'true',
+    }).filesGcs,
+  ).toMatchObject({ prefix: 'riosoma/files/', endpoint: 'http://127.0.0.1:14443', anonymous: true });
+  expect(() => loadConfig({ ...gcs, RIOSOMA_FILES_GCS_BUCKET: undefined })).toThrow(
+    'RIOSOMA_FILES_GCS_BUCKET is required',
+  );
+  expect(() => loadConfig({ ...gcs, RIOSOMA_FILES_GCS_SERVICE_ACCOUNT_JSON: undefined })).toThrow(
+    'RIOSOMA_FILES_GCS_SERVICE_ACCOUNT_JSON is required',
+  );
+  expect(() =>
+    // A key with no private key or email, which the code must refuse.
+    // nosemgrep: generic.secrets.security.detected-google-gcm-service-account.detected-google-gcm-service-account
+    loadConfig({ ...gcs, RIOSOMA_FILES_GCS_SERVICE_ACCOUNT_JSON: '{"type":"service_account"}' }),
+  ).toThrow('RIOSOMA_FILES_GCS_SERVICE_ACCOUNT_JSON');
+  expect(
+    loadConfig({
+      ...gcs,
+      RIOSOMA_FILES_GCS_SERVICE_ACCOUNT_JSON: undefined,
+      RIOSOMA_FILES_GCS_ANONYMOUS: 'true',
+    }).filesGcs,
+  ).toMatchObject({ anonymous: true });
+  expect(() => loadConfig({ ...gcs, RIOSOMA_FILES_GCS_BUCKET: 'Bad_Bucket!' })).toThrow(
+    'RIOSOMA_FILES_GCS_BUCKET',
+  );
+  // Files already in a bucket are still read from it after new files go elsewhere.
+  expect(loadConfig({ ...gcs, RIOSOMA_FILES_STORAGE: 'postgres' }).filesGcs).toMatchObject({
+    bucket: 'riosoma-files',
+  });
+  expect(loadConfig(base).filesGcs).toBeNull();
 });

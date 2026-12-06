@@ -259,13 +259,47 @@
     }
   }
   /* On a phone the name keeps the room: the database's icon steps aside, and saving shows as its
-     icon alone, with the words still read out. */
+     icon alone, with the words still read out.  The title steps down one type size and may take two
+     lines before it truncates, so a long name reads instead of disappearing behind the actions.
+     Even one unbroken token wraps to fill those lines before the clamp applies. */
   @media (max-width: 767px) {
     .rio-db-header {
       gap: var(--rio-space-2);
+      block-size: auto;
+      min-block-size: 4rem;
     }
     .rio-db-header > .rio-database-icon {
       display: none;
+    }
+    .rio-db-header__name h1 {
+      font-size: var(--rio-text-2xl);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .rio-db-header__name button {
+      block-size: auto;
+      min-block-size: var(--rio-control-height);
+      padding-block: var(--rio-space-1);
+    }
+    .rio-db-header__name h1 > .rio-button {
+      font-size: inherit;
+      padding-inline: var(--rio-space-1);
+    }
+    .rio-db-header__name h1 > .rio-button::before {
+      inset: 0;
+    }
+    .rio-db-header__name .rio-button__content {
+      white-space: normal;
+    }
+    .rio-db-header__label {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: clip;
+      overflow-wrap: anywhere;
     }
     .rio-db-save {
       inline-size: var(--rio-icon-size);
@@ -318,5 +352,45 @@
   }
   .rio-sidebar-folder .rio-sortable-end:not([data-active]) {
     block-size: 0;
+  }
+}
+
+@layer rio.app {
+  @media (forced-colors: none) {
+    :root[data-theme-skin='mos'] {
+      & .rio-db-sidebar {
+        background-color: var(--rio-c-rail-side-fill, var(--rio-surface));
+        border-inline-end: var(--rio-c-rail-side-edge-inline-end, 1px solid var(--rio-aa-border));
+      }
+
+      & .rio-db-named-link {
+        border-inline-start: var(--rio-c-rail-item-edge-inline-start, 3px solid transparent);
+        border-radius: var(--rio-c-rail-item-selected-radius, var(--rio-radius));
+      }
+
+      & .rio-db-named-link[data-active] {
+        border-inline-start: var(--rio-c-rail-item-selected-edge-inline-start, 3px solid var(--rio-aa-focus));
+        box-shadow: var(--rio-c-rail-item-selected-shadow, none);
+      }
+
+      & :is(.rio-db-header, .rio-db-views) {
+        border-color: var(--rio-aa-border);
+        border-width: var(--rio-skin-border-width);
+      }
+
+      & .rio-db-views .rio-db-named-link {
+        font-family: var(--rio-c-tab-label-font, var(--rio-skin-button-font));
+        letter-spacing: var(--rio-c-tab-label-tracking, normal);
+        text-transform: var(--rio-c-tab-label-case, none);
+      }
+
+      /* Tab labels are set larger than the base size, so a tab grows to fit its name instead of
+         cutting it off at the base width, and still truncates past the cap. */
+      & .rio-db-view-list > li {
+        inline-size: auto;
+        min-inline-size: 12rem;
+        max-inline-size: 20rem;
+      }
+    }
   }
 }

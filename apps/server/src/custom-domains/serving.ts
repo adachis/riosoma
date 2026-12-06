@@ -2,7 +2,7 @@ import { siteHandler } from '../sites/routes.js';
 import { timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { CustomDomainHost, type PublicPageKind } from '@riosoma/contracts';
+import { CustomDomainHost, resolveThemeId, type PublicPageKind } from '@riosoma/contracts';
 import { authDatabase } from '../auth/database.js';
 import { bookingOfToken } from '../bookings/public.js';
 import { fileStoreOrigins, mapOrigins } from '../http/app-config.js';
@@ -213,7 +213,7 @@ export function installCustomDomainServing(app: FastifyInstance): void {
         request.siteDomainSlug = site.slug;
         // Original handlers check publication and domain binding before streaming bytes.
         if (publicRoute(path, request.method)?.kind === 'sites') return;
-        const themeRoot = `/themes/${site.settings.theme.id}/`;
+        const themeRoot = `/themes/${resolveThemeId(site.settings.theme.id)}/`;
         if (
           (request.method === 'GET' || request.method === 'HEAD') &&
           path.startsWith(themeRoot) &&

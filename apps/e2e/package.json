@@ -1,6 +1,6 @@
 {
   "name": "@riosoma/e2e",
-  "version": "0.95.0",
+  "version": "0.96.0-rc.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,9 +14,9 @@
     "lint": "eslint ."
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.14.0",
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.64.1",
     "@riosoma/testkit": "workspace:*",
-    "@types/node": "24.19.2"
+    "@types/node": "24.19.4"
   }
 }

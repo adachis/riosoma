@@ -1,49 +1,62 @@
 @layer rio.components {
-  /* A sunken frame around the segments, so the chosen one can sit raised on it.  The border is
-     always there, and the padding is the same in every size, so the frame never changes shape. */
   .rio-segmented-control {
-    display: inline-flex;
-    align-items: stretch;
+    --rio-segment-height: var(--rio-c-segment-item-height, var(--rio-control-height));
+    --rio-segment-padding: var(--rio-c-segment-item-offset, var(--rio-space-2));
+
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     gap: calc(var(--rio-space-1) / 2);
     max-inline-size: 100%;
-    block-size: var(--rio-control-height);
-    padding: calc(var(--rio-space-1) / 2);
-    border: 1px solid var(--rio-aa-border);
-    border-radius: var(--rio-radius);
-    background-color: var(--rio-surface-sunken);
+    min-inline-size: 0;
+    padding: var(--rio-c-segment-rail-offset, calc(var(--rio-space-1) / 2));
+    border: var(--rio-c-segment-rail-edge, 1px solid var(--rio-aa-border));
+    border-radius: var(--rio-c-segment-rail-radius, var(--rio-radius));
+    background-color: var(--rio-c-segment-rail-fill, var(--rio-surface-sunken));
+    background-image: var(--rio-c-segment-rail-motif, none);
+    box-shadow: var(--rio-c-segment-rail-shadow, none);
+    isolation: isolate;
   }
 
   .rio-segmented-control[data-size='sm'] {
-    block-size: var(--rio-control-height-sm);
+    --rio-segment-height: var(--rio-control-height-sm);
+    --rio-segment-padding: var(--rio-space-2);
   }
 
-  /* Equal widths: a chosen label turns heavier without pushing its neighbors around. */
+  .rio-segmented-control[aria-invalid='true'] {
+    border-color: var(--rio-aa-danger-text);
+  }
+
+  /* Stable widths keep the selection and pointer targets from moving when paint changes. */
   .rio-segmented-control__segment {
+    position: relative;
     display: flex;
-    flex: 1 1 0;
     align-items: center;
     justify-content: center;
     min-inline-size: 0;
-    padding-inline: var(--rio-space-2);
-    border: 1px solid transparent;
-    border-radius: calc(var(--rio-radius) / 2);
+    min-block-size: max(var(--rio-target-min), var(--rio-segment-height));
+    padding: var(--rio-space-1) var(--rio-segment-padding);
+    border: 0;
+    border-radius: var(--rio-c-segment-inactive-radius, calc(var(--rio-radius) / 2));
     background-color: transparent;
-    color: var(--rio-text);
-    font-family: var(--rio-font-body);
-    font-size: var(--rio-text-md);
-    font-weight: var(--rio-weight-regular);
-    white-space: nowrap;
+    color: var(--rio-c-segment-inactive-ink, var(--rio-aa-text));
+    font-family: var(--rio-c-segment-label-font, var(--rio-font-body));
+    font-size: var(--rio-c-segment-label-size, var(--rio-text-lg));
+    font-weight: var(--rio-c-segment-label-weight, var(--rio-weight-medium));
+    letter-spacing: var(--rio-c-segment-label-tracking, normal);
+    text-transform: var(--rio-c-segment-label-case, none);
     cursor: pointer;
     user-select: none;
-    transition:
-      background-color var(--rio-duration-fast) var(--rio-ease-standard),
-      color var(--rio-duration-fast) var(--rio-ease-standard),
-      box-shadow var(--rio-duration-fast) var(--rio-ease-standard);
   }
 
-  .rio-segmented-control[data-size='sm'] .rio-segmented-control__segment {
-    padding-inline: var(--rio-space-1);
-    font-size: var(--rio-text-sm);
+  .rio-segmented-control__segment::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border: var(--rio-c-segment-inactive-edge, 0 solid transparent);
+    border-radius: inherit;
+    box-shadow: var(--rio-c-segment-inactive-shadow, none);
+    content: '';
   }
 
   .rio-segmented-control__content {
@@ -51,71 +64,109 @@
     align-items: center;
     gap: var(--rio-space-2);
     min-inline-size: 0;
+    line-height: var(--rio-leading-tight);
   }
 
-  /* A label too long for its share of the frame clips instead of stealing room from a segment. */
+  .rio-segmented-control__content > svg {
+    flex: none;
+  }
+
   .rio-segmented-control__label {
-    overflow: hidden;
     min-inline-size: 0;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 480px) {
+    .rio-segmented-control__segment {
+      padding-inline: min(var(--rio-segment-padding), var(--rio-space-1));
+      letter-spacing: min(var(--rio-c-segment-label-tracking, 0px), 0.02em);
+    }
   }
 
   .rio-segmented-control__segment[data-selected] {
-    background-color: var(--rio-surface);
-    color: var(--rio-text);
-    font-weight: var(--rio-weight-medium);
-    box-shadow: var(--rio-shadow-1);
+    color: var(--rio-c-segment-selected-ink, var(--rio-aa-text));
   }
 
-  /* Hover and press tint a segment without replacing its fill, so the raised one keeps standing
-     out and every theme keeps working. */
-  .rio-segmented-control__segment[data-hovered] {
-    background-image: linear-gradient(var(--rio-hover), var(--rio-hover));
-    color: var(--rio-text);
+  .rio-segmented-control__indicator {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border: var(--rio-c-segment-indicator-edge, 1px solid var(--rio-aa-border));
+    border-radius: var(--rio-c-segment-indicator-radius, calc(var(--rio-radius) / 2));
+    background-color: var(--rio-c-segment-indicator-fill, var(--rio-surface));
+    box-shadow: var(--rio-c-segment-indicator-shadow, none);
+    clip-path: var(--rio-c-segment-indicator-clip, none);
+    pointer-events: none;
+    transition: translate var(--rio-duration-fast) var(--rio-ease-standard);
   }
 
-  .rio-segmented-control__segment[data-pressed] {
-    background-image: linear-gradient(var(--rio-pressed), var(--rio-pressed));
-    color: var(--rio-text);
+  .rio-segmented-control__segment:is([data-hovered], [data-pressed])::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px currentColor;
+    pointer-events: none;
+    content: '';
+  }
+
+  .rio-segmented-control__segment[data-pressed]::after {
+    box-shadow: inset 0 0 0 2px currentColor;
   }
 
   .rio-segmented-control__segment[data-focus-visible] {
-    outline: none;
-    box-shadow: var(--rio-focus-ring);
-  }
-
-  .rio-segmented-control__segment[data-selected][data-focus-visible] {
-    box-shadow: var(--rio-focus-ring), var(--rio-shadow-1);
+    z-index: 1;
+    outline: var(--rio-c-segment-focus-outline, 2px solid var(--rio-aa-focus));
+    outline-offset: var(--rio-c-segment-focus-offset, 2px);
+    box-shadow: 0 0 0 2px var(--rio-bg);
   }
 
   .rio-segmented-control__segment[data-disabled] {
-    opacity: 0.5;
     cursor: not-allowed;
+  }
+
+  .rio-segmented-control__segment[data-disabled] .rio-segmented-control__content {
+    text-decoration: line-through;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rio-segmented-control__indicator {
+      transition: none;
+    }
   }
 
   @media (forced-colors: active) {
     .rio-segmented-control {
       border-color: CanvasText;
-      background-color: Canvas;
-    }
-
-    .rio-segmented-control__segment {
-      border-color: transparent;
-      color: CanvasText;
-    }
-
-    /* The chosen segment takes the system's own selection colors, as a chosen radio does. */
-    .rio-segmented-control__segment[data-selected] {
-      background-color: Highlight;
-      color: HighlightText;
+      background: Canvas;
       box-shadow: none;
     }
 
-    /* Forced colors drops box shadows, so the focus ring needs a real outline, drawn inside the
-       frame that already surrounds it. */
+    .rio-segmented-control__segment {
+      color: CanvasText;
+    }
+
+    .rio-segmented-control__segment[data-selected] {
+      forced-color-adjust: none;
+      color: HighlightText;
+    }
+
+    .rio-segmented-control__indicator {
+      border-color: Highlight;
+      background-color: Highlight;
+      box-shadow: none;
+      clip-path: none;
+    }
+
     .rio-segmented-control__segment[data-focus-visible] {
-      outline: 2px solid CanvasText;
-      outline-offset: -2px;
+      outline-color: CanvasText;
+    }
+
+    .rio-segmented-control[aria-invalid='true'] {
+      border-style: dashed;
+    }
+
+    .rio-segmented-control__segment[data-disabled]:not([data-selected]) {
+      color: GrayText;
     }
   }
 }

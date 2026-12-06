@@ -4,10 +4,10 @@ import { randomInt } from 'node:crypto';
 import {
   AppError,
   requiredFieldIds,
+  resolveThemePick,
   sameTheme,
   SharedViewEmbed,
   SharedViewSettings,
-  ThemePick,
   type SharedViewLink,
   type SharedViewUpdate,
   type ViewMeta,
@@ -65,11 +65,11 @@ export function shareSettings(stored: unknown): SharedViewSettings {
     const embed = SharedViewEmbed.safeParse(settings.embed ?? {});
     // Nor must a page theme that no longer reads, which only means the page uses its database's.
     const { theme, ...rest } = settings;
-    const pick = ThemePick.safeParse(theme);
+    const pick = resolveThemePick(theme);
     stored = {
       ...rest,
       embed: embed.success ? embed.data : { enabled: false, sites: [] },
-      ...(pick.success ? { theme: pick.data } : {}),
+      ...(pick ? { theme: pick } : {}),
     };
   }
   const parsed = SharedViewSettings.safeParse(stored ?? {});

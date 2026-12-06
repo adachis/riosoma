@@ -41,11 +41,13 @@ export function DatabaseCard({
   const canDuplicate = onDuplicate && roleAllows(database.role, 'editSchema');
   const menuLabel = t({ id: 'home.card.menu', message: `More for ${database.name}` });
   return (
-    <HomeDragItem id={database.id} name={database.name} className="rio-database-card-wrap">
+    <HomeDragItem id={database.id} name={database.name} className="rio-database-card-wrap rio-card-frame">
       <a className="rio-database-card" href={href} onClick={(event) => navigateOnPlainClick(event, onOpen)}>
         <DatabaseIcon database={database} />
         <span className="rio-database-card__text">
-          <span className="rio-database-card__name">{database.name}</span>
+          <span className="rio-database-card__name" title={database.name}>
+            {database.name}
+          </span>
           <Text variant="muted">
             <time dateTime={database.updatedAt}>{t({ id: 'home.updated', message: `Updated ${time}` })}</time>
           </Text>

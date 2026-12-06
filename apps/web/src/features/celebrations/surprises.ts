@@ -41,13 +41,14 @@ function typing(target: EventTarget | null): boolean {
 }
 
 /** Calls `onMatch` whenever someone presses the whole Konami sequence outside a text field. */
-export function useKonami(onMatch: () => void): void {
+export function useKonami(onMatch: () => void, initialPosition = 0): void {
   const callback = useRef(onMatch);
+  const start = useRef(initialPosition);
   useEffect(() => {
     callback.current = onMatch;
   });
   useEffect(() => {
-    let position = 0;
+    let position = start.current;
     const listen = (event: KeyboardEvent) => {
       if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
       if (typing(event.target)) {

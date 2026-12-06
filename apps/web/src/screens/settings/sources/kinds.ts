@@ -2,6 +2,7 @@ import {
   APP_CATALOG,
   appConnectionSchema,
   type AppCatalogEntry,
+  type SourceReport,
   isHttpEngine,
   isHttpEngineConnection,
   isNoSqlKind,
@@ -499,6 +500,7 @@ export function fromEndpoint(endpoint: RestEndpoint): EndpointDraft {
 export interface SourceFormValues {
   app: string;
   appSettings: Record<string, string>;
+  appReports: SourceReport[];
   remotePath: string;
   remoteAuth: 'password' | 'key';
   davAuth: 'basic' | 'bearer';
@@ -571,6 +573,8 @@ export interface SourceFormValues {
   serverName: string;
   encrypt: boolean;
   trustServerCertificate: boolean;
+  /** Whether a MySQL source may fetch the server's public key over a connection without TLS */
+  allowPublicKeyRetrieval: boolean;
   useSsh: boolean;
   sshHost: string;
   sshPort: number;
@@ -649,6 +653,7 @@ export function blankValues(kind: SourceKind): SourceFormValues {
   return {
     app: '',
     appSettings: {},
+    appReports: [],
     remotePath: '*',
     remoteAuth: 'password',
     davAuth: 'basic',
@@ -719,6 +724,7 @@ export function blankValues(kind: SourceKind): SourceFormValues {
     serverName: '',
     encrypt: true,
     trustServerCertificate: false,
+    allowPublicKeyRetrieval: false,
     noSqlAuth: 'master-key',
     emulator: false,
     collectionGroups: '',
@@ -925,7 +931,13 @@ export function toRestTarget(values: SourceFormValues): RestTarget | null {
 }
 
 function draftConnection(kind: SourceKind, values: SourceFormValues): Record<string, unknown> {
-  if (kind === 'app') return { kind, app: values.app, settings: values.appSettings };
+  if (kind === 'app')
+    return {
+      kind,
+      app: values.app,
+      settings: values.appSettings,
+      ...(values.appReports.length ? { reports: values.appReports } : {}),
+    };
   if (isNoSqlKind(kind))
     return {
       kind,
@@ -1037,6 +1049,7 @@ function draftConnection(kind: SourceKind, values: SourceFormValues): Record<str
         database: values.database.trim(),
         user: values.user.trim(),
         tls: tlsOf(values),
+        allowPublicKeyRetrieval: values.allowPublicKeyRetrieval,
         ssh: sshOf(values),
       };
     case 'sqlserver':
@@ -1346,6 +1359,7 @@ export function fromConnection(connection: SourceConnection): SourceFormValues {
     return {
       ...blankValues('app'),
       app: connection.app,
+      appReports: connection.reports ?? [],
       appSettings: Object.fromEntries(
         Object.entries(connection.settings).filter(
           (entry): entry is [string, string] => typeof entry[1] === 'string',
@@ -1405,6 +1419,7 @@ export function fromConnection(connection: SourceConnection): SourceFormValues {
         database: connection.database,
         user: connection.user,
         ...tlsValues(connection.tls),
+        allowPublicKeyRetrieval: connection.allowPublicKeyRetrieval ?? false,
         ...sshValues(connection.ssh),
       };
     case 'sqlserver':

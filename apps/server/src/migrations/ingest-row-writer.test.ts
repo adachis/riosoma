@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { createPool, migrate } from '@riosoma/db';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
-import { MIGRATIONS } from './index.js';
+import { migrationsThrough } from './migrations.test-helpers.js';
+import { SHIPPED_095 } from './shipped.test-helpers.js';
 
 let kit: TestPostgres;
 beforeAll(async () => {
@@ -19,7 +20,7 @@ it('extends legacy row hashes without changing them and retains the file that cr
     await migrate(
       pool,
       database.profile.schemas,
-      MIGRATIONS.filter((migration) => migration.id !== '0139_ingest_row_writer'),
+      migrationsThrough(SHIPPED_095).filter((migration) => migration.id !== '0139_ingest_row_writer'),
     );
     await pool.query(`INSERT INTO ${app}.orgs (id, name) VALUES ('org', 'Incoming');
       INSERT INTO ${app}.databases (id, org_id, name) VALUES ('database', 'org', 'Incoming');
@@ -29,7 +30,7 @@ it('extends legacy row hashes without changing them and retains the file that cr
         VALUES ('org', 'table', 'file', 'drop', 'Incoming.csv', 'text/csv', 1, repeat('a', 64));
       INSERT INTO ${app}.ingest_row_state (org_id, table_id, record_id, file_id, identity, hashes)
         VALUES ('org', 'table', 'record', 'file', repeat('b', 64), jsonb_build_object('name', repeat('c', 64)))`);
-    expect((await migrate(pool, database.profile.schemas, MIGRATIONS)).applied).toEqual([
+    expect((await migrate(pool, database.profile.schemas, migrationsThrough(SHIPPED_095))).applied).toEqual([
       '0139_ingest_row_writer',
     ]);
     const state = await pool.query(`SELECT * FROM ${app}.ingest_row_state`);

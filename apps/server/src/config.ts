@@ -12,6 +12,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
+import { isIP } from 'node:net';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { DatabaseProfile, ScannerAddress, type FeedKey, type InstallMethod } from '@riosoma/contracts';
@@ -22,8 +23,10 @@ import { profileFromUrl } from './database-url.js';
 import { seal, unseal } from './secrets.js';
 import { mailSettings, type MailTransportSettings } from './mail/settings.js';
 import type { AzureSettings } from './data/files/azure-storage.js';
+import { GCS_URL, type GcsSettings } from './data/files/gcs-storage.js';
 import type { S3Settings } from './data/files/s3-storage.js';
 import type { StorageKind } from './data/files/storage.js';
+import { readServiceAccountKey } from '@riosoma/connectors/internal/sheets/google.js';
 import { providerKeysFrom } from './ai/provider-keys.js';
 
 /** Where bug reports from feedback reach GitHub, unless the operator names a GitHub Enterprise server */
@@ -62,6 +65,14 @@ function isServiceUrl(value: string): boolean {
 /** A folder inside a bucket or container, such as `riosoma/files`, which every key is put under. */
 const KEY_PREFIX = /^(?!\/)(?!.*\.\.)[A-Za-z0-9._/-]{1,512}$/;
 
+function isGcsBucket(name: string): boolean {
+  if (!/^[a-z0-9][a-z0-9._-]{1,220}[a-z0-9]$/.test(name) || /^goog|g[o0][o0]gle/.test(name)) return false;
+  if (!name.includes('.')) return name.length <= 63;
+  return (
+    !isIP(name) && name.split('.').every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))
+  );
+}
+
 /** A bare address a service sends as, with no display name beside it and one line. */
 function isMailAddress(value: string): boolean {
   return /^[^\s@<>"]+@[^\s@<>"]+$/.test(value);
@@ -88,7 +99,7 @@ function isRelayUrl(value: string): boolean {
  * guarded by a one-time setup token printed to the log.
  */
 const EnvSchema = z.object({
-  RIOSOMA_VERSION: z.string().default('0.95.0'),
+  RIOSOMA_VERSION: z.string().default('0.96.0-rc.1'),
   RIOSOMA_SMOKE_PROFILE: z.string().optional(),
   RIOSOMA_DATABASE_WAIT_SECONDS: z.coerce.number().int().nonnegative().max(2_147_483).default(120),
   RIOSOMA_AUTOMATIONS_SCRIPT_MEMORY_MB: z.coerce
@@ -208,7 +219,7 @@ const EnvSchema = z.object({
     .trim()
     .refine((value) => value.split(',').every((address) => ScannerAddress.safeParse(address).success))
     .optional(),
-  RIOSOMA_FILES_STORAGE: z.enum(['postgres', 'local', 's3', 'azure-blob']).default('postgres'),
+  RIOSOMA_FILES_STORAGE: z.enum(['postgres', 'local', 's3', 'azure-blob', 'gcs']).default('postgres'),
   RIOSOMA_FILES_DIR: z.string().trim().min(1).optional(),
   RIOSOMA_ARCHIVE_WORK_DIR: z.string().trim().min(1).optional(),
   RIOSOMA_FILES_S3_ENDPOINT: z.string().trim().url().refine(isServiceUrl).optional(),
@@ -250,6 +261,16 @@ const EnvSchema = z.object({
     .trim()
     .regex(/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/)
     .optional(),
+  RIOSOMA_FILES_GCS_BUCKET: z.string().trim().refine(isGcsBucket).optional(),
+  RIOSOMA_FILES_GCS_PREFIX: z
+    .string()
+    .trim()
+    .regex(KEY_PREFIX)
+    .refine((prefix) => !prefix.split('/').some((segment) => segment === '.' || segment === '..'))
+    .optional(),
+  RIOSOMA_FILES_GCS_ENDPOINT: z.string().trim().url().refine(isServiceUrl).optional(),
+  RIOSOMA_FILES_GCS_SERVICE_ACCOUNT_JSON: z.string().min(1).optional(),
+  RIOSOMA_FILES_GCS_ANONYMOUS: z.enum(['true', 'false']).default('false'),
   /** How long a download's signed address from the store works, or 0 to serve every download itself */
   RIOSOMA_FILES_SIGNED_URL_SECONDS: z.coerce.number().int().min(0).max(604_800).default(0),
   RIOSOMA_CONFIG_DIR: z.string().default('/config'),
@@ -321,6 +342,8 @@ const EnvSchema = z.object({
   RIOSOMA_XERO_CLIENT_SECRET: z.string().trim().min(1).optional(),
   RIOSOMA_QUICKBOOKS_CLIENT_ID: z.string().trim().min(1).optional(),
   RIOSOMA_QUICKBOOKS_CLIENT_SECRET: z.string().trim().min(1).optional(),
+  RIOSOMA_PIPEDRIVE_CLIENT_ID: z.string().trim().min(1).optional(),
+  RIOSOMA_PIPEDRIVE_CLIENT_SECRET: z.string().trim().min(1).optional(),
   RIOSOMA_GITHUB_OAUTH_CLIENT_ID: z.string().trim().min(1).optional(),
   RIOSOMA_GITHUB_OAUTH_CLIENT_SECRET: z.string().trim().min(1).optional(),
   /** Box's client ID and secret, for adding attachments from Box */
@@ -330,6 +353,15 @@ const EnvSchema = z.object({
   RIOSOMA_GOOGLE_OAUTH_CLIENT_ID: z.string().trim().min(1).optional(),
   RIOSOMA_GOOGLE_OAUTH_CLIENT_SECRET: z.string().trim().min(1).optional(),
   RIOSOMA_GOOGLE_PICKER_API_KEY: z.string().trim().min(1).optional(),
+  /** The Microsoft Entra app for adding attachments from OneDrive and SharePoint. */
+  RIOSOMA_MICROSOFT_ONEDRIVE_TENANT_ID: z
+    .string()
+    .trim()
+    .max(253)
+    .regex(/^[a-zA-Z0-9.-]+$/)
+    .optional(),
+  RIOSOMA_MICROSOFT_ONEDRIVE_CLIENT_ID: z.string().trim().min(1).optional(),
+  RIOSOMA_MICROSOFT_ONEDRIVE_CLIENT_SECRET: z.string().trim().min(1).optional(),
   /** The Microsoft Entra app for Teams direct-message notifications. */
   RIOSOMA_MICROSOFT_TEAMS_TENANT_ID: z
     .string()
@@ -445,6 +477,8 @@ export interface RuntimeConfig {
   filesS3?: S3Settings | null;
   /** The Azure Blob Storage container, when its settings are there, whether or not new files go to it */
   filesAzure?: AzureSettings | null;
+  /** The Google Cloud Storage bucket, when its settings are there, whether or not new files go to it */
+  filesGcs?: GcsSettings | null;
   /** How long a download's signed address from the store works, or 0 (the default) to serve downloads itself */
   filesSignedUrlSeconds?: number;
   configDir: string;
@@ -665,7 +699,14 @@ export function parseEnvironment(
     const name = typeof setting === 'string' && setting in EnvSchema.shape ? setting : 'environment';
     throw new ConfigurationError(name, name === 'RIOSOMA_SETUP_TOKEN' ? 'setupToken' : 'invalid');
   }
-  return parsed.data;
+  const e = parsed.data;
+  if (
+    e.RIOSOMA_FILES_GCS_ENDPOINT &&
+    e.RIOSOMA_FILES_GCS_ANONYMOUS !== 'true' &&
+    new URL(e.RIOSOMA_FILES_GCS_ENDPOINT).protocol !== 'https:'
+  )
+    throw new ConfigurationError('RIOSOMA_FILES_GCS_ENDPOINT', 'gcsHttps');
+  return e;
 }
 
 export function loadConfig(
@@ -677,6 +718,7 @@ export function loadConfig(
     throw new ConfigurationError('RIOSOMA_FILES_DIR', 'requiredLocal');
   const filesS3 = s3Settings(e);
   const filesAzure = azureSettings(e);
+  const filesGcs = gcsSettings(e);
   const stored = readStored(e.RIOSOMA_CONFIG_DIR);
 
   // The secret key seals stored credentials and signs cookies.  Generated once and kept in the
@@ -756,6 +798,7 @@ export function loadConfig(
     archiveWorkDir: e.RIOSOMA_ARCHIVE_WORK_DIR,
     filesS3,
     filesAzure,
+    filesGcs,
     filesSignedUrlSeconds: e.RIOSOMA_FILES_SIGNED_URL_SECONDS,
     configDir: e.RIOSOMA_CONFIG_DIR,
     driversDir: e.RIOSOMA_DRIVERS_DIR ?? join(e.RIOSOMA_CONFIG_DIR, 'drivers'),
@@ -803,9 +846,18 @@ export function loadConfig(
         clientId: e.RIOSOMA_QUICKBOOKS_CLIENT_ID,
         clientSecret: e.RIOSOMA_QUICKBOOKS_CLIENT_SECRET,
       },
+      pipedrive: {
+        clientId: e.RIOSOMA_PIPEDRIVE_CLIENT_ID,
+        clientSecret: e.RIOSOMA_PIPEDRIVE_CLIENT_SECRET,
+      },
       github: {
         clientId: e.RIOSOMA_GITHUB_OAUTH_CLIENT_ID,
         clientSecret: e.RIOSOMA_GITHUB_OAUTH_CLIENT_SECRET,
+      },
+      'microsoft-onedrive': {
+        tenantId: e.RIOSOMA_MICROSOFT_ONEDRIVE_TENANT_ID,
+        clientId: e.RIOSOMA_MICROSOFT_ONEDRIVE_CLIENT_ID,
+        clientSecret: e.RIOSOMA_MICROSOFT_ONEDRIVE_CLIENT_SECRET,
       },
       'microsoft-teams': {
         tenantId: e.RIOSOMA_MICROSOFT_TEAMS_TENANT_ID,
@@ -939,6 +991,37 @@ function azureSettings(e: Environment): AzureSettings | null {
     endpoint: e.RIOSOMA_FILES_AZURE_ENDPOINT ?? `https://${account}.blob.core.windows.net`,
     ...(e.RIOSOMA_FILES_AZURE_ACCOUNT_KEY ? { accountKey: e.RIOSOMA_FILES_AZURE_ACCOUNT_KEY } : {}),
     ...(e.RIOSOMA_FILES_AZURE_CLIENT_ID ? { clientId: e.RIOSOMA_FILES_AZURE_CLIENT_ID } : {}),
+  };
+}
+
+/**
+ * The Google Cloud Storage bucket's settings, when new files go there or its bucket is named.
+ * Requests sign in with the service account's JSON key, unless `anonymous` says the endpoint is
+ * an emulator that takes unauthenticated requests.
+ */
+function gcsSettings(e: Environment): GcsSettings | null {
+  if (e.RIOSOMA_FILES_STORAGE !== 'gcs' && !e.RIOSOMA_FILES_GCS_BUCKET) return null;
+  if (!e.RIOSOMA_FILES_GCS_BUCKET) throw new ConfigurationError('RIOSOMA_FILES_GCS_BUCKET', 'requiredGcs');
+  const anonymous = e.RIOSOMA_FILES_GCS_ANONYMOUS === 'true';
+  if (!anonymous && !e.RIOSOMA_FILES_GCS_SERVICE_ACCOUNT_JSON)
+    throw new ConfigurationError('RIOSOMA_FILES_GCS_SERVICE_ACCOUNT_JSON', 'requiredGcs');
+  if (
+    e.RIOSOMA_FILES_GCS_SERVICE_ACCOUNT_JSON &&
+    !readServiceAccountKey(e.RIOSOMA_FILES_GCS_SERVICE_ACCOUNT_JSON)
+  )
+    throw new ConfigurationError(
+      'RIOSOMA_FILES_GCS_SERVICE_ACCOUNT_JSON',
+      'invalid',
+      'is not a service account key',
+    );
+  return {
+    bucket: e.RIOSOMA_FILES_GCS_BUCKET,
+    prefix: folder(e.RIOSOMA_FILES_GCS_PREFIX),
+    endpoint: e.RIOSOMA_FILES_GCS_ENDPOINT ?? GCS_URL,
+    ...(e.RIOSOMA_FILES_GCS_SERVICE_ACCOUNT_JSON
+      ? { serviceAccountJson: e.RIOSOMA_FILES_GCS_SERVICE_ACCOUNT_JSON }
+      : {}),
+    ...(anonymous ? { anonymous: true } : {}),
   };
 }
 

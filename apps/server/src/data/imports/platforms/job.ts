@@ -101,6 +101,8 @@ export class PlatformJob implements ImportWork {
   private readonly report = new ReportBuilder('import.platform.report.exact');
   /** Every record's ID here, by its table's and its own ID in the tool */
   private readonly records = new Map<string, string>();
+  /** Additional matches for FileMaker equality joins, by source table and join key. */
+  private readonly repeatedAliases = new Map<string, string[]>();
   private readonly sourceRecords = new Map<TablePlan, string[]>();
   /** Links to write once every record is in, by the side each link was made from */
   private readonly links = new Map<LinkPlan, Array<{ record: string; targets: string[] }>>();
@@ -159,49 +161,53 @@ export class PlatformJob implements ImportWork {
 
   async run(): Promise<{ databaseId: string; report: PlatformReport }> {
     const { source } = this.services;
-    const schema = await source.schema();
-    this.checkpoint();
-    if (!schema.tables.length) throw new AppError('validation_failed', 'import.platform.noTables');
-    this.plan = planBase(schema);
-    this.notes = schema.notes;
-    await this.services.progress({ phase: 'schema', tables: this.plan.tables.length });
-    await this.createDatabase();
-    await this.createTables();
-    if (!source.finalizeLinks) await this.createLinks();
-    await this.services.progress({ phase: 'records' });
-    for (const [index, table] of this.plan.tables.entries()) {
-      await this.importRecords(table);
-      await this.services.progress({ tablesDone: index + 1 });
-    }
-    await this.services.progress({ phase: 'links', table: null });
-    if (source.finalizeLinks) {
-      source.finalizeLinks(schema);
-      const finalized = planBase(schema);
-      const tables = new Map(this.plan.tables.map((table) => [table.source.id, table]));
-      for (const table of finalized.tables) {
-        const existing = tables.get(table.source.id)!;
-        existing.fields = table.fields;
-        existing.primary = table.primary;
-        existing.notes = table.notes;
+    try {
+      const schema = await source.schema();
+      this.checkpoint();
+      if (!schema.tables.length) throw new AppError('validation_failed', 'import.platform.noTables');
+      this.plan = planBase(schema);
+      this.notes = schema.notes;
+      await this.services.progress({ phase: 'schema', tables: this.plan.tables.length });
+      await this.createDatabase();
+      await this.createTables();
+      if (!source.finalizeLinks) await this.createLinks();
+      await this.services.progress({ phase: 'records' });
+      for (const [index, table] of this.plan.tables.entries()) {
+        await this.importRecords(table);
+        await this.services.progress({ tablesDone: index + 1 });
       }
-      this.plan.fields = new Map(
-        [...finalized.fields].map(([key, placed]) => [
-          key,
-          { ...placed, table: tables.get(placed.table.source.id)! },
-        ]),
-      );
-      this.plan.pairs = finalized.pairs;
-      await this.createLinks();
-      for (const plan of this.made) this.asked.set(plan, this.sourceRecords.get(this.owner(plan)) ?? []);
+      await this.services.progress({ phase: 'links', table: null });
+      if (source.finalizeLinks) {
+        source.finalizeLinks(schema);
+        const finalized = planBase(schema);
+        const tables = new Map(this.plan.tables.map((table) => [table.source.id, table]));
+        for (const table of finalized.tables) {
+          const existing = tables.get(table.source.id)!;
+          existing.fields = table.fields;
+          existing.primary = table.primary;
+          existing.notes = table.notes;
+        }
+        this.plan.fields = new Map(
+          [...finalized.fields].map(([key, placed]) => [
+            key,
+            { ...placed, table: tables.get(placed.table.source.id)! },
+          ]),
+        );
+        this.plan.pairs = finalized.pairs;
+        await this.createLinks();
+        for (const plan of this.made) this.asked.set(plan, this.sourceRecords.get(this.owner(plan)) ?? []);
+      }
+      await this.askForLinks();
+      await this.writeLinks();
+      await this.services.progress({ phase: 'fields' });
+      await this.finishFields();
+      await this.services.progress({ phase: 'views' });
+      await this.createViews();
+      await this.services.progress({ phase: 'report' });
+      return { databaseId: this.write.databaseId, report: this.buildReport() };
+    } finally {
+      await source.close?.();
     }
-    await this.askForLinks();
-    await this.writeLinks();
-    await this.services.progress({ phase: 'fields' });
-    await this.finishFields();
-    await this.services.progress({ phase: 'views' });
-    await this.createViews();
-    await this.services.progress({ phase: 'report' });
-    return { databaseId: this.write.databaseId, report: this.buildReport() };
   }
 
   private async createDatabase(): Promise<void> {
@@ -398,19 +404,33 @@ export class PlatformJob implements ImportWork {
   private readRecord(table: TablePlan, record: SourceRecord, metas: ReadonlyMap<FieldPlan, FieldMeta>): Row {
     const id = newId('record');
     this.records.set(fieldKey(table.source.id, record.id), id);
+    for (const alias of record.aliases ?? []) {
+      const key = fieldKey(table.source.id, alias);
+      if (!this.records.has(key)) this.records.set(key, id);
+      else if (this.services.source.platform === 'filemaker') {
+        const matches = this.repeatedAliases.get(key) ?? [];
+        matches.push(id);
+        this.repeatedAliases.set(key, matches);
+      }
+    }
     if (this.services.source.finalizeLinks) {
       const ids = this.sourceRecords.get(table) ?? [];
       ids.push(record.id);
       this.sourceRecords.set(table, ids);
     }
     const row: Row = { id, values: {}, files: [] };
+    const { platform } = this.services.source;
+    const fileSource = platform === 'access' || platform === 'filemaker';
     // These sources use JSON blanks, while other readers can encode empty cells with typed markers.
-    const jsonBlanks =
-      this.services.source.platform === 'teable' ||
-      this.services.source.platform === 'seatable' ||
-      this.services.source.platform === 'smartsheet';
+    const reportBlank =
+      fileSource || platform === 'teable' || platform === 'seatable' || platform === 'smartsheet';
+    const unconverted = (raw: unknown) =>
+      reportBlank &&
+      present(raw) &&
+      !(fileSource && typeof raw === 'string' && !raw.trim()) &&
+      !(Array.isArray(raw) && raw.length === 0);
     for (const plan of table.fields) {
-      const raw = record.values[plan.source.id];
+      const raw = record.values[plan.kind === 'value' && plan.readsFrom ? plan.readsFrom : plan.source.id];
       const sequence = plan.kind === 'value' ? this.autoNumbers.get(plan) : undefined;
       if (sequence) {
         // Numbers here are handed out in the order records arrive, so they match only if the tool's did.
@@ -443,7 +463,7 @@ export class PlatformJob implements ImportWork {
         const sample = this.computed.get(plan);
         if (sample && sample.size < FORMULA_SAMPLE) sample.set(id, read ?? null);
         if (read === null || read === undefined) {
-          if (jsonBlanks && present(raw) && !(Array.isArray(raw) && raw.length === 0)) this.misfit(plan, raw);
+          if (unconverted(raw)) this.misfit(plan, raw);
           continue;
         }
         const checked = checkCellValue(metas.get(plan)!, read);
@@ -452,8 +472,7 @@ export class PlatformJob implements ImportWork {
       } else if (plan.kind === 'files' && raw !== null) {
         const attachments = plan.read(raw);
         if (attachments.length) row.files.push({ plan, attachments });
-        else if (jsonBlanks && present(raw) && !(Array.isArray(raw) && raw.length === 0))
-          this.misfit(plan, raw);
+        else if (unconverted(raw)) this.misfit(plan, raw);
       }
     }
     return row;
@@ -540,9 +559,12 @@ export class PlatformJob implements ImportWork {
       for (const { record, targets } of this.links.get(plan) ?? []) {
         const ids = new Set<string>();
         for (const target of targets) {
-          const found = this.records.get(fieldKey(linked.source.id, target));
-          if (found) ids.add(found);
-          else dropped++;
+          const key = fieldKey(linked.source.id, target);
+          const found = this.records.get(key);
+          if (found) {
+            ids.add(found);
+            for (const match of this.repeatedAliases.get(key) ?? []) ids.add(match);
+          } else dropped++;
         }
         if (!ids.size) continue;
         const list = [...ids].slice(0, LIMITS.linksPerCell);

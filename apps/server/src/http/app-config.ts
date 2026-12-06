@@ -25,12 +25,13 @@ export function mapOrigins(config: Pick<RuntimeConfig, 'mapStyleUrl'>): string[]
  * while downloads go through Riosoma, which is the default.
  */
 export function fileStoreOrigins(
-  config: Pick<RuntimeConfig, 'filesSignedUrlSeconds' | 'filesS3' | 'filesAzure'>,
+  config: Pick<RuntimeConfig, 'filesSignedUrlSeconds' | 'filesS3' | 'filesAzure' | 'filesGcs'>,
 ): string[] {
   if (!config.filesSignedUrlSeconds) return [];
   const origins: string[] = [];
   if (config.filesS3) origins.push(bucketHostUrl(bucketTarget(config.filesS3)).origin);
   if (config.filesAzure) origins.push(new URL(config.filesAzure.endpoint).origin);
+  if (config.filesGcs) origins.push(new URL(config.filesGcs.endpoint).origin);
   return origins;
 }
 

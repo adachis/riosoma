@@ -97,6 +97,26 @@ describe('Switch', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('keeps a read-only switch in the keyboard order and leaves its value alone', async () => {
+    const change = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <div dir="rtl">
+        <Switch defaultSelected isReadOnly onChange={change}>
+          Require encryption for connections from another workspace
+        </Switch>
+      </div>,
+    );
+    const name = 'Require encryption for connections from another workspace';
+    await user.tab();
+    expect(document.activeElement).toBe(input(name));
+    expect(control(name)?.dataset.focusVisible).toBe('true');
+
+    await user.keyboard(' ');
+    expect(input(name).checked).toBe(true);
+    expect(change).not.toHaveBeenCalled();
+  });
+
   it('stays put when read only', async () => {
     const onChange = vi.fn();
     const user = userEvent.setup();

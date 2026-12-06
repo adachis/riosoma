@@ -1,4 +1,13 @@
-import { AppError, forcedThemeOf, themeAllowed, type ThemePick } from '@riosoma/contracts';
+import {
+  AppError,
+  forcedThemeOf,
+  isRetiredTheme,
+  resolveThemeChoice,
+  resolveThemeId,
+  resolveThemePick,
+  themeAllowed,
+  type ThemePick,
+} from '@riosoma/contracts';
 import type { Queryable } from '@riosoma/db';
 import type { RuntimeConfig } from '../config.js';
 import { orgSettings } from '../auth/levels.js';
@@ -8,7 +17,7 @@ import {
   organizationThemeValues,
   type PolicyPerson,
 } from '../org-units/policy.js';
-import { themeManifest } from './catalog.js';
+import { isMosCatalog, knownScheme, themeManifest } from './catalog.js';
 
 /**
  * Themes picked for a database or a public page, following `packages/contracts/src/themes.ts`.
@@ -22,8 +31,7 @@ type Config = Pick<RuntimeConfig, 'themesDir'> | undefined;
 /** Refuses a theme that this server doesn't have, or a scheme the theme doesn't have. */
 export async function requireKnownTheme(config: Config, pick: ThemePick): Promise<void> {
   const manifest = await themeManifest(config ?? { themesDir: undefined }, pick.id);
-  if (!manifest?.schemes.some((scheme) => scheme.id === pick.scheme))
-    throw new AppError('validation_failed', 'themes.unknown');
+  if (!manifest || !knownScheme(manifest, pick.scheme)) throw new AppError('validation_failed', 'themes.unknown');
 }
 
 /** The themes a person may choose, or null when every theme is allowed. */
@@ -65,9 +73,11 @@ export async function publicTheme(
   databaseSettings: unknown,
   config: Config,
 ): Promise<ThemePick | null> {
-  const picks = [own ?? null, forcedThemeOf(databaseSettings)].filter(
-    (pick): pick is ThemePick => pick !== null,
-  );
+  const mos = isMosCatalog(config ?? { themesDir: undefined });
+  const options = { mos };
+  const normalizedOwn = own ? (resolveThemePick(own, options) ?? own) : null;
+  const forced = forcedThemeOf(databaseSettings, options);
+  const picks = [normalizedOwn, forced].filter((pick): pick is ThemePick => pick !== null);
   const settings = await orgSettings(db, appSchema, page.orgId);
   // Only a unit hierarchy needs the sharer's full policy, which the public lookup already detects.
   const policy =
@@ -77,18 +87,37 @@ export async function publicTheme(
           ? await memberPolicy(db, appSchema, { orgId: page.orgId, userId: page.sharerId })
           : null) ?? (await effectivePolicy(db, appSchema, page.orgId, { unitId: null }).catch(() => null)));
   const values = policy?.values ?? organizationThemeValues(settings);
-  const allowed = picks.find((pick) => themeAllowed(pick.id, values?.allowedThemes));
-  if (allowed) return allowed;
+  const allowed = picks.find((pick) => themeAllowed(pick.id, values?.allowedThemes, options));
+  if (allowed) {
+    // If own/stored pick resolved from a retired theme (or had no scheme), confirm the replacement default from manifest.
+    if ((allowed === normalizedOwn && own && (isRetiredTheme(own.id) || !own.scheme)) || !allowed.scheme) {
+      const manifest = await themeManifest(config ?? { themesDir: undefined }, allowed.id);
+      if (manifest) return { id: allowed.id, scheme: manifest.defaultScheme };
+    }
+    return allowed;
+  }
+  const resolvedDefault = values.defaultTheme ? resolveThemeId(values.defaultTheme, options) : null;
   const fallback =
-    values.defaultTheme && themeAllowed(values.defaultTheme, values.allowedThemes)
-      ? values.defaultTheme
-      : (values.allowedThemes?.[0] ?? null);
+    resolvedDefault && themeAllowed(resolvedDefault, values.allowedThemes, options)
+      ? resolvedDefault
+      : values.allowedThemes?.[0]
+        ? resolveThemeId(values.allowedThemes[0], options)
+        : null;
   const manifest = fallback ? await themeManifest(config ?? { themesDir: undefined }, fallback) : null;
   if (!fallback || !manifest) return null;
-  const configured = settings?.defaultTheme;
+  const rawConfigured = settings?.defaultTheme;
+  const configured = rawConfigured?.theme
+    ? resolveThemeChoice(
+        rawConfigured as { theme: string; scheme?: string; mode?: string },
+        options,
+      )
+    : undefined;
   // A scheme belongs to its configured theme, even when policy selects a different default.
   const scheme =
-    configured?.theme === fallback && manifest.schemes.some((scheme) => scheme.id === configured.scheme)
+    configured?.theme &&
+    !isRetiredTheme(rawConfigured!.theme) &&
+    configured.theme === fallback &&
+    knownScheme(manifest, configured.scheme)
       ? configured.scheme!
       : manifest.defaultScheme;
   return { id: fallback, scheme };

@@ -12,13 +12,20 @@
     font-size: var(--rio-text-sm);
   }
 
+  /* The group buttons wrap onto more rows in a narrow dialog, so they keep the house minimum of air
+     between rows as well as between neighbors.  Past three rows the strip scrolls, a row at a time,
+     and FilterableList ends it at the bottom of the third row, so no button is ever cut in half. */
   .rio-filterable-list__groups {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--rio-space-1);
-    max-block-size: calc(var(--rio-space-12) * 2);
+    gap: var(--rio-space-2);
     overflow: auto;
+    scroll-snap-type: block mandatory;
     flex: none;
+  }
+
+  .rio-filterable-list__groups > .rio-button {
+    scroll-snap-align: start;
   }
 
   .rio-filterable-list__options {

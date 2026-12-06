@@ -6,6 +6,9 @@ import {
   UNIT_POLICY_KEYS,
   UNIT_POLICY_RULES,
   UnitPolicy,
+  dedupeAllowedThemes,
+  normalizeUnitPolicyThemes,
+  resolveThemeId,
   type EffectiveUnitPolicy,
   type OrganizationUnitPolicy,
   type OrgSettings,
@@ -72,12 +75,12 @@ export function inheritPolicy(
   organizationName: string,
   reach: LevelReach = null,
 ): EffectiveUnitPolicy {
-  const values: UnitPolicyValues = { ...base };
+  const values: UnitPolicyValues = { ...(normalizeUnitPolicyThemes(base) as UnitPolicyValues) };
   const origins = Object.fromEntries(
     UNIT_POLICY_KEYS.map((key) => [key, { id: null, name: organizationName }]),
   ) as EffectiveUnitPolicy['origins'];
   for (const unit of chain) {
-    const parsed = UnitPolicy.safeParse(unit.policy ?? {});
+    const parsed = UnitPolicy.safeParse(normalizeUnitPolicyThemes(unit.policy ?? {}));
     // A unit whose stored settings don't parse overrides nothing.
     if (!parsed.success) continue;
     for (const key of Object.keys(parsed.data) as UnitPolicyKey[]) {
@@ -190,8 +193,8 @@ type OrganizationRow = Pick<
 
 function themeDefaults(settings: OrgSettings | null | undefined) {
   return {
-    allowedThemes: settings?.allowedThemes?.length ? settings.allowedThemes : null,
-    defaultTheme: settings?.defaultTheme?.theme ?? null,
+    allowedThemes: settings?.allowedThemes?.length ? dedupeAllowedThemes(settings.allowedThemes) : null,
+    defaultTheme: settings?.defaultTheme?.theme ? resolveThemeId(settings.defaultTheme.theme) : null,
   };
 }
 
@@ -199,7 +202,7 @@ function organizationOverrides<K extends UnitPolicyKey>(
   settings: OrgSettings | null | undefined,
   base: Pick<UnitPolicyValues, K>,
 ): Pick<UnitPolicyValues, K> {
-  const own = organizationPolicy(settings).values;
+  const own = normalizeUnitPolicyThemes(organizationPolicy(settings).values) as UnitPolicy;
   for (const key of Object.keys(base) as K[]) {
     const value = own[key];
     if (value !== undefined && stricter(key, base[key], value)) Object.assign(base, { [key]: value });
@@ -552,7 +555,9 @@ export async function checkTokenPolicy<T extends PolicyPerson>(
          OR EXISTS (SELECT 1 FROM ${schema}.authenticator_secrets WHERE user_id = $2 AND confirmed_at IS NOT NULL)
          AS "secondStep",
        EXISTS (SELECT 1 FROM ${schema}.sso_identities i
-         JOIN ${schema}.sso_providers p ON p.id = i.provider_id
+         JOIN ${schema}.sso_providers p ON CASE WHEN p.kind = 'apple'
+           THEN i.apple_org_id = p.org_id AND i.apple_team_id = p.apple_team_id
+           ELSE i.provider_id = p.id END
          WHERE i.user_id = $2 AND p.org_id = $1 AND p.enabled) AS sso`,
     [actor.orgId, actor.userId],
   );

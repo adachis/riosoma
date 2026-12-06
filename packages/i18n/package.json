@@ -1,6 +1,6 @@
 {
   "name": "@riosoma/i18n",
-  "version": "0.95.0",
+  "version": "0.96.0-rc.1",
   "private": true,
   "type": "module",
   "sideEffects": [
@@ -16,6 +16,6 @@
   },
   "dependencies": {},
   "devDependencies": {
-    "vite": "8.3.8"
+    "vite": "8.4.0"
   }
 }

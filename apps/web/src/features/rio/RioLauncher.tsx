@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLingui } from '@lingui/react/macro';
 import { faWandMagicSparkles } from '@fortawesome/free-solid-svg-icons';
 import { Button } from '@riosoma/ui';
-import { anchor } from '../../demos/anchors';
+import { shellAnchor } from '../../demos/shell-anchors';
 import { LazyBoundary, LoadingState, lazyFeature, usePreloadAnchor } from '../../shell/lazy';
 import { useSession } from '../../session';
 import { savedPanelOpen } from './conversation-session';
@@ -47,7 +47,7 @@ export function RioLauncher({ phone }: { phone: boolean }) {
         onHoverStart={RioAssistant.preload}
         onFocus={RioAssistant.preload}
         onPress={() => setOpened(true)}
-        {...anchor('rio.open')}
+        {...shellAnchor('rio.open')}
       >
         <span className="rio-assistant__trigger-label">
           {session?.demo ? t({ id: 'common.help', message: 'Help' }) : t({ id: 'rio.ai', message: 'AI' })}

@@ -91,7 +91,7 @@ export async function imagePreviews(
           .timeout({ seconds: PREVIEW_SECONDS })
           .toBuffer();
         const previewKey = `${key}_${size}`;
-        await storage.write(previewKey, Readable.from([bytes]));
+        await storage.write(previewKey, Readable.from([bytes]), bytes.length);
         thumbnails[size] = {
           key: previewKey,
           size: bytes.length,

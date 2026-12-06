@@ -48,6 +48,11 @@ export function serverMessage(i18n: I18n, key: string, params?: Params): string 
       label: params.parent ?? '',
       parent: params.parent ?? '',
     });
+  if (
+    typeof params?.permissionMessageId === 'string' &&
+    params.permissionMessageId.startsWith('sources.app.')
+  )
+    values.permission = i18n._(params.permissionMessageId, { permission: params.permission ?? '' });
   // ICU select keys can't contain hyphens, so provider ids are matched in underscore form.
   if (typeof values.provider === 'string') values.provider = values.provider.replaceAll('-', '_');
   if (

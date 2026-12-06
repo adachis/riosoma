@@ -1,131 +1,230 @@
 @layer rio.components {
-  /*
-   * One fixed corner of the viewport, above everything else.  The region itself ignores the
-   * pointer so its empty space never blocks the page underneath; each toast turns it back on.
-   */
   .rio-toast-region {
     position: fixed;
     /* Apps with something fixed in this corner (Riosoma's Rio) raise the stack above it. */
-    inset-block-end: var(--rio-toast-offset-block-end, 0px);
-    inset-inline-end: 0;
+    --rio-toast-bottom: max(var(--rio-toast-offset-block-end, 0px), env(safe-area-inset-bottom));
+    inset-block-end: var(--rio-toast-bottom);
+    inset-inline-end: env(safe-area-inset-right);
     z-index: var(--rio-z-toast);
     display: flex;
-    /* The newest toast comes first in the queue, so reversing the column keeps it in the corner
-       and lets the stack grow away from it. */
-    flex-direction: column-reverse;
+    /* Match the queue's reading order, with the newest toast at the top. */
+    flex-direction: column;
     gap: var(--rio-space-2);
     padding: var(--rio-space-4);
-    /* Narrow on purpose: the stack hugs the corner and never covers the middle of the screen. */
-    max-inline-size: 360px;
+    max-inline-size: min(360px, calc(100dvi - env(safe-area-inset-left) - env(safe-area-inset-right)));
+    max-block-size: calc(100dvb - var(--rio-toast-bottom) - env(safe-area-inset-top));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     pointer-events: none;
   }
 
+  .rio-toast-region:dir(rtl) {
+    inset-inline-end: env(safe-area-inset-left);
+  }
+
   .rio-toast {
-    display: flex;
-    align-items: flex-start;
+    --rio-toast-fill: var(--rio-c-status-toast-fill, var(--rio-surface-raised));
+    --rio-toast-ink: var(--rio-c-status-toast-ink, var(--rio-aa-text, var(--rio-text)));
+    --rio-toast-shadow: var(--rio-c-status-toast-shadow, var(--rio-shadow-2));
+    --rio-toast-marker-block: var(--rio-c-status-toast-marker-block, 0px);
+    --rio-toast-marker-inline: var(
+      --rio-c-status-toast-marker-inline,
+      var(--rio-c-status-toast-semantic-marker-width, 3px)
+    );
+    --rio-toast-band: var(--rio-c-status-toast-ornament-before-width, 0px);
+    position: relative;
+    display: grid;
+    flex: none;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
     gap: var(--rio-space-2);
     padding: var(--rio-space-3);
-    border: 1px solid var(--rio-border);
-    /* The tone stripe is the same width for every tone, so toasts all take the same room. */
-    border-inline-start-width: 3px;
-    border-radius: var(--rio-radius);
-    background-color: var(--rio-surface-raised);
-    color: var(--rio-text);
-    box-shadow: var(--rio-shadow-2);
+    padding-block-start: calc(var(--rio-space-3) + var(--rio-toast-marker-block));
+    padding-inline-start: calc(var(--rio-space-3) + var(--rio-toast-marker-inline) + var(--rio-toast-band));
+    border: var(--rio-c-status-toast-edge, 1px solid var(--rio-aa-border));
+    border-block-start: var(
+      --rio-c-status-toast-edge-block-start,
+      var(--rio-c-status-toast-edge, 1px solid var(--rio-aa-border))
+    );
+    border-block-end: var(
+      --rio-c-status-toast-edge-block-end,
+      var(--rio-c-status-toast-edge, 1px solid var(--rio-aa-border))
+    );
+    border-inline-end: var(
+      --rio-c-status-toast-edge-inline-end,
+      var(--rio-c-status-toast-edge, 1px solid var(--rio-aa-border))
+    );
+    border-radius: var(--rio-c-status-toast-radius, var(--rio-radius));
+    background-color: var(--rio-toast-fill);
+    color: var(--rio-toast-ink);
+    box-shadow: var(--rio-toast-shadow);
     pointer-events: auto;
-    animation: rio-toast-in var(--rio-duration-normal) var(--rio-ease-enter);
+    animation: rio-toast-in min(220ms, var(--rio-c-motion-toast-enter-duration, var(--rio-duration-normal)))
+      var(--rio-c-motion-toast-enter-easing, var(--rio-ease-enter));
+  }
+
+  .rio-toast::before {
+    position: absolute;
+    inset: 0;
+    border-block-start: var(--rio-toast-marker-block) solid var(--rio-toast-marker);
+    border-inline-start: var(--rio-toast-marker-inline) solid var(--rio-toast-marker);
+    border-radius: inherit;
+    background: var(--rio-c-status-toast-motif, none) top / 100% var(--rio-space-1) no-repeat;
+    pointer-events: none;
+    content: '';
   }
 
   .rio-toast__content {
     display: flex;
-    flex: 1;
     align-items: flex-start;
     gap: var(--rio-space-2);
     min-inline-size: 0;
   }
 
+  .rio-toast__content::before {
+    position: absolute;
+    inset-block: var(--rio-space-2);
+    inset-inline-start: var(--rio-toast-marker-inline);
+    inline-size: var(--rio-toast-band);
+    max-block-size: var(--rio-c-status-toast-ornament-before-height, none);
+    border-radius: var(--rio-c-status-toast-ornament-before-radius, 0);
+    background-color: var(--rio-c-status-toast-ornament-before-fill, transparent);
+    background-image: var(--rio-c-status-toast-ornament-before-motif, none);
+    background-size: var(--rio-c-status-toast-ornament-before-image-size, auto);
+    pointer-events: none;
+    content: '';
+  }
+
+  @media (min-width: 641px) and (forced-colors: none) {
+    .rio-toast::after {
+      position: absolute;
+      inset-block-end: calc(-1 * var(--rio-space-1));
+      inset-inline-start: var(--rio-space-6);
+      inline-size: min(var(--rio-c-status-toast-ornament-after-width, 0px), var(--rio-space-3));
+      block-size: min(var(--rio-c-status-toast-ornament-after-height, 0px), var(--rio-space-3));
+      border-inline-end: var(--rio-c-status-toast-ornament-after-edge-inline-end, 0);
+      border-block-end: var(--rio-c-status-toast-ornament-after-edge-block-end, 0);
+      background-color: var(--rio-c-status-toast-ornament-after-fill, transparent);
+      transform: var(--rio-c-status-toast-ornament-after-transform, none);
+      pointer-events: none;
+      content: '';
+    }
+  }
+
   .rio-toast__icon {
     flex: none;
+    color: var(--rio-toast-tone-ink, var(--rio-toast-ink));
   }
 
   .rio-toast__text {
     display: flex;
-    flex: 1;
     flex-direction: column;
-    gap: var(--rio-space-1);
+    gap: var(--rio-space-2);
     min-inline-size: 0;
+    overflow-wrap: anywhere;
   }
 
-  .rio-toast__title {
-    /* The title's line box is as tall as the icon beside it, so the two share a line. */
-    font-size: var(--rio-text-md);
-    font-weight: var(--rio-weight-medium);
-    line-height: var(--rio-icon-size);
-  }
-
+  .rio-toast__title,
   .rio-toast__description {
-    color: var(--rio-aa-text-muted);
-    font-size: var(--rio-text-sm);
+    font-family: var(--rio-c-type-body-font, var(--rio-font-body));
+    font-size: var(--rio-c-type-body-size, var(--rio-text-lg));
     line-height: var(--rio-leading-normal);
   }
 
-  .rio-toast__close {
-    flex: none;
+  .rio-toast__title {
+    font-weight: var(--rio-weight-bold);
+  }
+
+  .rio-toast .rio-toast__action {
+    --rio-aa-focus: var(--rio-toast-ink);
+    --rio-c-button-secondary-fill: var(--rio-toast-fill);
+    --rio-c-button-secondary-ink: var(--rio-toast-ink);
+    --rio-c-button-secondary-fill-hover: initial;
+    --rio-c-button-secondary-ink-hover: initial;
+    --rio-c-button-secondary-fill-press: initial;
+    --rio-c-button-secondary-ink-press: initial;
+    --rio-c-button-secondary-edge-color: currentColor;
+    --rio-c-button-secondary-edge-color-hover: currentColor;
+    --rio-c-button-secondary-edge-color-press: currentColor;
+    grid-row: 2;
+    justify-self: start;
+    max-inline-size: 100%;
+    block-size: auto;
+    padding-block: var(--rio-space-1);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: start;
+  }
+
+  .rio-toast .rio-toast__close {
+    --rio-aa-focus: var(--rio-toast-ink);
+    --rio-c-button-icon-fill: var(--rio-toast-fill);
+    --rio-c-button-icon-ink: var(--rio-toast-ink);
+    --rio-c-button-icon-fill-hover: initial;
+    --rio-c-button-icon-ink-hover: initial;
+    --rio-c-button-icon-fill-press: initial;
+    --rio-c-button-icon-ink-press: initial;
+    --rio-c-button-icon-edge-color: transparent;
+    --rio-c-button-icon-edge-color-hover: var(--rio-toast-ink);
+    --rio-c-button-icon-edge-color-press: var(--rio-toast-ink);
+    --rio-c-button-icon-shadow: none;
+    --rio-c-button-icon-shadow-hover: none;
+    --rio-c-button-icon-shadow-press: inset 0 0 0 1px var(--rio-toast-ink);
+    --rio-c-button-icon-motif: none;
+    grid-column: 2;
+    grid-row: 1;
   }
 
   .rio-toast[data-focus-visible] {
-    outline: none;
-    box-shadow: var(--rio-focus-ring), var(--rio-shadow-2);
+    outline: 2px solid var(--rio-toast-ink);
+    outline-offset: -5px;
   }
 
   .rio-toast[data-variant='info'] {
-    border-inline-start-color: var(--rio-info);
-  }
-
-  .rio-toast[data-variant='info'] .rio-toast__icon {
-    color: var(--rio-info);
+    --rio-toast-marker: var(--rio-c-status-info-stripe, var(--rio-info));
+    --rio-toast-tone-ink: var(--rio-c-status-toast-ink, var(--rio-aa-info-text));
   }
 
   .rio-toast[data-variant='success'] {
-    border-inline-start-color: var(--rio-success);
-  }
-
-  .rio-toast[data-variant='success'] .rio-toast__icon {
-    color: var(--rio-success);
+    --rio-toast-marker: var(--rio-c-status-ok-stripe, var(--rio-success));
+    --rio-toast-tone-ink: var(--rio-c-status-toast-ink, var(--rio-aa-success-text));
   }
 
   .rio-toast[data-variant='warning'] {
-    border-inline-start-color: var(--rio-warning);
-  }
-
-  .rio-toast[data-variant='warning'] .rio-toast__icon {
-    color: var(--rio-warning);
+    --rio-toast-marker: var(--rio-c-status-warn-stripe, var(--rio-warning));
+    --rio-toast-tone-ink: var(--rio-c-status-toast-ink, var(--rio-aa-warning-text));
   }
 
   .rio-toast[data-variant='danger'] {
-    border-inline-start-color: var(--rio-danger);
-  }
-
-  .rio-toast[data-variant='danger'] .rio-toast__icon {
-    color: var(--rio-danger);
+    --rio-toast-marker: var(--rio-c-status-bad-stripe, var(--rio-danger));
+    --rio-toast-tone-ink: var(--rio-c-status-toast-ink, var(--rio-aa-danger-text));
   }
 
   @media (forced-colors: active) {
     .rio-toast {
+      --rio-toast-marker: CanvasText;
+      --rio-toast-ink: CanvasText;
+      --rio-toast-band: 0px;
       border-color: CanvasText;
       background-color: Canvas;
       color: CanvasText;
       box-shadow: none;
     }
 
+    .rio-toast::before {
+      background-image: none;
+    }
+
     .rio-toast__icon {
       color: CanvasText;
+    }
+
+    .rio-toast[data-focus-visible] {
+      outline-color: Highlight;
     }
   }
 }
 
-/* A toast slides in at full contrast, so its title and action stay readable throughout entry.
-   The duration tokens fall to zero at reduced motion. */
 @keyframes rio-toast-in {
   from {
     transform: translateY(var(--rio-space-2));

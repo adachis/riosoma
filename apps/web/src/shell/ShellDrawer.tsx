@@ -15,6 +15,7 @@ export function ShellDrawer({
   return (
     <Drawer
       side={side}
+      className={side ? 'rio-shell__mobile-sidebar' : undefined}
       isOpen
       onOpenChange={(open) => {
         if (!open) onClose();

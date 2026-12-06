@@ -1,6 +1,6 @@
 {
   "name": "@riosoma/ai",
-  "version": "0.95.0",
+  "version": "0.96.0-rc.1",
   "private": true,
   "type": "module",
   "exports": {
@@ -24,6 +24,6 @@
     "@riosoma/contracts": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "24.19.2"
+    "@types/node": "24.19.4"
   }
 }

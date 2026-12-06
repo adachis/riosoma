@@ -1,13 +1,13 @@
 # Releasing Riosoma
 
-Current release: **v0.95.0**.
+Current release: **v0.96.0-rc.1**.
 
 Development stays in `adachis/riosoma-dev`.  Each public release is a single commit containing the private checkout's files, without its development history.  Public tags in `adachis/riosoma` run the release workflow on GitHub-hosted runners.  The commands below describe publishing steps for a maintainer.  Preparing this pipeline does not run them.
 
 1. Choose a semantic version, with no leading `v`, from a clean private checkout.  Use Node 24 or later and the pnpm version in the root manifest.
 
    ```bash
-   VERSION=0.95.0
+   VERSION=0.96.0-rc.1
    node tools/release/version.mjs "$VERSION"
    ```
 
@@ -15,19 +15,7 @@ Development stays in `adachis/riosoma-dev`.  Each public release is a single com
 
 2. Add `## [<version>] - YYYY-MM-DD` to `CHANGELOG.md`, followed by the release's notes.  Add this version to `tools/release/releases.json`, with `date`, `security`, and `minimumVersion`.  The date must match the changelog date.  `minimumVersion` is the oldest install allowed to update directly to this release.  For the first public build it is the release itself.  Mark `security` true only for a release that fixes a security problem.  These files produce release notes and update feed metadata.
 
-3. Prepare the theme asset bundle from the maintained local asset collection.  Its layout is `<theme>/assets/...`, matching the paths in each theme's manifest.  The input can also be a populated `themes/` directory, whose stylesheets and manifests are excluded from the archive.
-
-   ```bash
-   node tools/release/pack-theme-assets.mjs "$VERSION" /path/to/theme-assets "/tmp/$VERSION.tar.zst"
-   ```
-
-   This produces the compressed archive and updates `themes/assets.lock.json` with its SHA-256 and byte length.  The archive contains only regular asset files, with deterministic ordering and metadata.  Symlinks and unsafe paths are refused.  Keep the bundle outside the checkout.  Upload it through the asset hosting process to `https://assets.riosoma.com/themes/<version>.tar.zst` before publishing the tag.  Asset hosting credentials are separate from the update feed credentials.
-
-   ```bash
-   node tools/release/fetch-theme-assets.mjs "$VERSION" --required
-   ```
-
-   This verifies the downloaded bytes before unpacking into `themes/`.  A mismatched checksum, unsafe archive, or network failure stops the build.  Without `--required`, a missing bundle or manifest entry leaves themes available with system fonts.  CI uses that fallback, and release builds require the bundle.  The Docker build copies these files from its build context, so fetch before building an image.  The Node scripts use built-in Zstandard support and need no additional dependencies.
+3. Verify the theme catalog with `python3 tools/build_themes.py`.  The release image stages the reviewed WOFF2 files referenced by the manifests and includes their license notices.  Older releases with a separate asset bundle can still use the asset tooling under `tools/release/`.
 
 4. Run the local checks and standard verification.  No publishing credentials are needed.
 

@@ -68,6 +68,8 @@
     padding: var(--rio-space-4);
     color: var(--rio-aa-text-muted);
     font-size: var(--rio-text-sm);
+    /* A long query is echoed back whole; it wraps instead of stretching the panel. */
+    overflow-wrap: anywhere;
   }
 
   /* The row the arrow keys are on.  A row under the pointer tints the same way, so the two never

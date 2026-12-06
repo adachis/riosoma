@@ -58,6 +58,8 @@ export async function refuseDemoAuthentication(
     userId?: string;
     issuer?: string;
     subject?: string;
+    appleOrgId?: string;
+    appleTeamId?: string;
   },
 ): Promise<void> {
   if (!ctx.config.demoMode) return;
@@ -76,7 +78,8 @@ export async function refuseDemoAuthentication(
        OR EXISTS (SELECT 1 FROM ${app}.invitations i
          WHERE i.token_hash = $3 AND (lower(i.email) = lower(u.email) OR i.reserved_user_id = u.id))
        OR EXISTS (SELECT 1 FROM ${app}.sso_identities s
-         WHERE s.user_id = u.id AND s.issuer = $5 AND s.subject = $6))`,
+         WHERE s.user_id = u.id AND s.issuer = $5 AND s.subject = $6
+           AND s.apple_org_id = $7 AND s.apple_team_id = $8))`,
     [
       ctx.config.demoAccount,
       target.userId ?? null,
@@ -84,6 +87,8 @@ export async function refuseDemoAuthentication(
       credentialId,
       target.issuer ?? null,
       target.subject ?? null,
+      target.appleOrgId ?? '',
+      target.appleTeamId ?? '',
     ],
   );
   if (result.rowCount) throw demoReadOnly();

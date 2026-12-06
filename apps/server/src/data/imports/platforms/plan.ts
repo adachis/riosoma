@@ -65,11 +65,53 @@ function primaryPlan(plan: FieldPlan | undefined): ValuePlan {
       const got = read(value);
       return typeof got === 'string' ? got : textOf(got ?? value);
     },
+    notes: plan
+      ? [
+          ...plan.notes.filter((note) => note.status !== 'exact'),
+          { status: 'changed', key: 'import.platform.report.primaryText' },
+        ]
+      : [],
+  };
+}
+
+/**
+ * A long-text field that names records: each name is the long text cut to the text limit,
+ * reported when a value is cut.  When the long text is the table's only value field, a text copy
+ * names the records while the full long text stays in its own field beside it; otherwise the
+ * field itself becomes text and no copy is kept.
+ */
+function longTextPrimary(candidate: ValuePlan, kept: boolean): ValuePlan {
+  let shortened = false;
+  const plan: ValuePlan = {
+    kind: 'value',
+    source: kept
+      ? { id: newId('field'), name: candidate.source.name, description: candidate.source.description }
+      : candidate.source,
+    id: kept ? newId('field') : candidate.id,
+    name: candidate.source.name,
+    spec: { type: 'text', options: {} },
+    read: (value) => {
+      const got = candidate.read(value);
+      const text = typeof got === 'string' ? got : textOf(got ?? value);
+      if (text === null) return null;
+      if (text.length <= LIMITS.textLength) return text;
+      if (!shortened) {
+        shortened = true;
+        plan.notes.push({
+          status: 'changed',
+          key: kept ? 'import.platform.report.primaryShortened' : 'import.platform.report.primaryCut',
+          params: { max: LIMITS.textLength },
+        });
+      }
+      return text.slice(0, LIMITS.textLength);
+    },
     notes: [
-      ...(plan?.notes ?? []).filter((note) => note.status !== 'exact'),
+      ...(kept ? [] : candidate.notes.filter((note) => note.status !== 'exact')),
       { status: 'changed', key: 'import.platform.report.primaryText' },
     ],
   };
+  if (kept) plan.readsFrom = candidate.source.id;
+  return plan;
 }
 
 export function planBase(schema: SourceSchema): BasePlan {
@@ -77,9 +119,19 @@ export function planBase(schema: SourceSchema): BasePlan {
   const fields = new Map<string, Placed>();
   const tables = schema.tables.map((source, index): TablePlan => {
     const found = source.fields.find((field) => field.source.id === source.primary);
-    const usable = found ?? source.fields.find((field) => field.kind === 'value') ?? source.fields[0];
-    const primary = primaryPlan(usable);
-    const planned = [primary, ...source.fields.filter((field) => field !== usable)];
+    const candidate = found ?? source.fields.find((field) => field.kind === 'value') ?? source.fields[0];
+    // Long text cannot name records here.  Name them with text cut to the text limit.  Only when
+    // the long text is the table's sole value field does a copy name the records while the full
+    // long text stays in its own field beside it; otherwise the field itself becomes text.
+    const keepLongText = candidate?.kind === 'value' && candidate.spec.type === 'longText';
+    const soleValue = keepLongText && source.fields.filter((field) => field.kind === 'value').length === 1;
+    const primary = keepLongText ? longTextPrimary(candidate, soleValue) : primaryPlan(candidate);
+    const preserved = soleValue ? candidate : undefined;
+    const planned = [
+      primary,
+      ...(preserved ? [preserved] : []),
+      ...source.fields.filter((field) => field !== candidate),
+    ];
     const table: TablePlan = {
       source,
       id: newId('table'),
@@ -92,6 +144,9 @@ export function planBase(schema: SourceSchema): BasePlan {
     table.name = uniqueName(tableNames, source.name, `Table ${index + 1}`);
     renamed(table, source.name);
     const names = new Set<string>();
+    // The kept long-text field keeps its own name; the text copy that names records takes another.
+    if (preserved)
+      names.add((preserved.source.name.trim().slice(0, LIMITS.nameLength) || 'Field').toLowerCase());
     let kept = 0;
     for (const [position, planned_] of planned.entries()) {
       let plan = planned_;
@@ -115,8 +170,12 @@ export function planBase(schema: SourceSchema): BasePlan {
         plan.name = plan.source.name.trim().slice(0, LIMITS.nameLength);
       else {
         kept++;
-        plan.name = uniqueName(names, plan.source.name, 'Field');
-        renamed(plan, plan.source.name);
+        if (plan === preserved) {
+          plan.name = plan.source.name.trim().slice(0, LIMITS.nameLength) || 'Field';
+        } else {
+          plan.name = uniqueName(names, plan.source.name, 'Field');
+          renamed(plan, plan.source.name);
+        }
       }
       fields.set(fieldKey(source.id, plan.source.id), { table, plan });
     }

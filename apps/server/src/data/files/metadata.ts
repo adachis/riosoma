@@ -38,7 +38,10 @@ export interface FileRow {
 export function attachmentMeta(file: FileRow): AttachmentMeta {
   const base = `/api/files/${file.id}`;
   // Every record and file-detail consumer gets the same URLs that serving can actually open.
-  const accessible = !(isDemoRequest() && (file.storage === 's3' || file.storage === 'azure-blob'));
+  const accessible = !(
+    isDemoRequest() &&
+    (file.storage === 's3' || file.storage === 'azure-blob' || file.storage === 'gcs')
+  );
   return {
     id: file.id,
     name: file.name,

@@ -15,7 +15,7 @@ export const LogoAsset = z.object({
   surface: z.enum(['light', 'dark']).optional(),
   key: z.string().uuid(),
   type: z.enum(['image/svg+xml', 'image/png']),
-  storage: z.enum(['postgres', 'local', 's3', 'azure-blob']),
+  storage: z.enum(['postgres', 'local', 's3', 'azure-blob', 'gcs']),
 });
 export const OrganizationLogo = z.object({
   main: LogoAsset,

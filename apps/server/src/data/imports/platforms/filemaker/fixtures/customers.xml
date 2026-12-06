@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FMPXMLRESULT xmlns="http://www.filemaker.com/fmpxmlresult">
+  <ERRORCODE>0</ERRORCODE>
+  <PRODUCT BUILD="1" NAME="FileMaker Pro" VERSION="20.0"/>
+  <DATABASE DATEFORMAT="M/d/yyyy" LAYOUT="Customers" NAME="Sales.fmp12" RECORDS="3" TIMEFORMAT="h:mm:ss a"/>
+  <METADATA>
+    <FIELD EMPTYOK="NO" MAXREPEAT="1" NAME="CustomerID" TYPE="TEXT"/>
+    <FIELD EMPTYOK="YES" MAXREPEAT="1" NAME="FullName" TYPE="TEXT"/>
+    <FIELD EMPTYOK="YES" MAXREPEAT="1" NAME="Revenue" TYPE="NUMBER"/>
+    <FIELD EMPTYOK="YES" MAXREPEAT="1" NAME="ExternalRef" TYPE="NUMBER"/>
+    <FIELD EMPTYOK="YES" MAXREPEAT="1" NAME="Founded" TYPE="DATE"/>
+    <FIELD EMPTYOK="YES" MAXREPEAT="1" NAME="CheckIn" TYPE="TIME"/>
+    <FIELD EMPTYOK="YES" MAXREPEAT="1" NAME="Created" TYPE="TIMESTAMP"/>
+    <FIELD EMPTYOK="YES" MAXREPEAT="1" NAME="Logo" TYPE="CONTAINER"/>
+    <FIELD EMPTYOK="YES" MAXREPEAT="1" NAME="Status" TYPE="TEXT"/>
+    <FIELD EMPTYOK="YES" MAXREPEAT="1" NAME="Tags" TYPE="TEXT"/>
+    <FIELD EMPTYOK="YES" MAXREPEAT="1" NAME="DisplayLabel" TYPE="TEXT"/>
+    <FIELD EMPTYOK="YES" MAXREPEAT="1" NAME="TotalOrders" TYPE="NUMBER"/>
+    <FIELD EMPTYOK="YES" MAXREPEAT="1" NAME="Notes" TYPE="TEXT"/>
+    <FIELD EMPTYOK="YES" MAXREPEAT="1" NAME="Notes" TYPE="TEXT"/>
+  </METADATA>
+  <RESULTSET FOUND="3">
+    <ROW MODID="1" RECORDID="1">
+      <COL><DATA>C1</DATA></COL>
+      <COL><DATA>Ada Lovelace</DATA></COL>
+      <COL><DATA>1250.75</DATA></COL>
+      <COL><DATA>9007199254740993</DATA></COL>
+      <COL><DATA>12/10/1815</DATA></COL>
+      <COL><DATA>2:30:15 PM</DATA></COL>
+      <COL><DATA>5/12/1850 9:05:00 AM</DATA></COL>
+      <COL><DATA>remote:ada-crest.png</DATA></COL>
+      <COL><DATA>Active</DATA></COL>
+      <COL><DATA>VIP
+Enterprise</DATA></COL>
+      <COL><DATA>Ada Lovelace (Active)</DATA></COL>
+      <COL><DATA>2</DATA></COL>
+      <COL><DATA>Primary note</DATA></COL>
+      <COL><DATA>Secondary note</DATA></COL>
+    </ROW>
+    <ROW MODID="1" RECORDID="2">
+      <COL><DATA>C2</DATA></COL>
+      <COL><DATA>Charles Babbage</DATA></COL>
+      <COL><DATA>42</DATA></COL>
+      <COL><DATA>9007199254740999123</DATA></COL>
+      <COL><DATA>12/26/1791</DATA></COL>
+      <COL><DATA>08:15:00</DATA></COL>
+      <COL><DATA>7/4/1776 12:00:00 PM</DATA></COL>
+      <COL><DATA>engine.pdf</DATA></COL>
+      <COL><DATA>Paused</DATA></COL>
+      <COL><DATA>Archive</DATA></COL>
+      <COL><DATA>Charles Babbage (Paused)</DATA></COL>
+      <COL><DATA>1</DATA></COL>
+      <COL><DATA>Line one
+Line two</DATA></COL>
+      <COL><DATA>Duplicate field value</DATA></COL>
+    </ROW>
+    <ROW MODID="1" RECORDID="3">
+      <COL><DATA>C3</DATA></COL>
+      <COL><DATA>Grace Hopper</DATA></COL>
+      <COL/>
+      <COL/>
+      <COL/>
+      <COL/>
+      <COL/>
+      <COL/>
+      <COL><DATA>Active</DATA></COL>
+      <COL/>
+      <COL><DATA>Grace Hopper (Active)</DATA></COL>
+      <COL><DATA>0</DATA></COL>
+      <COL/>
+      <COL/>
+    </ROW>
+  </RESULTSET>
+</FMPXMLRESULT>

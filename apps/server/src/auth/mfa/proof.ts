@@ -51,11 +51,13 @@ export async function withinLimits<T>(
   method: SecondStepMethod,
   work: (db: pg.PoolClient) => Promise<T | Refused | null>,
   failure: AppError,
+  beforeAttempts?: (db: Queryable) => Promise<void>,
 ): Promise<T> {
   const { pool, app: schema, audit } = authDatabase(ctx);
   const emailKey = attemptKey('email', person.email.toLowerCase());
   const ipKey = attemptKey('ip', request.ip);
   const outcome = await withTransaction(pool, async (db) => {
+    await beforeAttempts?.(db);
     await lockKeys(db, [emailKey, ipKey]);
     await pruneAttempts(db, schema);
     const retryAfterSeconds = Math.max(

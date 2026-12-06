@@ -22,11 +22,14 @@
     inline-size: 100%;
     border-radius: 0;
   }
+  /* On phones the steppers sit side by side, each a fingertip wide.  The column's own start border
+     takes 1px of its width, so the column adds it back and the second button stays clear of the
+     frame's border. */
   @media (max-width: 767px) {
     .rio-number-field__steps {
       grid-template-rows: 1fr;
       grid-template-columns: 1fr 1fr;
-      inline-size: calc(2 * var(--rio-target-primary));
+      inline-size: calc(2 * var(--rio-target-primary) + 1px);
     }
   }
 

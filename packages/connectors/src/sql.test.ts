@@ -4,7 +4,7 @@ import { column, convert, keyValue, type SqlDialect } from './values.js';
 import { querySql, quote } from './sql.js';
 import { availableKinds, connectorFor, SERVICE_KINDS, sourceKey } from './index.js';
 import { postgresProfile } from './postgres.js';
-import { Budget, makeConnector, scrub, type Session } from './common.js';
+import { Budget, makeConnector, resource, scrub, type Session } from './common.js';
 import { ConnectorError, type ConnectorContext } from './types.js';
 import { render } from './live/fragment.js';
 import { translateCondition, translateSort } from './live/translate.js';
@@ -262,6 +262,16 @@ it('interrupts a long wait on abort and on timeout', async () => {
   await expect(
     new Budget({ ...ctx, timeoutMs: 5 }).run(() => new Promise<never>(() => undefined)),
   ).rejects.toMatchObject({ messageKey: 'sources.test.timeout' });
+});
+it('does not open a resource when its caller already aborted', async () => {
+  const budget = new Budget({ ...ctx, signal: AbortSignal.abort() });
+  let opened = false;
+  const pending = resource(budget, async () => {
+    opened = true;
+    return undefined;
+  });
+  await expect(pending).rejects.toMatchObject({ messageKey: 'sources.sync.read' });
+  expect(opened).toBe(false);
 });
 it('scrubs partway failures and closes the session', async () => {
   let closed = false;

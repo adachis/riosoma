@@ -310,7 +310,7 @@ const DETAILS = {
   },
   RIOSOMA_FILES_STORAGE: {
     group: 'files',
-    text: 'Where new attachments are kept: `postgres` keeps them in the database, so a database backup covers them, `local` writes them to `RIOSOMA_FILES_DIR`, `s3` to an S3-compatible bucket (AWS S3, Cloudflare R2, Backblaze B2, Google Cloud Storage, or MinIO), and `azure-blob` to an Azure Blob Storage container.  Files stored earlier are read from wherever they went until `storage:move` moves them.  At start, the server writes, reads, and deletes a small test file there, and stops if it can\'t.  See [File storage](file-storage.md).',
+    text: 'Where new attachments are kept: `postgres` keeps them in the database, so a database backup covers them, `local` writes them to `RIOSOMA_FILES_DIR`, `s3` to an S3-compatible bucket (AWS S3, Cloudflare R2, Backblaze B2, Google Cloud Storage through interoperability keys, or MinIO), `azure-blob` to an Azure Blob Storage container, and `gcs` to a Google Cloud Storage bucket through the JSON API with a service account.  Files stored earlier are read from wherever they went until `storage:move` moves them.  At start, the server writes, reads, and deletes a small test file there, and stops if it can\'t.  See [File storage](file-storage.md).',
   },
   RIOSOMA_FILES_DIR: {
     group: 'files',
@@ -381,6 +381,27 @@ const DETAILS = {
   RIOSOMA_FILES_AZURE_CLIENT_ID: {
     group: 'files',
     text: 'The client ID of a user-assigned managed identity to sign in with.  Leave it out for the system-assigned identity, or when using an account key.',
+  },
+  RIOSOMA_FILES_GCS_BUCKET: {
+    group: 'files',
+    text: 'The Google Cloud Storage bucket attachments go in, which must already exist.  Required with `gcs`, and afterward for as long as files stored there remain.',
+  },
+  RIOSOMA_FILES_GCS_PREFIX: {
+    group: 'files',
+    text: 'A folder in the bucket that every attachment goes under, such as `riosoma/attachments`.  Leave it alone once files are stored, since they\'re found under it.',
+  },
+  RIOSOMA_FILES_GCS_ENDPOINT: {
+    group: 'files',
+    text: 'The JSON API\'s address, when it isn\'t `https://storage.googleapis.com`: an emulator\'s, such as fake-gcs-server\'s `http://127.0.0.1:14443`.  Signed download addresses are signed for this address too.',
+  },
+  RIOSOMA_FILES_GCS_SERVICE_ACCOUNT_JSON: {
+    group: 'files',
+    secret: true,
+    text: 'A service account\'s whole JSON key, as Google hands it out.  The account needs the Storage Object User role on the bucket.  Riosoma signs its own assertions with the key and trades them for access tokens, so it uses this key and not the platform\'s ambient credentials.  Required with `gcs` unless `RIOSOMA_FILES_GCS_ANONYMOUS` is `true`.  Signed download addresses are signed with this key.',
+  },
+  RIOSOMA_FILES_GCS_ANONYMOUS: {
+    group: 'files',
+    text: 'Set `true` to skip service-account sign-in entirely, for a local emulator such as fake-gcs-server that takes unauthenticated requests.  Never set it against real Google Cloud Storage, which refuses unauthenticated requests.  With no service account key, downloads go through Riosoma rather than to signed addresses.',
   },
   RIOSOMA_FILES_SIGNED_URL_SECONDS: {
     group: 'files',
@@ -477,6 +498,15 @@ const DETAILS = {
     secret: true,
     text: 'The client secret of the QuickBooks Online OAuth app people connect to sync accounting sources.  Server settings take precedence over credentials entered under Settings, Integrations.  Register the callback address shown there.  [Connected accounts](cloud-drives.md) explains setup and permissions.',
   },
+  RIOSOMA_PIPEDRIVE_CLIENT_ID: {
+    group: 'drives',
+    text: 'The client ID of the Pipedrive OAuth app people connect to sync Pipedrive sources.  Server settings take precedence over credentials entered under Settings, Integrations.  Register the callback address shown there.  Scopes are fixed on the app at Pipedrive.  [Connected accounts](cloud-drives.md) explains setup and permissions.',
+  },
+  RIOSOMA_PIPEDRIVE_CLIENT_SECRET: {
+    group: 'drives',
+    secret: true,
+    text: 'The client secret of the Pipedrive OAuth app people connect to sync Pipedrive sources.  Server settings take precedence over credentials entered under Settings, Integrations.  Register the callback address shown there.  [Connected accounts](cloud-drives.md) explains setup and permissions.',
+  },
   RIOSOMA_GITHUB_OAUTH_CLIENT_ID: {
     group: 'drives',
     text: 'The client ID of the GitHub OAuth app people connect to sync app sources.  With it and `RIOSOMA_GITHUB_OAUTH_CLIENT_SECRET` set, server settings take precedence, and admins can only turn the provider off.  Unset, an admin can register the app under Settings, Integrations.  Use the callback address shown there.  [Connected accounts](cloud-drives.md#github-app-sources) explains setup and permissions.',
@@ -507,6 +537,19 @@ const DETAILS = {
   RIOSOMA_GOOGLE_PICKER_API_KEY: {
     group: 'drives',
     text: 'The API key Google\'s Picker opens with.  Every browser that opens the Picker receives it, so restrict it to the Picker API and to this server\'s address in Google Cloud.',
+  },
+  RIOSOMA_MICROSOFT_ONEDRIVE_TENANT_ID: {
+    group: 'drives',
+    text: 'Optional directory tenant ID for a single-tenant Microsoft Entra app for OneDrive and SharePoint attachments.  Leave unset for a multitenant app that accepts both work and personal Microsoft accounts.',
+  },
+  RIOSOMA_MICROSOFT_ONEDRIVE_CLIENT_ID: {
+    group: 'drives',
+    text: 'The application client ID of the Microsoft Entra app people connect to add attachments from OneDrive and SharePoint.  With it and `RIOSOMA_MICROSOFT_ONEDRIVE_CLIENT_SECRET` set, admin settings show the app as set by the server and can only turn it off.  Unset, an admin can enter the app under Integrations instead.  [Cloud drives](cloud-drives.md) explains how to register the app.',
+  },
+  RIOSOMA_MICROSOFT_ONEDRIVE_CLIENT_SECRET: {
+    group: 'drives',
+    secret: true,
+    text: 'The client secret of the Microsoft Entra app named by `RIOSOMA_MICROSOFT_ONEDRIVE_CLIENT_ID`.',
   },
   RIOSOMA_MICROSOFT_TEAMS_TENANT_ID: {
     group: 'notifications',
@@ -743,6 +786,12 @@ function render(settings) {
     'Organization owners and security administrators manage public sharing at `/settings/public-sharing`.  External embedding is allowed by the organization by default, but each public view, form, and booking page starts with embedding off.  Owners can list up to 20 exact HTTP or HTTPS origins per page.  Wildcards, paths, queries, and credentials are refused.  All other pages keep same-origin framing.',
     '',
     'Public file links default to off.  When enabled, signed links name one file and expire after 3,600 seconds by default.  The lifetime accepts 60 through 604,800 seconds.  Disabling public files revokes existing links immediately.  Files on public views must remain visible through the shared field and record, and forms publish only supporting files selected by their owner.  Quarantined files are never served.  These controls are stored in the database and add no environment variables.  Organization imports do not restore this security policy.',
+    '',
+    '## Sign in with Apple',
+    '',
+    'Organization owners can add Apple under **Settings → Single sign-on**.  Enter the Apple Team ID, Services ID, Key ID, and the contents of the `.p8` private key.  Riosoma stores the key through its sealed credential settings.  Register the HTTPS callback shown in settings at Apple and set `RIOSOMA_BASE_URL` to the public origin if Riosoma needs it to produce that address.  The button appears when an Apple provider is saved and enabled.',
+    '',
+    'Apple private relay addresses follow the same verified-email linking and account creation rules as other providers.  Allow `privaterelay.appleid.com` in the provider’s account creation domains if people using private relay should be able to create an account.  Once linked, the Apple subject identifies the same account on future sign-ins.',
     '',
     '## OAuth apps',
     '',

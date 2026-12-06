@@ -111,9 +111,13 @@ describe('Tabs', () => {
     await userEvent.keyboard('{ArrowRight}');
     expect(document.activeElement).toBe(keys);
     expect(keys.getAttribute('aria-selected')).toBe('false');
+    expect(indicators(keys)).toHaveLength(0);
+    expect(indicators(tables)).toHaveLength(1);
     expect(screen.getByRole('tabpanel').textContent).toBe('Every table in this database');
     await userEvent.keyboard('{Enter}');
     expect(keys.getAttribute('aria-selected')).toBe('true');
+    expect(indicators(keys)).toHaveLength(1);
+    expect(indicators(tables)).toHaveLength(0);
     expect(screen.getByRole('tabpanel').textContent).toBe('Every key in this database');
   });
 

@@ -1,5 +1,11 @@
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { negotiate } from '@fastify/accept-negotiator';
 import type { FastifyReply } from 'fastify';
+
+const { gzip } = createRequire(import.meta.url)('pako') as {
+  gzip: (source: Uint8Array, options: { level: number }) => Uint8Array;
+};
 
 // The built shell carries its startup recovery inline, so recovery needs no request of its own.
 const RECOVERY = /<script id="rio-startup-recovery">([\s\S]*?)<\/script>/;
@@ -21,8 +27,15 @@ export function sendShell(reply: FastifyReply, html: string): FastifyReply {
     );
   }
   reply.type('text/html; charset=utf-8');
+  const vary = reply.getHeader('vary');
+  reply.header('vary', vary ? `${vary}, Accept-Encoding` : 'Accept-Encoding');
+  const encoding = reply.request.headers['accept-encoding'];
+  // Match the web build's gzip settings for HTML whose CSP is derived from the live body.
+  const compressed = encoding && negotiate(encoding.toLowerCase(), ['gzip', 'identity']) === 'gzip';
+  const body = compressed ? Buffer.from(gzip(Buffer.from(html), { level: 6 })) : html;
+  if (compressed) reply.header('content-encoding', 'gzip');
   // The router trims HEAD answers for its routes, but not for the not-found handler.
   if (reply.request.method === 'HEAD' && reply.request.is404)
-    return reply.header('content-length', String(Buffer.byteLength(html))).send();
-  return reply.send(html);
+    return reply.header('content-length', String(Buffer.byteLength(body))).send();
+  return reply.send(body);
 }

@@ -1,6 +1,6 @@
 {
   "name": "@riosoma/sdk",
-  "version": "0.95.0",
+  "version": "0.96.0-rc.1",
   "private": true,
   "type": "module",
   "description": "A typed client for the Riosoma REST API, for Node.js and browsers, with no runtime dependencies",
@@ -31,6 +31,6 @@
     "@riosoma/contracts": "workspace:*",
     "@riosoma/server": "workspace:*",
     "@riosoma/testkit": "workspace:*",
-    "@types/node": "24.19.2"
+    "@types/node": "24.19.4"
   }
 }

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FMPXMLRESULT xmlns="http://www.filemaker.com/fmpxmlresult">
+  <ERRORCODE>0</ERRORCODE>
+  <PRODUCT BUILD="1" NAME="FileMaker Pro" VERSION="20.0"/>
+  <DATABASE DATEFORMAT="M/d/yyyy" LAYOUT="Orders" NAME="Sales.fmp12" RECORDS="2" TIMEFORMAT="h:mm:ss a"/>
+  <METADATA>
+    <FIELD EMPTYOK="NO" MAXREPEAT="1" NAME="OrderNumber" TYPE="TEXT"/>
+    <FIELD EMPTYOK="YES" MAXREPEAT="1" NAME="CustomerFK" TYPE="TEXT"/>
+    <FIELD EMPTYOK="YES" MAXREPEAT="1" NAME="Amount" TYPE="NUMBER"/>
+  </METADATA>
+  <RESULTSET FOUND="2">
+    <ROW MODID="1" RECORDID="1">
+      <COL><DATA>ORD-100</DATA></COL>
+      <COL><DATA>C1</DATA></COL>
+      <COL><DATA>500</DATA></COL>
+    </ROW>
+    <ROW MODID="1" RECORDID="2">
+      <COL><DATA>ORD-101</DATA></COL>
+      <COL><DATA>C1</DATA></COL>
+      <COL><DATA>750.75</DATA></COL>
+    </ROW>
+  </RESULTSET>
+</FMPXMLRESULT>

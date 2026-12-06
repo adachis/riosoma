@@ -147,12 +147,13 @@ export async function resource<T extends { close(): Promise<void> } | undefined>
   action: () => Promise<T>,
 ): Promise<T> {
   let abandoned = false;
-  const pending = action().then(async (value) => {
-    if (abandoned) await value?.close().catch(() => undefined);
-    return value;
-  });
   try {
-    return await budget.run(() => pending);
+    return await budget.run(() =>
+      action().then(async (value) => {
+        if (abandoned) await value?.close().catch(() => undefined);
+        return value;
+      }),
+    );
   } catch (error) {
     abandoned = true;
     throw error;
@@ -186,6 +187,9 @@ function handshakeStep(error: unknown): TestStep {
   // refused redirect is a problem reaching the server.
   if (error instanceof ConnectorError && error.messageKey === 'sources.test.tls') return 'tls';
   if (error instanceof ConnectorError && error.messageKey === 'sources.test.connect') return 'connect';
+  // A refused public-key fetch is an authentication problem, even though mysql2's words name TLS.
+  if (error instanceof ConnectorError && error.messageKey === 'sources.test.mysqlPublicKey')
+    return 'authenticate';
   const text =
     error instanceof Error
       ? `${error.message} ${String((error as NodeJS.ErrnoException).code)} ${String(error.cause ?? '')}`
@@ -263,6 +267,7 @@ async function testConnection(ctx: ConnectorContext, open: Open): Promise<Source
       /timeout|timed out|ETIMEDOUT/i.test(detail);
     const databaseMissing =
       error !== null && typeof error === 'object' && 'code' in error && error.code === '3D000';
+    const publicKey = error instanceof ConnectorError && error.messageKey === 'sources.test.mysqlPublicKey';
     steps.push({
       step: current,
       status: 'failed',
@@ -272,7 +277,9 @@ async function testConnection(ctx: ConnectorContext, open: Open): Promise<Source
         ? 'sources.test.databaseMissing'
         : timeout
           ? 'sources.test.timeout'
-          : `sources.test.${current}`,
+          : publicKey
+            ? 'sources.test.mysqlPublicKey'
+            : `sources.test.${current}`,
       detail,
     });
     return { ok: false, steps };

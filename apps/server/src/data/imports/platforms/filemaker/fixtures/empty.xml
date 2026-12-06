@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FMPXMLRESULT xmlns="http://www.filemaker.com/fmpxmlresult">
+  <ERRORCODE>0</ERRORCODE>
+  <PRODUCT BUILD="1" NAME="FileMaker Pro" VERSION="20.0"/>
+  <DATABASE DATEFORMAT="M/d/yyyy" LAYOUT="EmptyArchive" NAME="Sales.fmp12" RECORDS="0" TIMEFORMAT="24h"/>
+  <METADATA>
+    <FIELD EMPTYOK="YES" MAXREPEAT="1" NAME="Title" TYPE="TEXT"/>
+    <FIELD EMPTYOK="YES" MAXREPEAT="1" NAME="Count" TYPE="NUMBER"/>
+  </METADATA>
+  <RESULTSET FOUND="0"/>
+</FMPXMLRESULT>

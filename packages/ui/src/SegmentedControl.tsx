@@ -1,5 +1,6 @@
 import { Icon, type IconDefinition } from '@riosoma/icons';
 import {
+  SelectionIndicator,
   ToggleButton,
   ToggleButtonGroup,
   type ToggleButtonGroupProps as AriaToggleButtonGroupProps,
@@ -46,8 +47,8 @@ export interface SegmentedControlProps extends Omit<
  * A row of segments where exactly one is chosen, for the few views a screen offers.  React Aria
  * gives a single-selection group radio semantics, so the arrow keys both move the focus and choose,
  * the group is one tab stop, and a segment that is already chosen stays chosen: there is no empty
- * state to get back out of.  The segments share their width, which is also what keeps a label from
- * moving its neighbors when the chosen one turns bold.
+ * state to get back out of.  The segments share their width, and the selection indicator travels
+ * between them while the labels keep their size.
  */
 export function SegmentedControl({
   items,
@@ -89,6 +90,7 @@ export function SegmentedControl({
             if (item.id !== selectedId) onChange(item.id);
           }}
         >
+          <SelectionIndicator className="rio-segmented-control__indicator" aria-hidden="true" />
           <span className="rio-segmented-control__content">
             {item.icon == null ? null : <Icon icon={item.icon} />}
             <span className="rio-segmented-control__label">{item.label}</span>

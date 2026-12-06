@@ -1,0 +1,53 @@
+@layer rio.components {
+  @media (forced-colors: none) {
+    .rio-checkbox {
+      --rio-choice-width: var(--rio-c-check-size-inline, var(--rio-space-4));
+      --rio-choice-height: var(--rio-c-check-size-block, var(--rio-space-4));
+      --rio-choice-outline: var(--rio-c-check-focus-outline, 2px solid var(--rio-aa-focus));
+      --rio-choice-outline-offset: var(--rio-c-check-focus-offset, 2px);
+    }
+
+    .rio-checkbox__box {
+      border: var(--rio-c-check-off-edge, 1px solid var(--rio-aa-border));
+      border-radius: var(--rio-c-check-off-radius, calc(var(--rio-radius) / 2));
+      background-color: var(--rio-c-check-off-fill, var(--rio-surface));
+      --rio-choice-shadow: var(--rio-c-check-off-shadow, 0 0 transparent);
+    }
+
+    .rio-checkbox__control:is([data-selected], [data-indeterminate]) .rio-checkbox__box {
+      background-color: var(--rio-c-check-on-fill, var(--rio-accent));
+      --rio-choice-shadow: var(--rio-c-check-on-shadow, var(--rio-c-check-off-shadow, 0 0 transparent));
+    }
+
+    .rio-checkbox__tick,
+    .rio-checkbox__dash {
+      color: var(--rio-c-check-mark-ink, var(--rio-aa-on-accent));
+    }
+
+    .rio-checkbox__tick {
+      display: var(--rio-c-check-mark-tick, block);
+    }
+
+    .rio-checkbox__control[data-selected]:not([data-indeterminate]) .rio-checkbox__box {
+      padding: var(--rio-c-check-on-motif-offset, 0);
+      background-image: var(--rio-c-check-on-motif, none);
+      background-origin: content-box;
+      background-clip: content-box;
+      background-size: var(--rio-c-check-on-motif-size, auto);
+      transform: var(--rio-c-check-on-transform, none);
+    }
+
+    .rio-checkbox__control[data-selected]:not([data-indeterminate]) .rio-checkbox__box::after {
+      position: absolute;
+      inset: 0;
+      display: var(--rio-c-check-mark-custom, none);
+      inline-size: var(--rio-c-check-mark-size-inline, var(--rio-c-check-mark-size, var(--rio-space-3)));
+      block-size: var(--rio-c-check-mark-size-block, var(--rio-c-check-mark-size, var(--rio-space-3)));
+      margin: auto;
+      background: var(--rio-c-check-mark-motif, currentColor);
+      color: var(--rio-c-check-mark-ink, var(--rio-aa-on-accent));
+      pointer-events: none;
+      content: '';
+    }
+  }
+}

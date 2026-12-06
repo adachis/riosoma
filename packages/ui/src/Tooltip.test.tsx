@@ -102,6 +102,33 @@ describe('Tooltip', () => {
     expect(screen.queryByRole('tooltip')).toBe(null);
   });
 
+  it('keeps a tooltip closed when its trigger is pressed after another tooltip replaced it', async () => {
+    render(
+      <>
+        <Example />
+        <TooltipTrigger>
+          <Button>Stop</Button>
+          <Tooltip>Stops the query</Tooltip>
+        </TooltipTrigger>
+      </>,
+    );
+    const run = screen.getByRole('button', { name: 'Run' });
+    const stop = screen.getByRole('button', { name: 'Stop' });
+    pointAt(run);
+    await user.hover(run);
+    await act(async () => {
+      vi.advanceTimersByTime(600);
+    });
+    expect(screen.getByRole('tooltip', { name: 'Runs the query' })).toBeTruthy();
+
+    await user.hover(stop);
+    expect(screen.queryByRole('tooltip', { name: 'Runs the query' })).toBeNull();
+    expect(screen.getByRole('tooltip', { name: 'Stops the query' })).toBeTruthy();
+
+    fireEvent.pointerDown(run);
+    expect(screen.queryByRole('tooltip', { name: 'Runs the query' })).toBeNull();
+  });
+
   it('takes the delay from the caller', async () => {
     render(<Example delay={100} />);
     const trigger = screen.getByRole('button', { name: 'Run' });

@@ -1,7 +1,10 @@
-import { expect, test, type Page } from '../accessibility';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { expect, test, type Locator, type Page } from '../accessibility';
 import {
   labelName,
   asOwner,
+  captureOwnerTheme,
   createDatabase,
   createView,
   newId,
@@ -15,11 +18,15 @@ import {
 import { base } from '../base';
 import { invite, share } from '../people';
 
+const { themes } = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, '../../../themes/index.json'), 'utf8'),
+) as { themes: Array<{ id: string; defaultScheme: string }> };
+
 test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
 
 test.beforeEach(async ({ page }) => {
   // The owner's English assertions must not inherit language changes from neighboring specs.
-  // Translation cases use their own people and browser contexts below.
+  // Locale cases use their own accounts or override the language in the URL.
   await page.route('**/api/auth/session', async (route) => {
     const response = await route.fetch();
     if (!response.ok()) return route.fulfill({ response });
@@ -29,8 +36,16 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-function clippedLabels(page: Page) {
-  return page.locator('.rio-responsive-toolbar > [role="toolbar"]').evaluateAll((toolbars) =>
+// A failed or timed-out theme sweep still returns the shared owner to its own theme.
+let restoreOwnerTheme: (() => Promise<void>) | undefined;
+test.afterEach(async () => {
+  const restore = restoreOwnerTheme;
+  restoreOwnerTheme = undefined;
+  await restore?.();
+});
+
+function clippedLabels(page: Page, toolbar = page.locator('.rio-responsive-toolbar > [role="toolbar"]')) {
+  return toolbar.evaluateAll((toolbars) =>
     toolbars.flatMap((toolbar) => {
       const bounds = toolbar.getBoundingClientRect();
       const labels = [...toolbar.querySelectorAll<HTMLElement>('.rio-responsive-toolbar__label')].filter(
@@ -91,8 +106,17 @@ function clippedLabels(page: Page) {
   );
 }
 
-async function wholeLabels(page: Page) {
-  await expect.poll(() => clippedLabels(page)).toEqual([]);
+async function wholeLabels(page: Page, scope?: { toolbar: Locator; theme: string }) {
+  if (scope) {
+    // The fitter settles through a resize observer and state, so wait for it, and keep checking
+    // the remaining themes when one fails.
+    await expect
+      .configure({ soft: true })
+      .poll(() => clippedLabels(page, scope.toolbar), { message: scope.theme })
+      .toEqual([]);
+  } else {
+    await expect.poll(() => clippedLabels(page)).toEqual([]);
+  }
 }
 
 for (const [locale, reader] of [
@@ -158,7 +182,8 @@ for (const [locale, reader] of [
         await page.setViewportSize({ width, height: 900 });
         await wholeLabels(page);
         const name = page.locator('.rio-db-header__name h1');
-        await expect(name).toHaveCSS('white-space', 'nowrap');
+        // A phone's title steps down a size and may wrap to two lines; wider screens keep one.
+        await expect(name).toHaveCSS('white-space', width < 768 ? 'normal' : 'nowrap');
         if (width >= 1440) {
           await expect(page.locator('.rio-db-header__actions [data-item="share"]')).toHaveAttribute(
             'data-fit',
@@ -335,7 +360,11 @@ test('fits dashboard, interface, automation, and database actions on phones', as
             ? '.rio-dashboard__title'
             : '.rio-interface__title',
         );
-        await expect(title).toHaveCSS('white-space', 'nowrap');
+        // The dashboard name wraps to two lines on a phone; the interface name keeps one line.
+        await expect(title).toHaveCSS(
+          'white-space',
+          name.startsWith('Project dashboard') && width < 768 ? 'normal' : 'nowrap',
+        );
         if (width >= 900) {
           for (const item of await toolbar.locator('[data-item]').all())
             await expect(item).toHaveAttribute(
@@ -384,6 +413,77 @@ test('fits dashboard, interface, automation, and database actions on phones', as
     await page.keyboard.press('Escape');
   }
 });
+
+for (const [locale, width] of [
+  ['en-US', 1440],
+  ['en-US', 900],
+  ['en-XA', 1440],
+] as const) {
+  test(`fits dashboard actions in every theme at ${width}px in ${locale}`, async ({ page }) => {
+    await signIn(page);
+    restoreOwnerTheme = await captureOwnerTheme(page);
+    const database = await createDatabase(page, 'Toolbar measurement', [
+      { name: 'Projects', fields: [{ name: 'Name', type: 'text' }] },
+    ]);
+    const dashboardId = `dsh${newId('rec').slice(3)}`;
+    await runCommands(page, database.id, [
+      {
+        kind: 'dashboard.create',
+        dashboard: {
+          id: dashboardId,
+          name: 'Overview',
+          config: {
+            tiles: [
+              {
+                id: 'summary',
+                kind: 'text',
+                title: 'Summary',
+                text: 'Projects',
+                place: { x: 0, y: 0, w: 6, h: 2 },
+              },
+            ],
+          },
+        },
+      },
+    ]);
+    await page.setViewportSize({ width, height: 900 });
+    await visit(page, `${base()}/${database.id}/dashboards/${dashboardId}?lang=${locale}`);
+    const html = page.locator('html');
+    const toolbar = page.getByRole('toolbar', { name: 'Overview', exact: true });
+    await expect(html).toHaveAttribute('lang', locale);
+    await expect(toolbar).toBeVisible();
+    // The accented pseudo-locale keeps the labels outside the English icon-action rule.
+    if (locale === 'en-XA') {
+      for (const item of ['layout', 'add']) {
+        await expect(toolbar.locator(`[data-item="${item}"] .rio-responsive-toolbar__label`)).toBeVisible();
+      }
+    }
+
+    for (const { id: theme, defaultScheme: scheme } of themes) {
+      await asOwner(page, 'PATCH', '/api/me/preferences', { theme, scheme });
+      // Refresh the live session on the same dashboard, as an organization change would.
+      await page.evaluate(() => window.dispatchEvent(new Event('organizationChanged')));
+      await expect(html).toHaveAttribute('data-theme', theme);
+      await expect(html).toHaveAttribute('data-scheme', scheme);
+      await page.evaluate(async () => {
+        // Let the new style request fonts and let the fitter settle after those fonts load.
+        const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+        await frame();
+        await document.fonts.ready;
+        await frame();
+        await frame();
+      });
+      await wholeLabels(page, { toolbar, theme });
+      if (locale === 'en-US') {
+        const filters = toolbar.getByRole('button', { name: 'Dashboard filters', exact: true });
+        await expect
+          .configure({ soft: true })
+          .poll(() => filters.getAttribute('data-fit'), { message: theme })
+          .toBe('full');
+      }
+    }
+  });
+}
 
 test('detects toolbar clipping by an ancestor and by the viewport', async ({ page }) => {
   // Real labels are flex items.  An inline span has no client width in Firefox.

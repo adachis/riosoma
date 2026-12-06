@@ -63,6 +63,7 @@ export interface SyncRow {
   sealed_credential: string;
   mapping: unknown;
   key_column_id: string | null;
+  sheet_create_pending: boolean;
   enabled: boolean;
   stopped_because: string | null;
   status: unknown;

@@ -1,0 +1,279 @@
+{
+  "art-deco": {
+    "tokens": {
+      "card-shadow": "inset 0 0 0 3px var(--ds-panel-solid), inset 0 0 0 4px color-mix(in srgb, var(--ds-accent-fill) 65%, transparent)",
+      "identity-tile-shadow": "inset 0 0 0 3px var(--ds-accent-fill), inset 0 0 0 4px var(--rio-aa-on-accent)",
+      "overlay-dialog-shadow": "3px 3px 0 color-mix(in srgb, var(--ds-shadow-color) 80%, transparent), inset 0 0 0 3px var(--ds-panel-solid), inset 0 0 0 4px color-mix(in srgb, var(--ds-accent-fill) 65%, transparent)",
+      "segment-indicator-edge": "1px solid var(--rio-aa-text)"
+    }
+  },
+  "art-nouveau": {
+    "tokens": {
+      "button-primary-padding": "var(--rio-space-6)"
+    }
+  },
+  "brutalist": {
+    "tokens": {
+      "button-secondary-fill-press": "var(--rio-accent)"
+    }
+  },
+  "destiny": {
+    "tokens": {
+      "card-motif-size": "100% 100%"
+    }
+  },
+  "holographic": {
+    "omit": [
+      "rail-item-motif",
+      "rail-item-selected-motif",
+      "overlay-dialog-motif",
+      "overlay-popover-motif",
+      "overlay-menu-motif",
+      "overlay-drawer-motif",
+      "button-secondary-motif",
+      "button-quiet-motif",
+      "button-icon-motif",
+      "tab-inactive-motif",
+      "tab-selected-motif",
+      "segment-inactive-motif",
+      "segment-selected-motif",
+      "rail-item-motif-hover",
+      "segment-motif-hover",
+      "tab-motif-hover",
+      "rail-ornament-after-motif",
+      "button-primary-shadow-hover",
+      "button-secondary-shadow-hover",
+      "button-quiet-shadow-hover",
+      "button-icon-shadow-hover"
+    ],
+    "tokens": {
+      "button-icon-shadow": "inset 0 1px 0 color-mix(in srgb, var(--ds-text-primary) 15%, transparent)",
+      "button-icon-shadow-press": "inset 0 1px 2px color-mix(in srgb, var(--ds-shadow-color) 35%, transparent)",
+      "button-primary-motif": "linear-gradient(100deg, var(--ds-accent-fill), var(--ds-identity-fill) 55%, var(--ds-ambient-fill))",
+      "button-primary-shadow": "0 0 24px color-mix(in srgb, var(--rio-accent) 18%, transparent)",
+      "button-primary-shadow-press": "inset 0 1px 2px color-mix(in srgb, var(--ds-shadow-color) 35%, transparent)",
+      "button-quiet-shadow": "inset 0 1px 0 color-mix(in srgb, var(--ds-text-primary) 15%, transparent)",
+      "button-quiet-shadow-press": "inset 0 1px 2px color-mix(in srgb, var(--ds-shadow-color) 35%, transparent)",
+      "button-secondary-shadow": "inset 0 1px 0 color-mix(in srgb, var(--ds-text-primary) 15%, transparent)",
+      "button-secondary-shadow-press": "inset 0 1px 2px color-mix(in srgb, var(--ds-shadow-color) 35%, transparent)",
+      "card-motif": "linear-gradient(90deg, var(--ds-series-4), var(--ds-accent-fill), var(--ds-series-5))",
+      "card-motif-size": "100% 2px",
+      "card-panel-motif": "linear-gradient(90deg, var(--ds-series-4), var(--ds-accent-fill), var(--ds-series-5))",
+      "card-panel-motif-size": "100% 2px",
+      "card-panel-shadow": "0 2px 8px color-mix(in srgb, var(--ds-shadow-color) 80%, transparent)",
+      "card-shadow": "0 2px 8px color-mix(in srgb, var(--ds-shadow-color) 80%, transparent)",
+      "grid-frame-shadow": "0 2px 8px color-mix(in srgb, var(--ds-shadow-color) 80%, transparent)",
+      "overlay-dialog-shadow": "0 2px 8px color-mix(in srgb, var(--ds-shadow-color) 80%, transparent)",
+      "overlay-drawer-shadow": "0 2px 8px color-mix(in srgb, var(--ds-shadow-color) 80%, transparent)",
+      "overlay-menu-shadow": "0 2px 8px color-mix(in srgb, var(--ds-shadow-color) 80%, transparent)",
+      "overlay-popover-shadow": "0 2px 8px color-mix(in srgb, var(--ds-shadow-color) 80%, transparent)",
+      "overlay-rail-shadow": "inset 0 1px 0 color-mix(in srgb, var(--ds-text-primary) 15%, transparent)",
+      "rail-motif": "linear-gradient(90deg, var(--ds-series-4), var(--ds-accent-fill), var(--ds-series-5))",
+      "rail-motif-size": "100% 2px",
+      "rail-shadow": "inset 0 1px 0 color-mix(in srgb, var(--ds-text-primary) 15%, transparent)",
+      "segment-indicator-shadow": "inset 0 1px 0 color-mix(in srgb, var(--ds-text-primary) 15%, transparent)",
+      "status-toast-shadow": "0 2px 8px color-mix(in srgb, var(--ds-shadow-color) 80%, transparent)",
+      "button-secondary-fill-hover": "var(--rio-surface-raised)",
+      "button-secondary-fill-press": "var(--rio-surface-sunken)",
+      "segment-indicator-edge": "1px solid var(--rio-aa-text)",
+      "overlay-rail-motif": "linear-gradient(90deg, var(--ds-series-4), var(--ds-accent-fill), var(--ds-series-5))"
+    }
+  },
+  "mos": {
+    "tokens": {
+      "button-secondary-fill-hover": "var(--rio-surface-raised)",
+      "button-secondary-fill-press": "var(--rio-surface-sunken)",
+      "switch-off-thumb-fill": "var(--rio-aa-text)"
+    }
+  },
+  "nature": {
+    "tokens": {
+      "button-secondary-fill-hover": "var(--rio-surface-raised)",
+      "button-secondary-fill-press": "var(--rio-surface-sunken)",
+      "segment-indicator-edge": "1px solid var(--rio-aa-text)"
+    }
+  },
+  "neumorph": {
+    "tokens": {
+      "button-icon-fill-hover": "var(--rio-surface-raised)",
+      "button-icon-fill-press": "var(--rio-surface-sunken)"
+    }
+  },
+  "persona": {
+    "tokens": {
+      "button-secondary-fill": "var(--ds-text-primary)",
+      "button-icon-fill": "var(--ds-text-primary)",
+      "button-secondary-fill-hover": "var(--ds-text-primary)",
+      "button-secondary-fill-press": "var(--ds-text-primary)",
+      "button-icon-fill-hover": "var(--ds-text-primary)",
+      "button-icon-fill-press": "var(--ds-text-primary)",
+      "overlay-action-fill": "var(--ds-psn-ink)",
+      "overlay-action-ink": "var(--ds-psn-paper)",
+      "status-toast-fill": "var(--ds-psn-ink)",
+      "status-toast-ink": "var(--ds-psn-paper)"
+    }
+  },
+  "psone": {
+    "tokens": {
+      "card-motif-size": "100% 100%"
+    }
+  },
+  "retro-neon-future": {
+    "omit": [
+      "rail-ornament-before-motif",
+      "overlay-rail-ornament-after-motif"
+    ]
+  },
+  "system-7": {
+    "tokens": {
+      "card-shadow": "2px 2px 0 color-mix(in srgb, var(--ds-shadow-color) 80%, transparent)",
+      "identity-tile-motif": "repeating-conic-gradient(var(--rio-aa-text) 0 25%, transparent 0 50%)",
+      "identity-tile-motif-size": "2px 2px"
+    }
+  },
+  "y2k": {
+    "omit": [
+      "overlay-rail-ornament-after-motif"
+    ]
+  },
+  "boho": {
+    "tokens": {
+      "segment-indicator-edge": "1px solid var(--rio-aa-text)",
+      "switch-on-thumb-fill": "var(--rio-aa-on-accent)",
+      "status-toast-ornament-before-height": "24px",
+      "status-toast-ornament-before-motif": "radial-gradient(circle, var(--rio-aa-accent-text) 0 24%, transparent 25%), repeating-conic-gradient(var(--rio-aa-accent-text) 0deg 10deg, transparent 10deg 45deg)",
+      "status-toast-ornament-before-radius": "50%",
+      "status-toast-ornament-before-width": "24px"
+    }
+  },
+  "chillhop": {
+    "tokens": {
+      "switch-off-thumb-fill": "var(--rio-aa-text)"
+    }
+  },
+  "document": {
+    "tokens": {
+      "check-mark-ink": "var(--rio-bg)",
+      "status-toast-fill": "var(--ds-doc-toast-bg)",
+      "status-toast-ink": "var(--ds-doc-toast-fg)",
+      "tab-indicator-fill": "var(--rio-aa-accent-text)"
+    }
+  },
+  "filigree": {
+    "tokens": {
+      "segment-indicator-edge": "1px solid var(--rio-aa-text)",
+      "segment-selected-ink": "var(--rio-aa-text)"
+    }
+  },
+  "funos": {
+    "tokens": {
+      "segment-selected-ink": "var(--rio-aa-on-accent)"
+    }
+  },
+  "gamer": {
+    "tokens": {
+      "switch-on-track-edge-color": "var(--rio-accent)"
+    }
+  },
+  "glitch": {
+    "tokens": {
+      "switch-off-thumb-fill": "var(--rio-aa-text)"
+    }
+  },
+  "groovy": {
+    "tokens": {
+      "segment-selected-ink": "var(--rio-aa-on-accent)"
+    }
+  },
+  "japandi": {
+    "tokens": {
+      "segment-indicator-edge": "1px solid var(--rio-aa-text)",
+      "switch-off-thumb-fill": "var(--rio-aa-text)",
+      "segment-inactive-ink": "var(--rio-aa-text)",
+      "rail-item-ink": "var(--rio-aa-text)"
+    }
+  },
+  "kawaii": {
+    "tokens": {
+      "grid-header-ink": "color-mix(in oklab, var(--rio-aa-accent-text) 55%, var(--rio-aa-text))",
+      "grid-gutter-ink": "color-mix(in oklab, var(--rio-aa-accent-text) 55%, var(--rio-aa-text))",
+      "check-mark-ink": "var(--rio-aa-on-accent)",
+      "check-on-fill": "var(--rio-accent)",
+      "segment-selected-ink": "var(--rio-aa-on-accent)"
+    }
+  },
+  "london": {
+    "tokens": {
+      "segment-selected-ink": "var(--rio-bg)"
+    }
+  },
+  "magazine": {
+    "tokens": {
+      "segment-indicator-edge": "1px solid var(--rio-aa-text)",
+      "status-toast-fill": "var(--ds-series-6)",
+      "status-toast-ink": "var(--ds-series-7)"
+    }
+  },
+  "midcentury": {
+    "tokens": {
+      "segment-indicator-edge": "2px solid var(--rio-aa-text)"
+    }
+  },
+  "museo": {
+    "tokens": {
+      "segment-selected-ink": "var(--rio-surface)",
+      "status-toast-fill": "var(--ds-museo-inverse)",
+      "status-toast-ink": "var(--ds-museo-inverse-ink)"
+    }
+  },
+  "palette": {
+    "tokens": {
+      "segment-indicator-edge": "2px solid var(--rio-aa-text)",
+      "status-toast-fill": "var(--ds-pal-raised)",
+      "status-toast-ink": "var(--ds-text-primary)"
+    }
+  },
+  "panic-play": {
+    "tokens": {
+      "segment-indicator-edge": "1px solid var(--rio-aa-text)"
+    }
+  },
+  "pop-art": {
+    "tokens": {
+      "check-mark-ink": "var(--rio-aa-text)"
+    }
+  },
+  "retro-90s": {
+    "tokens": {
+      "switch-off-thumb-fill": "var(--rio-aa-text)"
+    }
+  },
+  "retro-game-manual": {
+    "tokens": {
+      "switch-off-thumb-fill": "var(--rio-aa-text)",
+      "status-toast-fill": "var(--ds-bad-tint)"
+    }
+  },
+  "steampunk": {
+    "tokens": {
+      "segment-indicator-edge": "1px solid var(--rio-aa-text)"
+    }
+  },
+  "maximalist": {
+    "tokens": {
+      "tab-indicator-fill": "var(--rio-aa-accent-text)"
+    }
+  },
+  "synthwave": {
+    "tokens": {
+      "status-toast-fill": "var(--ds-raised)",
+      "status-toast-ink": "var(--ds-text-primary)"
+    }
+  },
+  "victorian": {
+    "tokens": {
+      "status-toast-fill": "var(--ds-vic-cream-hi)",
+      "status-toast-ink": "var(--ds-text-primary)"
+    }
+  }
+}

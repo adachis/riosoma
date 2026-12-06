@@ -61,9 +61,7 @@ export function shellCatalog(): Plugin {
       // Home messages follow static imports so closed forms keep their translations deferred.
       const selected = Object.fromEntries(
         Object.entries(messages).filter(([key]) =>
-          recovery
-            ? /^(app\.load|boot\.error)\./.test(key)
-            : ids.has(key) || /^(shell|celebrations)\./.test(key),
+          recovery ? /^(app\.load|boot\.error)\./.test(key) : ids.has(key),
         ),
       );
       const pseudo = config.pseudoLocale.find((item) => item.locale === catalog.locale);

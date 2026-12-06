@@ -1,12 +1,15 @@
 // This script runs before the generated routes, so validation also covers precached build files.
 const rioRetryMs = 30_000;
+const rioThemeFallbackMs = 1_500;
 const rioRepairs = new Map();
+const rioThemeStyle = (path) => /\.(?:css|json)$/.test(path) || path === '/themes/rio-theme.js';
 function rioValid(url, response) {
   if (!response?.ok || response.headers.has('x-riosoma-stale-asset')) return false;
   const type = (response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
   const path = new URL(typeof url === 'string' ? url : url.url, self.location.origin).pathname;
   if (/\.css$/.test(path)) return type === 'text/css';
-  if (path.startsWith('/assets/')) {
+  if (path.startsWith('/themes/') && /\.json$/.test(path)) return type === 'application/json';
+  if (path.startsWith('/assets/') || path === '/themes/rio-theme.js') {
     if (/\.m?js$/.test(path))
       return /^(?:text|application)\/(?:javascript|ecmascript|x-javascript)$/.test(type);
   }
@@ -173,6 +176,38 @@ async function rioNavigation(request) {
     clearTimeout(timer);
   }
 }
+async function rioTheme(event) {
+  const request = event.request;
+  const cache = await caches.open('rio-theme-styles').catch(() => null);
+  const stored = await cache?.match(request);
+  const fallback = rioValid(request, stored) ? stored : null;
+  if (stored && !fallback) await cache.delete(request);
+  // CSS and metadata change at stable URLs.  Revalidate before using an offline copy so
+  // a new release can apply its canonical scheme on this visit.
+  const refresh = rioFetchAsset(request, { cache: 'no-cache' }).then(
+    (response) => {
+      if (!rioValid(request, response)) return null;
+      event.waitUntil(rioPut(cache, request, response.clone()));
+      return response;
+    },
+    () => null,
+  );
+  if (!fallback) return (await refresh) ?? Response.error();
+  event.waitUntil(refresh.then(() => undefined));
+  let timer;
+  try {
+    return (
+      (await Promise.race([
+        refresh,
+        new Promise((resolve) => {
+          timer = setTimeout(() => resolve(null), rioThemeFallbackMs);
+        }),
+      ])) ?? fallback
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+}
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin || event.request.method !== 'GET') return;
@@ -188,28 +223,8 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(rioNavigation(event.request));
     return;
   }
-  const styles = theme && /\.(?:css|json)$/.test(url.pathname);
-  const name = build ? 'rio-app-assets' : styles ? 'rio-theme-styles' : 'rio-theme-assets';
-  if (styles) {
-    event.respondWith(
-      (async () => {
-        const cache = await caches.open(name);
-        const stored = await cache.match(event.request);
-        const refresh = rioFetchAsset(event.request).then(async (response) => {
-          event.waitUntil(rioPut(cache, event.request, response.clone()));
-          return /\.css$/.test(url.pathname) && !rioValid(event.request, response)
-            ? Response.error()
-            : response;
-        });
-        if (rioValid(event.request, stored)) {
-          event.waitUntil(refresh.catch(() => undefined));
-          return stored;
-        }
-        if (stored) await cache.delete(event.request);
-        return refresh;
-      })(),
-    );
-  } else event.respondWith(rioAsset(event, name, build ? 800 : 400));
+  if (theme && rioThemeStyle(url.pathname)) event.respondWith(rioTheme(event));
+  else event.respondWith(rioAsset(event, build ? 'rio-app-assets' : 'rio-theme-assets', build ? 800 : 400));
 });
 /* Push messages contain only localized summaries and links within this installation. */
 // Only assets already requested by this client join the runtime cache during a first install.
@@ -246,7 +261,7 @@ self.addEventListener('message', (event) => {
     const cache = /^\/assets\/[^/]+\.(?:js|css)$/.test(url.pathname)
       ? 'rio-app-assets'
       : url.pathname.startsWith('/themes/')
-        ? /\.(?:css|json)$/.test(url.pathname)
+        ? rioThemeStyle(url.pathname)
           ? 'rio-theme-styles'
           : 'rio-theme-assets'
         : null;
@@ -260,7 +275,9 @@ self.addEventListener('message', (event) => {
           const stored = await cache.match(url);
           if (rioValid(url, stored)) return;
           if (stored) await cache.delete(url);
-          const response = await rioFetchAsset(url, { cache: 'force-cache' });
+          const response = await rioFetchAsset(url, {
+            cache: name === 'rio-theme-styles' ? 'no-cache' : 'force-cache',
+          });
           await rioPut(
             cache,
             url,

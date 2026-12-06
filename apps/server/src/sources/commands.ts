@@ -1,4 +1,5 @@
 import {
+  APP_CATALOG,
   AppError,
   FEED_SCHEDULE,
   isJsonPath,
@@ -89,7 +90,15 @@ export async function validateSourceTable(c: CommandContext, input: TableCreate)
   if (source.kind === 'webhook') return checkWebhookTable(input, settings);
   if (!settings.keyColumns.length) throw new AppError('validation_failed', 'sources.sync.keyEmpty');
   const context = await connectorContext(source, c.secretKey, undefined, c.db, c.appContext);
-  const columns = await connectorCall(() => connectorFor(source.kind).describe(context, settings.select));
+  const connector = connectorFor(source.kind);
+  const app = source.connection.kind === 'app' ? source.connection.app : undefined;
+  if (settings.select.kind === 'object' && APP_CATALOG.some((entry) => entry.id === app && entry.report)) {
+    const object = settings.select.object;
+    const [keys] = await connectorCall(() => connector.keyCandidates(context, object));
+    if (JSON.stringify(keys) !== JSON.stringify(settings.keyColumns))
+      throw new AppError('validation_failed', 'sources.report.keys');
+  }
+  const columns = await connectorCall(() => connector.describe(context, settings.select));
   if (
     new Set(settings.keyColumns).size !== settings.keyColumns.length ||
     settings.keyColumns.some((key) => !columns.some((column) => column.name === key && column.suggested))

@@ -1,4 +1,4 @@
-# Fonts and textures copied out of the design system zips by tools/fetch_theme_assets.py (hundreds of MB)
+# Ignore legacy asset copies and downloads.  The reviewed WOFF2 files used by the catalog are tracked.
 themes/*/assets/
 
 # Python bytecode
@@ -14,6 +14,7 @@ dist/
 coverage/
 *.tsbuildinfo
 .vite/
+.vitest/
 test-results/
 playwright-report/
 

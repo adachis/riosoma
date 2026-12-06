@@ -424,3 +424,143 @@ describe.each(['clickup', 'asana'] as const)('%s task imports', (platform) => {
     });
   });
 });
+
+function mockFileServer(platform: 'access' | 'filemaker', steps: PlatformImport[], failKey?: string) {
+  const uploads: Array<{ name: string; uploadId?: string; role?: string }> = [];
+  const requests: Array<{ method: string; path: string; body: unknown }> = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (path: string, init?: RequestInit) => {
+      const method = init?.method ?? 'GET';
+      if (path === `/api/imports/${platform}/uploads` && method === 'POST') {
+        const headers = new Headers(init?.headers);
+        const name = decodeURIComponent(headers.get('x-file-name') ?? '');
+        const uploadId = headers.get('x-upload-id') ?? undefined;
+        const role = headers.get('x-file-role') ?? undefined;
+        uploads.push({ name, uploadId, role });
+        if (failKey) {
+          return json({ error: { code: 'validation_failed', messageKey: failKey, userFault: true } }, 422);
+        }
+        return json({
+          uploadId: uploadId ?? 'uplTEST0000000001',
+          name: 'Inventory',
+          files: [
+            { name, size: 128, role: role === 'database' ? 'database' : role === 'ddr' ? 'ddr' : 'table' },
+          ],
+        });
+      }
+      const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : undefined;
+      requests.push({ method, path, body });
+      if (path === `/api/imports/${platform}` && method === 'GET') return json({ imports: [] });
+      if (path === `/api/imports/${platform}/preview` && method === 'POST') {
+        return json({
+          tables: [
+            {
+              id: 't1',
+              name: 'Customers',
+              fields: [
+                { name: 'ID', type: 'autoNumber' },
+                { name: 'Company', type: 'text' },
+              ],
+              views: 1,
+            },
+          ],
+          notes: [
+            {
+              status: 'omitted',
+              subject: 'base',
+              table: null,
+              name: null,
+              messageKey: 'import.platform.report.accessSystemTablesSkipped',
+              params: { count: 4 },
+            },
+          ],
+        });
+      }
+      if (path === `/api/imports/${platform}` && method === 'POST') return json(steps[0]!);
+      if (path.startsWith(`/api/imports/${platform}/${JOB}`)) return json(steps.at(-1)!);
+      throw new Error(`Unexpected ${method} ${path}`);
+    }),
+  );
+  return { uploads, requests };
+}
+
+describe('file-based Access and FileMaker imports', () => {
+  it('uploads an Access database, previews tables, and starts the import', async () => {
+    const user = userEvent.setup();
+    const done = job('access', {
+      address: 'file://access/uplTEST0000000001',
+      baseId: 'uplTEST0000000001',
+      name: 'Access Inventory',
+      databaseId: DATABASE,
+      state: 'finished',
+      version: 2,
+      report,
+      finishedAt: '2026-09-28T12:00:02.000Z',
+    });
+    const { uploads, requests } = mockFileServer('access', [done]);
+    mount(<PlatformImportDialog platform="access" onClose={vi.fn()} onOpen={vi.fn()} />);
+    await screen.findByRole('dialog', { name: 'Import from Microsoft Access' });
+    const fileInput = screen.getByLabelText(/Access database file/) as HTMLInputElement;
+    const accdb = new File([new Uint8Array([0, 1, 2, 3])], 'Inventory.accdb');
+    await user.upload(fileInput, accdb);
+    await user.click(screen.getByRole('button', { name: 'Preview' }));
+    await screen.findByRole('region', { name: 'Preview tables and fields' });
+    expect(screen.getByText(/4 system tables \(MSys\*\) were skipped/)).toBeDefined();
+    const nameInput = screen.getByRole('textbox', { name: 'Database name' }) as HTMLInputElement;
+    expect(nameInput.value).toBe('Inventory');
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Access Inventory');
+    await user.click(screen.getByRole('button', { name: 'Import' }));
+    await screen.findByRole('button', { name: 'Open database' });
+    expect(uploads).toEqual([{ name: 'Inventory.accdb', uploadId: undefined, role: 'database' }]);
+    const started = requests.find((entry) => entry.method === 'POST' && entry.path === '/api/imports/access');
+    expect(started?.body).toMatchObject({ uploadId: 'uplTEST0000000001', name: 'Access Inventory' });
+  });
+
+  it('uploads multiple FileMaker table XML files plus an optional DDR XML under one upload session', async () => {
+    const user = userEvent.setup();
+    const done = job('filemaker', {
+      address: 'file://filemaker/uplTEST0000000001',
+      baseId: 'uplTEST0000000001',
+      name: 'Inventory',
+      databaseId: DATABASE,
+      state: 'finished',
+      version: 2,
+      report,
+      finishedAt: '2026-09-28T12:00:02.000Z',
+    });
+    const { uploads } = mockFileServer('filemaker', [done]);
+    mount(<PlatformImportDialog platform="filemaker" onClose={vi.fn()} onOpen={vi.fn()} />);
+    await screen.findByRole('dialog', { name: 'Import from FileMaker' });
+    await user.upload(screen.getByLabelText(/Table XML exports/), [
+      new File(['<FMPXMLRESULT/>'], 'Customers.xml', { type: 'text/xml' }),
+      new File(['<FMPXMLRESULT/>'], 'Orders.xml', { type: 'text/xml' }),
+    ]);
+    await user.upload(
+      screen.getByLabelText(/Database Design Report XML/),
+      new File(['<FMPREPORT/>'], 'ddr.xml', { type: 'text/xml' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Preview' }));
+    await screen.findByRole('region', { name: 'Preview tables and fields' });
+    expect(uploads).toEqual([
+      { name: 'Customers.xml', uploadId: undefined, role: 'table' },
+      { name: 'Orders.xml', uploadId: 'uplTEST0000000001', role: 'table' },
+      { name: 'ddr.xml', uploadId: 'uplTEST0000000001', role: 'ddr' },
+    ]);
+    await user.click(screen.getByRole('button', { name: 'Import' }));
+    await screen.findByRole('button', { name: 'Open database' });
+  });
+
+  it('shows a clear error when an uploaded Access file is password-protected', async () => {
+    const user = userEvent.setup();
+    mockFileServer('access', [], 'import.platform.passwordProtected');
+    mount(<PlatformImportDialog platform="access" onClose={vi.fn()} onOpen={vi.fn()} />);
+    await user.upload(
+      screen.getByLabelText(/Access database file/),
+      new File([new Uint8Array([0, 1, 2])], 'locked.accdb'),
+    );
+    await user.click(screen.getByRole('button', { name: 'Preview' }));
+    expect(await screen.findByText(/password-protected or encrypted/)).toBeDefined();
+  });
+});

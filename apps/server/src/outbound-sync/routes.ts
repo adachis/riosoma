@@ -23,7 +23,7 @@ import { parse } from '../http/validate.js';
 import { policyAllows, requirePolicy } from '../org-units/policy.js';
 import { readsLive } from '../sources/live.js';
 import { runSyncOutCommand } from './commands.js';
-import { DestinationError, destinationFor } from './destination.js';
+import { DestinationError, destinationFor, PLACES_DEADLINE_MS } from './destination.js';
 import { syncOutPreview } from './preview.js';
 import { loadSync, runActors, syncRuns, syncViewer, toOutboundSync, toRun, viewSyncs } from './store.js';
 
@@ -41,10 +41,13 @@ function destinationError(error: unknown): AppError {
     return error instanceof AppError ? error : new AppError('unavailable', 'syncOut.destination.unavailable');
   const { problem } = error;
   const code = problem.scope === 'run' ? 'unavailable' : 'validation_failed';
-  const token = problem.messageKey.endsWith('.token');
-  return new AppError(code, problem.messageKey, {
+  const messageKey =
+    problem.messageKey === 'syncOut.smartsheet.token'
+      ? 'syncOut.smartsheet.tokenRefused'
+      : problem.messageKey;
+  return new AppError(code, messageKey, {
     ...(problem.params ? { params: problem.params } : {}),
-    ...(token ? { fields: { token: problem.messageKey } } : {}),
+    ...(problem.messageKey.endsWith('.token') ? { fields: { token: messageKey } } : {}),
   });
 }
 
@@ -115,7 +118,7 @@ export async function outboundSyncRoutes(app: FastifyInstance): Promise<void> {
         adapter,
         lookup,
         lookup.credential,
-        AbortSignal.timeout(60_000),
+        AbortSignal.timeout(PLACES_DEADLINE_MS),
       );
       return await adapter.places(context, lookup as never);
     } catch (error) {

@@ -1,6 +1,6 @@
 {
   "name": "@riosoma/connector-drivers",
-  "version": "0.95.0",
+  "version": "0.96.0-rc.1",
   "private": true,
   "type": "module",
   "exports": {
@@ -27,17 +27,17 @@
     "@riosoma/connectors": "workspace:*",
     "@riosoma/contracts": "workspace:*",
     "@riosoma/db": "workspace:*",
-    "mongodb": "7.9.0",
-    "mssql": "12.7.14",
-    "mysql2": "3.24.6",
+    "mongodb": "7.9.1",
+    "mssql": "12.8.3",
+    "mysql2": "3.26.0",
     "node-firebird": "2.21.0",
     "oracledb": "7.0.1",
     "snowflake-sdk": "3.4.1"
   },
   "devDependencies": {
     "@riosoma/testkit": "workspace:*",
-    "@types/mssql": "12.3.0",
-    "@types/node": "24.19.2",
+    "@types/mssql": "12.3.2",
+    "@types/node": "24.19.4",
     "@types/pg": "8.23.1",
     "pg": "8.23.1"
   }

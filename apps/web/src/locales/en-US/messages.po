@@ -5056,7 +5056,7 @@ msgid "branding.settings.compact"
 msgstr "Optional compact mark"
 
 #. js-lingui-explicit-id
-#: apps/web/src/screens/settings/OrganizationAppearanceSettings.tsx
+#: apps/web/src/screens/settings/OrganizationLogoPreviews.tsx
 msgid "branding.settings.dark"
 msgstr "Dark surface"
 
@@ -5076,7 +5076,7 @@ msgid "branding.settings.keywords"
 msgstr "logo brand appearance SVG PNG compact theme colors"
 
 #. js-lingui-explicit-id
-#: apps/web/src/screens/settings/OrganizationAppearanceSettings.tsx
+#: apps/web/src/screens/settings/OrganizationLogoPreviews.tsx
 msgid "branding.settings.light"
 msgstr "Light surface"
 
@@ -9144,6 +9144,11 @@ msgstr "The account wasn’t connected, because access wasn’t allowed."
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/server.ts
+msgid "drives.connect.domain"
+msgstr "The provider named a company address Riosoma can’t use.  Try connecting again."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
 msgid "drives.connect.failed"
 msgstr "The cloud drive didn’t finish connecting.  Try again."
 
@@ -9242,6 +9247,26 @@ msgstr "GitHub"
 #: apps/web/src/files/pickers/ConnectPrompt.tsx
 msgid "drives.name.google"
 msgstr "Google Drive"
+
+#. js-lingui-explicit-id
+#: apps/web/src/files/pickers/ConnectPrompt.tsx
+msgid "drives.name.googleAds"
+msgstr "Google Ads"
+
+#. js-lingui-explicit-id
+#: apps/web/src/files/pickers/ConnectPrompt.tsx
+msgid "drives.name.googleAnalytics"
+msgstr "Google Analytics 4"
+
+#. js-lingui-explicit-id
+#: apps/web/src/files/pickers/ConnectPrompt.tsx
+msgid "drives.name.microsoftOnedrive"
+msgstr "OneDrive and SharePoint"
+
+#. js-lingui-explicit-id
+#: apps/web/src/files/pickers/ConnectPrompt.tsx
+msgid "drives.name.pipedrive"
+msgstr "Pipedrive"
 
 #. js-lingui-explicit-id
 #: apps/web/src/files/pickers/ConnectPrompt.tsx
@@ -15079,7 +15104,7 @@ msgstr "This move contains too many items.  Move fewer items at a time."
 
 #. js-lingui-explicit-id
 #: apps/web/src/screens/home/DatabaseCard.tsx
-#: apps/web/src/screens/HomeScreen.tsx
+#: apps/web/src/screens/home/DeleteDatabaseDialog.tsx
 msgid "home.card.delete"
 msgstr "Delete database"
 
@@ -15137,13 +15162,13 @@ msgid "home.default.view"
 msgstr "Grid"
 
 #. js-lingui-explicit-id
-#: apps/web/src/screens/HomeScreen.tsx
+#: apps/web/src/screens/home/DeleteDatabaseDialog.tsx
 msgid "home.delete.body"
 msgstr "It's deleted for everyone it's shared with.  You can restore it from the trash {trash}."
 
 #. js-lingui-explicit-id
-#. placeholder {0}: deleting?.name ?? ''
-#: apps/web/src/screens/HomeScreen.tsx
+#. placeholder {0}: database.name
+#: apps/web/src/screens/home/DeleteDatabaseDialog.tsx
 msgid "home.delete.title"
 msgstr "Delete {0}?"
 
@@ -15576,6 +15601,16 @@ msgstr "Databases"
 #: apps/web/src/screens/home/DatabaseCard.tsx
 msgid "home.updated"
 msgstr "Updated {time}"
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
+msgid "import.access.fileLabel"
+msgstr "Access database file (.accdb or .mdb)"
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
+msgid "import.access.intro"
+msgstr "Riosoma reads Microsoft Access (.accdb and .mdb) files directly without Microsoft Access installed.  System tables and linked external tables stay in Access."
 
 #. js-lingui-explicit-id
 #: apps/web/src/levels/commands.ts
@@ -16423,6 +16458,21 @@ msgid "import.fieldName"
 msgstr "Field {number}"
 
 #. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
+msgid "import.filemaker.ddrLabel"
+msgstr "Database Design Report XML (optional)"
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
+msgid "import.filemaker.intro"
+msgstr "Export each table from FileMaker as FMPXMLRESULT XML, plus an optional Database Design Report XML for relationships and value lists."
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
+msgid "import.filemaker.tablesLabel"
+msgstr "Table XML exports (FMPXMLRESULT)"
+
+#. js-lingui-explicit-id
 #: apps/web/src/screens/import/useImportFile.ts
 msgid "import.fileUnreadable"
 msgstr "This file couldn’t be read."
@@ -16715,6 +16765,30 @@ msgid "import.platform.fields.url"
 msgstr "Task URL"
 
 #. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "import.platform.fileComplexity"
+msgstr "That export exceeds the limits for processing it safely.  Split it into smaller exports and try again."
+
+#. js-lingui-explicit-id
+#. placeholder {0}: tableFiles.length
+#. placeholder {1}: tableFiles.map((file) => file.name).join(', ')
+#: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
+msgid "import.platform.filesSelected"
+msgstr "{0, plural, one {# file selected} other {# files selected}}: {1}"
+
+#. js-lingui-explicit-id
+#. placeholder {0}: tableFiles.length
+#. placeholder {1}: [...tableFiles, ddrFile].map((file) => file.name).join(', ')
+#: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
+msgid "import.platform.filesSelectedWithDdr"
+msgstr "{0, plural, one {# table file and a Database Design Report selected} other {# table files and a Database Design Report selected}}: {1}"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "import.platform.fileTooLarge"
+msgstr "The uploaded files are larger than the {megabytes} MB import limit."
+
+#. js-lingui-explicit-id
 #: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
 msgid "import.platform.find"
 msgstr "{platform, select, grist {Find documents} baserow {Find databases} clickup {Find lists} asana {Find projects} notion {Find databases} monday {Find boards} smartsheet {Find sheets} other {Find bases}}"
@@ -16745,6 +16819,11 @@ msgid "import.platform.makeToken"
 msgstr "Create a token"
 
 #. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "import.platform.malformedFile"
+msgstr "Riosoma couldn’t read that file.  Check that it is a valid, undamaged export."
+
+#. js-lingui-explicit-id
 #: apps/web/src/screens/home/DatabaseList.tsx
 msgid "import.platform.menu"
 msgstr "Import from another tool"
@@ -16766,6 +16845,11 @@ msgstr "Nothing that looks like its API answered at that address.  Check the add
 
 #. js-lingui-explicit-id
 #: apps/web/src/levels/commands.ts
+msgid "import.platform.palette.access"
+msgstr "Import a database from Microsoft Access"
+
+#. js-lingui-explicit-id
+#: apps/web/src/levels/commands.ts
 msgid "import.platform.palette.asana"
 msgstr "Import projects from Asana"
 
@@ -16778,6 +16862,11 @@ msgstr "Import a database from Baserow"
 #: apps/web/src/levels/commands.ts
 msgid "import.platform.palette.clickup"
 msgstr "Import lists from ClickUp"
+
+#. js-lingui-explicit-id
+#: apps/web/src/levels/commands.ts
+msgid "import.platform.palette.filemaker"
+msgstr "Import exports from FileMaker"
 
 #. js-lingui-explicit-id
 #: apps/web/src/levels/commands.ts
@@ -16820,6 +16909,11 @@ msgid "import.platform.password"
 msgstr "Password"
 
 #. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "import.platform.passwordProtected"
+msgstr "That file is password-protected or encrypted.  Remove the password or export an unencrypted copy, then try again."
+
+#. js-lingui-explicit-id
 #: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
 msgid "import.platform.preview"
 msgstr "Preview"
@@ -16851,6 +16945,26 @@ msgstr "That address is on a private network, which imports can reach only once 
 #: apps/web/src/messages/server.ts
 msgid "import.platform.rateLimited"
 msgstr "The tool kept asking Riosoma to slow down.  Try again in a few minutes."
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/reportMessages.ts
+msgid "import.platform.report.accessCompositeRelationships"
+msgstr "{count, plural, one {# multi-column relationship stayed in Access because links match one column.} other {# multi-column relationships stayed in Access because links match one column.}}"
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/reportMessages.ts
+msgid "import.platform.report.accessLinkedTablesSkipped"
+msgstr "{count, plural, one {# linked external table was skipped: {tables}.} other {# linked external tables were skipped: {tables}.}}"
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/reportMessages.ts
+msgid "import.platform.report.accessOleSkipped"
+msgstr "Skipped because Access OLE Object binary wrappers are not supported."
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/reportMessages.ts
+msgid "import.platform.report.accessSystemTablesSkipped"
+msgstr "{count, plural, one {# system table (MSys*) was skipped.} other {# system tables (MSys*) were skipped.}}"
 
 #. js-lingui-explicit-id
 #: apps/web/src/screens/import/platforms/reportMessages.ts
@@ -16939,6 +17053,11 @@ msgstr "A number here, since Riosoma can’t tell which currency “{symbol}” 
 
 #. js-lingui-explicit-id
 #: apps/web/src/screens/import/platforms/reportMessages.ts
+msgid "import.platform.report.customFieldsPremium"
+msgstr "Custom fields were left out because the API requires a higher Asana plan.  Tasks and their other fields were imported."
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/reportMessages.ts
 msgid "import.platform.report.dateRangeText"
 msgstr "Dates and ranges came across as text to preserve both endpoints and time zones."
 
@@ -16976,6 +17095,21 @@ msgstr "Kept durations as text because some values use a format Riosoma cannot c
 #: apps/web/src/screens/import/platforms/reportMessages.ts
 msgid "import.platform.report.exact"
 msgstr "Came across as it was."
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/reportMessages.ts
+msgid "import.platform.report.filemakerContainerText"
+msgstr "Container fields came across as text references because FMPXMLRESULT exports do not embed file bytes."
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/reportMessages.ts
+msgid "import.platform.report.filemakerRelationshipsOutside"
+msgstr "{count, plural, one {# relationship referencing tables outside the uploaded exports was skipped.} other {# relationships referencing tables outside the uploaded exports were skipped.}}"
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/reportMessages.ts
+msgid "import.platform.report.filemakerRepeatingText"
+msgstr "Repeating field values came across as text so every repetition is preserved."
 
 #. js-lingui-explicit-id
 #: apps/web/src/screens/import/platforms/reportMessages.ts
@@ -17119,6 +17253,11 @@ msgstr "A number here.  The text {product} showed around it, “{prefix}” and 
 
 #. js-lingui-explicit-id
 #: apps/web/src/screens/import/platforms/reportMessages.ts
+msgid "import.platform.report.numberPrecisionText"
+msgstr "Kept the original values as text because numbers could not preserve their range or precision."
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/reportMessages.ts
 msgid "import.platform.report.numberShowAs"
 msgstr "Shows plain numbers here.  The bar or ring {product} drew in each cell was left out."
 
@@ -17156,6 +17295,16 @@ msgstr "Holds the place’s text, since it names a country or region rather than
 #: apps/web/src/screens/import/platforms/reportMessages.ts
 msgid "import.platform.report.predecessorSchedule"
 msgstr "Predecessors become links to records in this table.  Dependency types and lag are kept in a companion text field.  Automatic scheduling stays in Smartsheet."
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/reportMessages.ts
+msgid "import.platform.report.primaryCut"
+msgstr "Names each record with the text cut to {max} characters, since a name can’t be longer."
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/reportMessages.ts
+msgid "import.platform.report.primaryShortened"
+msgstr "Names each record with the text cut to {max} characters, since a name can’t be longer.  The full text stays in its long text field."
 
 #. js-lingui-explicit-id
 #: apps/web/src/screens/import/platforms/reportMessages.ts
@@ -17215,7 +17364,7 @@ msgstr "Kept its values, since Riosoma has no rollup like {product}’s “{fn}�
 #. js-lingui-explicit-id
 #: apps/web/src/screens/import/platforms/reportMessages.ts
 msgid "import.platform.report.selectExpanded"
-msgstr "Added choices for values found in the sheet that were outside the dropdown options."
+msgstr "Added choices for stored values that were outside the configured list."
 
 #. js-lingui-explicit-id
 #: apps/web/src/screens/import/platforms/reportMessages.ts
@@ -17518,6 +17667,11 @@ msgid "import.platform.signInWith"
 msgstr "Read Baserow with"
 
 #. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "import.platform.stagingFull"
+msgstr "The server is out of space for import uploads.  Wait for other imports to finish, then try again."
+
+#. js-lingui-explicit-id
 #: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
 msgid "import.platform.taskSelection"
 msgstr "Select the lists or projects to bring into one database.  Each becomes a table."
@@ -17554,6 +17708,11 @@ msgstr "Paste a token.  Only Baserow can sign in with an email address and passw
 
 #. js-lingui-explicit-id
 #: apps/web/src/screens/home/DatabaseList.tsx
+msgid "import.platform.tool.access"
+msgstr "Microsoft Access"
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/home/DatabaseList.tsx
 msgid "import.platform.tool.asana"
 msgstr "Asana"
 
@@ -17566,6 +17725,11 @@ msgstr "Baserow"
 #: apps/web/src/screens/home/DatabaseList.tsx
 msgid "import.platform.tool.clickup"
 msgstr "ClickUp"
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/home/DatabaseList.tsx
+msgid "import.platform.tool.filemaker"
+msgstr "FileMaker"
 
 #. js-lingui-explicit-id
 #: apps/web/src/screens/home/DatabaseList.tsx
@@ -17604,6 +17768,11 @@ msgstr "Teable"
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/server.ts
+msgid "import.platform.tooManyFiles"
+msgstr "Too many files were uploaded for one import."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
 msgid "import.platform.unavailable"
 msgstr "Riosoma couldn’t reach the tool.  Try again in a few minutes."
 
@@ -17616,6 +17785,11 @@ msgstr "Riosoma couldn’t reach that address.  Check it, and that the server is
 #: apps/web/src/messages/server.ts
 msgid "import.platform.unreadable"
 msgstr "The tool sent an answer Riosoma couldn’t read."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "import.platform.uploadUnavailable"
+msgstr "The uploaded files are no longer available.  Select them again to continue."
 
 #. js-lingui-explicit-id
 #: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
@@ -17838,21 +18012,25 @@ msgid "import.smartsheet.previewHelp"
 msgstr "The preview reads sheet values to identify field types and known changes.  Files are downloaded during the import."
 
 #. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
 #: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
 msgid "import.smartsheet.region"
 msgstr "Smartsheet region"
 
 #. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
 #: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
 msgid "import.smartsheet.region.au"
 msgstr "Australia"
 
 #. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
 #: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
 msgid "import.smartsheet.region.eu"
 msgstr "Europe"
 
 #. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
 #: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
 msgid "import.smartsheet.region.us"
 msgstr "United States"
@@ -26045,6 +26223,11 @@ msgstr "Search databases, tables, views, and commands"
 
 #. js-lingui-explicit-id
 #: apps/web/src/palette/CommandPalette.tsx
+msgid "palette.placeholder.short"
+msgstr "Search or run a command"
+
+#. js-lingui-explicit-id
+#: apps/web/src/palette/CommandPalette.tsx
 msgid "palette.title"
 msgstr "Search and commands"
 
@@ -30688,6 +30871,11 @@ msgid "settings.appearance.theme"
 msgstr "Theme"
 
 #. js-lingui-explicit-id
+#: apps/web/src/screens/settings/SettingsScreen.tsx
+msgid "settings.back"
+msgstr "All settings"
+
+#. js-lingui-explicit-id
 #: apps/web/src/features/celebrations/CelebrationSettings.tsx
 msgid "settings.celebrations.level"
 msgstr "Celebrations"
@@ -32327,7 +32515,7 @@ msgid "shareView.unavailableHelp"
 msgstr "It may have been unshared or deleted.  Check the link with whoever sent it."
 
 #. js-lingui-explicit-id
-#: apps/web/src/shell/QuickAppearance.tsx
+#: apps/web/src/features/themes/useThemeSelection.tsx
 msgid "shell.appearance.failed"
 msgstr "Couldn’t load this theme."
 
@@ -33425,6 +33613,11 @@ msgid "signIn.sso"
 msgstr "Continue with {name}"
 
 #. js-lingui-explicit-id
+#: apps/web/src/screens/SsoSignIn.tsx
+msgid "signIn.sso.apple"
+msgstr "Sign in with {name}"
+
+#. js-lingui-explicit-id
 #: apps/web/src/screens/database/interfaces/SitePublisher.tsx
 msgid "sites.addHeaderButton"
 msgstr "Add header button"
@@ -34477,6 +34670,11 @@ msgstr "Use an HTTPS address on the app’s own domain, without credentials, a p
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts
+msgid "sources.app.appRefused"
+msgstr "{app} refused Riosoma’s app, so this source can’t connect right now.  An admin needs to check the app’s client ID and secret under Settings, Integrations."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
 msgid "sources.app.atlassian.deniedToken"
 msgstr "Atlassian refused the API token.  Check your account email and create a new token at https://id.atlassian.com/manage-profile/security/api-tokens."
 
@@ -34561,9 +34759,24 @@ msgid "sources.app.atlassian.tokenHelp"
 msgstr "Use an Atlassian API token for your account.  Create one at https://id.atlassian.com/manage-profile/security/api-tokens."
 
 #. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/SourceForm.tsx
+msgid "sources.app.authAccount"
+msgstr "Connected account"
+
+#. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts
 msgid "sources.app.authenticate"
 msgstr "The app could not verify the key.  Check its permissions and try again."
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/SourceForm.tsx
+msgid "sources.app.authKey"
+msgstr "API key"
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/SourceForm.tsx
+msgid "sources.app.authMode"
+msgstr "How to sign in"
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts
@@ -35109,13 +35322,43 @@ msgstr "The app returned invalid or repeated paging information.  Try syncing ag
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts
+msgid "sources.app.pipedrive.customColumnsDropped"
+msgstr "Some Pipedrive custom fields were omitted because an object can show up to 500 columns."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
 msgid "sources.app.pipedrive.deniedToken"
 msgstr "Pipedrive refused the personal API token.  Get a new token in Pipedrive under Personal preferences, API."
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts
+msgid "sources.app.pipedrive.goalsAccess"
+msgstr "A plan with Goals and a user who can read goals"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.pipedrive.installmentsAccess"
+msgstr "Growth or higher and a user who can read deals"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.pipedrive.legacyCustomField"
+msgstr "The saved Pipedrive column {column} uses an older mapping that cannot safely identify the custom field.  Create a new synced table and select the field again."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.pipedrive.mailAccess"
+msgstr "Email sync and a user who can read the mailbox"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.pipedrive.projectsAccess"
+msgstr "A plan or add-on with Projects and a user who can read projects"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
 msgid "sources.app.pipedrive.tokenHelp"
-msgstr "Use your Pipedrive personal API token from Personal preferences, API."
+msgstr "Use your personal API token from Pipedrive under Personal preferences, API.  The source reads the records that your user and plan can access.  Custom columns use Pipedrive field names."
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts
@@ -35601,6 +35844,146 @@ msgstr "Tax rates"
 #: apps/web/src/messages/app-sources.ts
 msgid "sources.app.xero.TrackingCategories"
 msgstr "Tracking categories"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.brands"
+msgstr "Brands"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.deniedToken"
+msgstr "Zendesk refused the agent email or API token.  Check the email and create a new token in Admin Center, Apps and integrations, APIs, API configuration."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.emailHelp"
+msgstr "Use the email address of the Zendesk agent or admin that owns the API token."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.emailInvalid"
+msgstr "Enter a valid Zendesk agent email address."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.emailLabel"
+msgstr "Agent email"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.emailRequired"
+msgstr "Enter your Zendesk agent email address."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.groups"
+msgstr "Groups"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.macros"
+msgstr "Macros"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.organizations"
+msgstr "Organizations"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.satisfaction_ratings"
+msgstr "Satisfaction ratings"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.subdomainCredentials"
+msgstr "Remove credentials from the Zendesk address.  Enter the agent email and API token in their own fields."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.subdomainFragment"
+msgstr "Remove the fragment after # from your Zendesk address."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.subdomainHelp"
+msgstr "Enter your Zendesk subdomain or its HTTPS address, such as https://your-company.zendesk.com."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.subdomainHost"
+msgstr "Use your account’s address on a host ending in .zendesk.com."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.subdomainHttps"
+msgstr "Use HTTPS for your Zendesk address."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.subdomainInvalid"
+msgstr "Enter a valid Zendesk subdomain or HTTPS address without spaces."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.subdomainLabel"
+msgstr "Subdomain address"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.subdomainPath"
+msgstr "Remove the path from your Zendesk address."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.subdomainPort"
+msgstr "Remove the port from your Zendesk address."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.subdomainQuery"
+msgstr "Remove query parameters from your Zendesk address."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.subdomainRequired"
+msgstr "Enter your Zendesk subdomain or address."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.ticket_fields"
+msgstr "Ticket fields"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.ticket_forms"
+msgstr "Ticket forms"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.ticket_metrics"
+msgstr "Ticket metrics"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.tickets"
+msgstr "Tickets"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.tokenHelp"
+msgstr "Use a Zendesk API token from Admin Center, Apps and integrations, APIs, API configuration.  The token carries the role of the agent or admin who creates it, and reads only what that role can read."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.users"
+msgstr "Users"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.views"
+msgstr "Views"
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts
@@ -37668,6 +38051,16 @@ msgid "sources.mongodb.useSrv.hint"
 msgstr "For MongoDB Atlas and other clusters whose address starts with mongodb+srv."
 
 #. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/SourceConnectionForm.tsx
+msgid "sources.mysql.publicKey"
+msgstr "Allow public key retrieval"
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/SourceConnectionForm.tsx
+msgid "sources.mysql.publicKey.hint"
+msgstr "Lets Riosoma ask the server for its public key over a connection without TLS.  Someone on the network could swap in their own key and read the password, so turn on TLS instead when you can."
+
+#. js-lingui-explicit-id
 #: apps/web/src/messages/server.ts
 msgid "sources.nosql.addressInvalid"
 msgstr "Check the service address and connection settings."
@@ -37921,6 +38314,271 @@ msgstr "Path or glob"
 #: apps/web/src/messages/server.ts
 msgid "sources.remote.reply"
 msgstr "The file server refused the request."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.account"
+msgstr "The connected credentials cannot read this property or advertising account.  Check its ID and read permissions."
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/AppReportFields.tsx
+msgid "sources.report.add"
+msgstr "Add report"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.auth"
+msgstr "Sign in with"
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/AppReportFields.tsx
+msgid "sources.report.chooseAdsAccount"
+msgstr "Choose a Google Ads account"
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/AppReportFields.tsx
+msgid "sources.report.custom"
+msgstr "Custom reports"
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/AppReportFields.tsx
+msgid "sources.report.daily"
+msgstr "Every report includes the date and any required account-level identifiers."
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/AppReportFields.tsx
+msgid "sources.report.dimensions"
+msgstr "Dimensions"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.fields"
+msgstr "The selected dimensions and metrics cannot be used together for this report level.  Remove a field or choose a different level, then try again."
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/AppReportFields.tsx
+msgid "sources.report.findAccounts"
+msgstr "List Google Ads accounts"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.ga4.authHelp"
+msgstr "Use a Google service account key or connect a Google account with access to this property."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.ga4.channels"
+msgstr "Daily sessions and users by channel"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.ga4.conversions"
+msgstr "Daily conversions by event"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.ga4.denied"
+msgstr "Google Analytics refused the service account.  Check the JSON key and the property permissions."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.ga4.events"
+msgstr "Daily events by name"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.ga4.keyHelp"
+msgstr "Paste the service account JSON key.  Enable the Google Analytics Data API and give the service account Viewer access to the property."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.ga4.pages"
+msgstr "Daily page views"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.ga4.propertyId"
+msgstr "Property ID"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.ga4.propertyIdHelp"
+msgstr "Enter the numeric property ID from Google Analytics property settings."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.ga4.relativeDimension"
+msgstr "Choose dimensions with values that stay the same when the report’s start date changes."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAccount"
+msgstr "Google account"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.ad_group"
+msgstr "Daily ad group performance"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.campaign"
+msgstr "Daily campaign performance"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.customerId"
+msgstr "Customer ID"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.customerIdHelp"
+msgstr "Choose a readable Google Ads account or enter its customer ID without hyphens."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.developerDenied"
+msgstr "Google Ads refused the legacy developer token.  Check the token or remove it."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.developerToken"
+msgstr "Developer token"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.developerTokenHelp"
+msgstr "If you have a legacy developer token, you can enter it here.  Google Ads API access is managed in the Google Cloud project."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.level.ad_group"
+msgstr "Ad group"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.level.campaign"
+msgstr "Campaign"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.level.search_term_view"
+msgstr "Search terms"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.loginCustomerId"
+msgstr "Manager account ID"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.loginCustomerIdHelp"
+msgstr "Enter the manager account ID without hyphens if you access this customer through a manager account."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.projectDenied"
+msgstr "Google Ads refused access from the Google Cloud project.  Enable the Google Ads API and check the project’s access level."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.search_term_view"
+msgstr "Daily search terms"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleToken"
+msgstr "Google refused the sign-in request.  Check the service account key and try again."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.grouped"
+msgstr "Google Analytics combined some dimension values into an (other) bucket.  Only buckets with a report date can be synced."
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/database/synced/SyncWizard.tsx
+msgid "sources.report.keyHelp"
+msgstr "The report date and dimensions identify each row."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.keys"
+msgstr "Use the report date and all its dimensions as the key."
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/AppReportFields.tsx
+msgid "sources.report.level"
+msgstr "Report level"
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/AppReportFields.tsx
+msgid "sources.report.loadFields"
+msgstr "Load report fields"
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/AppReportFields.tsx
+msgid "sources.report.metrics"
+msgstr "Metrics"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.missing"
+msgstr "This report is no longer available on the source.  Check the source’s account and report setup."
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/AppReportFields.tsx
+msgid "sources.report.name"
+msgstr "Report name"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.nameUsed"
+msgstr "A custom report already uses this name."
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/AppReportFields.tsx
+msgid "sources.report.noAccounts"
+msgstr "No readable advertising accounts were found."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.precision"
+msgstr "A report value is too large for a number field.  Use a text field to keep its exact value."
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/AppReportFields.tsx
+msgid "sources.report.remove"
+msgstr "Remove {name}"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.response"
+msgstr "The platform returned an incomplete or unexpected report response.  Try again."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.sampled"
+msgstr "Google Analytics used a sample to produce this report.  Missing rows are kept during sync."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.serviceAccount"
+msgstr "Service account key"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.thresholded"
+msgstr "Google Analytics may have withheld some rows to protect privacy.  Missing rows are kept during sync."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.window"
+msgstr "Report window (days)"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.windowHelp"
+msgstr "Read up to 365 completed days.  The default is 30.  Each sync rereads three days before the previous cutoff to pick up revisions."
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/server.ts
@@ -38525,6 +39183,11 @@ msgstr "IBM’s client can’t send a password, user, or database name that cont
 #: apps/web/src/messages/server.ts
 msgid "sources.test.lists"
 msgstr "Signed in, but a site didn’t list its lists.  Check each site’s address, and that the app may read the site."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "sources.test.mysqlPublicKey"
+msgstr "This MySQL server needs its public key to check the password, and Riosoma won’t fetch it over a connection without TLS.  Turn on TLS, or allow public key retrieval in this source’s settings."
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/server.ts
@@ -39415,6 +40078,26 @@ msgid "sso.add"
 msgstr "Add a provider"
 
 #. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sso/ProviderForm.tsx
+msgid "sso.apple.keyId"
+msgstr "Apple Key ID"
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sso/ProviderForm.tsx
+msgid "sso.apple.privateKey"
+msgstr "Apple private key (.p8)"
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sso/ProviderForm.tsx
+msgid "sso.apple.servicesId"
+msgstr "Apple Services ID"
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sso/ProviderForm.tsx
+msgid "sso.apple.teamId"
+msgstr "Apple Team ID"
+
+#. js-lingui-explicit-id
 #: apps/web/src/screens/settings/sso/SsoSettings.tsx
 msgid "sso.column.people"
 msgstr "{count, plural, one {# person} other {# people}}"
@@ -39525,13 +40208,23 @@ msgstr "Leave empty to allow any work or school account."
 #. js-lingui-explicit-id
 #: apps/web/src/screens/settings/sso/SsoSettings.tsx
 msgid "sso.intro"
-msgstr "Let people sign in with an account they already have, like Google or Microsoft."
+msgstr "Let people sign in with an account they already have, like Google, Microsoft, or GitHub."
 
 #. js-lingui-explicit-id
 #: apps/web/src/screens/settings/sso/ProviderForm.tsx
 #: apps/web/src/screens/settings/sso/SamlProviderForm.tsx
 msgid "sso.invalidDraft"
 msgstr "Complete the required single sign-on fields."
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sso/SsoSettings.tsx
+msgid "sso.kind.apple"
+msgstr "Apple"
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sso/SsoSettings.tsx
+msgid "sso.kind.github"
+msgstr "GitHub"
 
 #. js-lingui-explicit-id
 #: apps/web/src/screens/settings/sso/SsoSettings.tsx
@@ -40856,14 +41549,12 @@ msgid "syncOut.form.name.help"
 msgstr "Shown in this list and in history."
 
 #. js-lingui-explicit-id
-#: apps/web/src/features/sync-out/SyncOutEdit.tsx
-#: apps/web/src/features/sync-out/SyncOutSetup.tsx
+#: apps/web/src/features/sync-out/words.ts
 msgid "syncOut.form.removeMissing"
 msgstr "Remove rows that leave the view"
 
 #. js-lingui-explicit-id
-#: apps/web/src/features/sync-out/SyncOutEdit.tsx
-#: apps/web/src/features/sync-out/SyncOutSetup.tsx
+#: apps/web/src/features/sync-out/words.ts
 msgid "syncOut.form.removeMissing.help"
 msgstr "When a record is deleted or stops matching the view’s filters, its row is removed there too."
 
@@ -41093,6 +41784,11 @@ msgid "syncOut.setup.error.find.airtable"
 msgstr "Choose Find bases first."
 
 #. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
+msgid "syncOut.setup.error.find.smartsheet"
+msgstr "Choose Find destinations first."
+
+#. js-lingui-explicit-id
 #: apps/web/src/features/sync-out/SyncOutEdit.tsx
 #: apps/web/src/features/sync-out/SyncOutSetup.tsx
 msgid "syncOut.setup.error.name"
@@ -41102,6 +41798,11 @@ msgstr "Give this sync a name."
 #: apps/web/src/features/sync-out/SyncOutSetup.tsx
 msgid "syncOut.setup.error.targetName.airtable"
 msgstr "Name the new table."
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
+msgid "syncOut.setup.error.targetName.smartsheet"
+msgstr "Name the new sheet."
 
 #. js-lingui-explicit-id
 #: apps/web/src/features/sync-out/SyncOutSetup.tsx
@@ -41154,6 +41855,11 @@ msgid "syncOut.skip.readOnly"
 msgstr "That column can’t be written"
 
 #. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
+msgid "syncOut.smartsheet.allLocations"
+msgstr "All locations"
+
+#. js-lingui-explicit-id
 #: apps/web/src/features/sync-out/messages.ts
 msgid "syncOut.smartsheet.cells"
 msgstr "The sheet would hold {count} cells.  A Smartsheet sheet holds up to {limit}."
@@ -41165,8 +41871,38 @@ msgstr "The sheet kept changing while Riosoma read it.  Sync again when no one i
 
 #. js-lingui-explicit-id
 #: apps/web/src/features/sync-out/messages.ts
+msgid "syncOut.smartsheet.childRows"
+msgstr "Some rows that left the view have child rows in Smartsheet ({count}).  Move the children and review the parent rows for manual removal."
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/messages.ts
 msgid "syncOut.smartsheet.columns"
 msgstr "The sheet would need {count} columns.  A Smartsheet sheet holds up to {limit}."
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
+msgid "syncOut.smartsheet.container"
+msgstr "Sheet location"
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/messages.ts
+msgid "syncOut.smartsheet.containerPermission"
+msgstr "This token can’t create sheets in the selected Smartsheet workspace or folder."
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/messages.ts
+msgid "syncOut.smartsheet.containerRequired"
+msgstr "This token can’t create sheets in any Smartsheet workspace or folder."
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
+msgid "syncOut.smartsheet.crumbs"
+msgstr "Folder path"
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
+msgid "syncOut.smartsheet.find"
+msgstr "Find destinations"
 
 #. js-lingui-explicit-id
 #: apps/web/src/features/sync-out/messages.ts
@@ -41175,13 +41911,63 @@ msgstr "The sheet is full.  A Smartsheet sheet holds up to 20,000 rows, 400 colu
 
 #. js-lingui-explicit-id
 #: apps/web/src/features/sync-out/messages.ts
+msgid "syncOut.smartsheet.fullManual"
+msgstr "The sync needs more room in this sheet.  Review the rows that left the view and free space in Smartsheet before syncing again."
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/messages.ts
 msgid "syncOut.smartsheet.gone"
 msgstr "The sheet isn’t there anymore, or the token can’t open it."
 
 #. js-lingui-explicit-id
 #: apps/web/src/features/sync-out/messages.ts
+msgid "syncOut.smartsheet.manualRemoval"
+msgstr "Review and remove the rows that left the view in Smartsheet ({count})."
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
+msgid "syncOut.smartsheet.name"
+msgstr "Sheet name"
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/messages.ts
+msgid "syncOut.smartsheet.numberText"
+msgstr "{count, plural, one {# number was sent as exact decimal text because it exceeded Smartsheet’s numeric range.} other {# numbers were sent as exact decimal text because they exceeded Smartsheet’s numeric range.}}"
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
+msgid "syncOut.smartsheet.openFolder"
+msgstr "Open folder"
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/messages.ts
 msgid "syncOut.smartsheet.permission"
 msgstr "The token’s owner can’t edit this sheet.  Syncing needs editor access, and adding columns needs admin access."
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
+msgid "syncOut.smartsheet.region.gov"
+msgstr "Smartsheet Gov"
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/words.ts
+msgid "syncOut.smartsheet.removal.help"
+msgstr "When a record leaves the view, the sync flags its row for you to review and remove in Smartsheet."
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/words.ts
+msgid "syncOut.smartsheet.removal.label"
+msgstr "Report rows for manual removal"
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/messages.ts
+msgid "syncOut.smartsheet.rowGone"
+msgstr "A row was deleted in Smartsheet before it could be updated.  Sync again to recreate it."
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/messages.ts
+msgid "syncOut.smartsheet.rowOwnership"
+msgstr "Riosoma couldn’t verify which rows it created.  Review the record IDs and insert markers in Smartsheet before syncing again."
 
 #. js-lingui-explicit-id
 #: apps/web/src/features/sync-out/messages.ts
@@ -41190,13 +41976,38 @@ msgstr "This view shows {count} rows.  A Smartsheet sheet holds up to {limit}."
 
 #. js-lingui-explicit-id
 #: apps/web/src/features/sync-out/messages.ts
+msgid "syncOut.smartsheet.sheetOwnership"
+msgstr "Riosoma couldn’t verify which sheet it created.  Review the selected location in Smartsheet."
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/messages.ts
 msgid "syncOut.smartsheet.token"
 msgstr "Smartsheet didn’t accept the token.  Delete this sync and set it up again with a new token."
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
+msgid "syncOut.smartsheet.token.help"
+msgstr "Use a Smartsheet API token with permission to create sheets."
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
+msgid "syncOut.smartsheet.token.label"
+msgstr "Smartsheet API token"
 
 #. js-lingui-explicit-id
 #: apps/web/src/features/sync-out/messages.ts
 msgid "syncOut.smartsheet.tokenRefused"
 msgstr "Smartsheet didn’t accept this token.  Check the region, and that all of it was copied."
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/messages.ts
+msgid "syncOut.smartsheet.tooManyObsolete"
+msgstr "{count} rows that this sync tracks have left the view.  Check the view’s filters before removing any rows in Smartsheet."
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/messages.ts
+msgid "syncOut.smartsheet.unprovenRemoval"
+msgstr "Some rows that left the view have no insert marker ({count}).  Verify them in Smartsheet before removing them by hand."
 
 #. js-lingui-explicit-id
 #: apps/web/src/features/sync-out/messages.ts
@@ -41335,6 +42146,36 @@ msgstr "Riosoma seals the token and never shows it again."
 #: apps/web/src/features/sync-out/SyncOutList.tsx
 msgid "syncOut.tryAgain"
 msgstr "Try again"
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/words.ts
+msgid "syncOut.type.checkbox"
+msgstr "Checkbox"
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/words.ts
+msgid "syncOut.type.contact"
+msgstr "Contact"
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/words.ts
+msgid "syncOut.type.date"
+msgstr "Date"
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/words.ts
+msgid "syncOut.type.dropdown"
+msgstr "Dropdown"
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/words.ts
+msgid "syncOut.type.multiDropdown"
+msgstr "Multi-select dropdown"
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/words.ts
+msgid "syncOut.type.textNumber"
+msgstr "Text or number"
 
 #. js-lingui-explicit-id
 #: apps/web/src/features/sync-out/messages.ts
@@ -41618,9 +42459,44 @@ msgid "textEdit.useTheirs"
 msgstr "Use theirs"
 
 #. js-lingui-explicit-id
+#: apps/web/src/features/themes/useThemeSelection.tsx
+msgid "themes.picker.loading"
+msgstr "Loading theme…"
+
+#. js-lingui-explicit-id
 #: apps/web/src/features/themes/ThemePicker.tsx
 msgid "themes.picker.scheme"
 msgstr "Color scheme"
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/themes/ThemeSpecimen.tsx
+msgid "themes.preview.action"
+msgstr "New record"
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/themes/ThemeSpecimen.tsx
+msgid "themes.preview.body"
+msgstr "Design library"
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/themes/ThemeSpecimen.tsx
+msgid "themes.preview.failed"
+msgstr "Theme preview unavailable."
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/themes/ThemeSpecimen.tsx
+msgid "themes.preview.field"
+msgstr "Collection"
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/themes/ThemeSpecimen.tsx
+msgid "themes.preview.title"
+msgstr "Theme preview"
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/themes/ThemeSpecimen.tsx
+msgid "themes.preview.value"
+msgstr "Print and typography"
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/server.ts
@@ -42980,7 +43856,7 @@ msgid "updates.notAvailable"
 msgstr "Riosoma {version} isn’t the release this server can update to right now.  Check again, then try."
 
 #. js-lingui-explicit-id
-#: apps/web/src/features/updates/UpdateNotice.tsx
+#: apps/web/src/features/updates/AvailableUpdate.tsx
 msgid "updates.notice.available"
 msgstr "Update available"
 
@@ -42996,7 +43872,7 @@ msgid "updates.notice.help"
 msgstr "About updates"
 
 #. js-lingui-explicit-id
-#: apps/web/src/features/updates/UpdateNotice.tsx
+#: apps/web/src/features/updates/AvailableUpdate.tsx
 msgid "updates.notice.label"
 msgstr "{shown}: Riosoma {version}"
 
@@ -43011,7 +43887,7 @@ msgid "updates.notice.open"
 msgstr "Open update settings"
 
 #. js-lingui-explicit-id
-#: apps/web/src/features/updates/UpdateNotice.tsx
+#: apps/web/src/features/updates/AvailableUpdate.tsx
 msgid "updates.notice.security"
 msgstr "Security update"
 
@@ -43021,7 +43897,7 @@ msgid "updates.notice.securityNote"
 msgstr "A newer release fixes a security problem.  Update soon."
 
 #. js-lingui-explicit-id
-#: apps/web/src/features/updates/UpdateNotice.tsx
+#: apps/web/src/features/updates/AvailableUpdate.tsx
 msgid "updates.notice.title"
 msgstr "Riosoma {version} is available"
 

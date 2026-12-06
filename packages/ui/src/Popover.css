@@ -4,14 +4,25 @@
     flex-direction: column;
     /* Where the surface travels in from, set per placement below. */
     --rio-popover-slide: 0 0;
-    max-inline-size: 360px;
-    padding: var(--rio-space-4);
-    border-radius: var(--rio-radius);
-    background-color: var(--rio-surface);
-    color: var(--rio-text);
-    font-size: var(--rio-text-md);
+    box-sizing: border-box;
+    --rio-popover-fill: var(--rio-c-overlay-popover-fill, var(--rio-surface));
+    max-inline-size: min(
+      360px,
+      calc(100dvi - var(--rio-space-4) - env(safe-area-inset-left) - env(safe-area-inset-right))
+    );
+    max-block-size: calc(
+      100dvb - var(--rio-space-4) - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
+    overflow-wrap: anywhere;
+    padding: max(var(--rio-space-2), var(--rio-skin-space-4, var(--rio-space-4)));
+    border: var(--rio-c-overlay-popover-edge, 0 solid var(--rio-aa-border));
+    border-radius: var(--rio-c-overlay-popover-radius, var(--rio-radius));
+    background-color: var(--rio-popover-fill);
+    color: var(--rio-c-overlay-popover-ink, var(--rio-aa-text, var(--rio-text)));
+    font-family: var(--rio-c-type-body-font, var(--rio-font-body));
+    font-size: var(--rio-c-type-body-size, var(--rio-text-lg));
     line-height: var(--rio-leading-normal);
-    box-shadow: var(--rio-shadow-2);
+    box-shadow: var(--rio-c-overlay-popover-shadow, var(--rio-shadow-2));
     outline: none;
   }
 
@@ -50,18 +61,21 @@
   }
 
   .rio-popover[data-entering] {
-    animation: rio-popover-in var(--rio-duration-normal) var(--rio-ease-enter);
+    animation: rio-popover-in
+      min(220ms, var(--rio-c-motion-popover-enter-duration, var(--rio-duration-normal)))
+      var(--rio-c-motion-popover-enter-easing, var(--rio-ease-enter));
   }
 
   .rio-popover[data-exiting] {
-    animation: rio-popover-out var(--rio-duration-fast) var(--rio-ease-exit);
+    animation: rio-popover-out min(160ms, var(--rio-c-motion-popover-exit-duration, var(--rio-duration-fast)))
+      var(--rio-c-motion-popover-exit-easing, var(--rio-ease-exit));
   }
 
   /* The overlay places the arrow; only its shape and color belong here.  It turns to follow the
      placement, and the turn animates so a flip doesn't snap. */
   .rio-popover__arrow svg {
     display: block;
-    fill: var(--rio-surface);
+    fill: var(--rio-popover-fill);
     transition: transform var(--rio-duration-fast) var(--rio-ease-standard);
   }
 

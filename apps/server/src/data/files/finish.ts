@@ -22,6 +22,7 @@ export async function finishUpload(
     fieldId: string;
     name: string;
     storage: StorageKind;
+    size?: number;
   },
   source: Readable,
   provenance?: AttachmentMeta['source'],
@@ -48,7 +49,7 @@ export async function finishUpload(
     })(),
     { objectMode: false },
   );
-  await storage.write(file.id, measured);
+  await storage.write(file.id, measured, file.size);
   // Hold the policy through finalization so enabling scanning cannot race a clean verdict.
   await query(db, sql`SELECT id FROM ${ident(schema, 'orgs')} WHERE id = ${file.orgId} FOR SHARE`);
   const scanner = await scannerSettings(db, schema, file.orgId, config);

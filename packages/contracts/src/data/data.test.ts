@@ -90,6 +90,8 @@ describe('checkCellValue', () => {
     expect(checkCellValue(meta({ type: 'number' }), Number.NaN).ok).toBe(false);
     expect(checkCellValue(meta({ type: 'date' }), '2026-02-30').ok).toBe(false);
     expect(checkCellValue(meta({ type: 'date' }), '2026-02-28')).toEqual({ ok: true, value: '2026-02-28' });
+    expect(checkCellValue(meta({ type: 'date' }), '0001-01-01').ok).toBe(true);
+    expect(checkCellValue(meta({ type: 'date' }), '0001-02-29').ok).toBe(false);
     expect(
       checkCellValue(meta({ type: 'date', options: { includeTime: true } }), '2026-09-27T10:00-07:00'),
     ).toEqual({ ok: true, value: '2026-09-27T17:00:00.000Z' });

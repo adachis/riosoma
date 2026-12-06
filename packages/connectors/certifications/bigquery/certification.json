@@ -1,0 +1,18 @@
+{
+  "connector": "bigquery",
+  "version": "0.96.0-rc.1",
+  "date": "2026-12-05T23:55:20.471Z",
+  "serverVersionTested": "BigQuery",
+  "capabilitiesPassed": [
+    "describe",
+    "filter",
+    "keys",
+    "list",
+    "paging",
+    "query",
+    "read",
+    "secrets",
+    "sort",
+    "timeout"
+  ]
+}

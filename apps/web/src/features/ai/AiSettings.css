@@ -11,6 +11,15 @@
     border-radius: var(--rio-radius);
     min-inline-size: 0;
   }
+  @media (forced-colors: none) {
+    [data-theme-skin='mos'] .rio-ai-settings__provider {
+      border: var(--rio-c-card-panel-edge, var(--rio-c-card-edge, 1px solid var(--rio-aa-border)));
+      border-radius: var(--rio-c-card-panel-radius, var(--rio-c-card-radius, var(--rio-radius)));
+      background-color: var(--rio-c-card-panel-fill, var(--rio-c-card-fill, var(--rio-surface)));
+      color: var(--rio-c-card-panel-ink, var(--rio-c-card-ink, var(--rio-aa-text)));
+      box-shadow: var(--rio-c-card-panel-shadow, var(--rio-c-card-shadow, none));
+    }
+  }
   .rio-ai-settings__consent {
     display: flex;
     align-items: center;

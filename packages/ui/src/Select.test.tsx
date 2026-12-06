@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { i18n } from '@lingui/core';
 import { I18nProvider } from '@lingui/react';
@@ -45,6 +45,26 @@ describe('Select', () => {
     expect(trigger.textContent).toBe('Choose…');
     expect(screen.getByText('What goes in the basket')).toBeTruthy();
     expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  it.each(['ltr', 'rtl'])('preserves the long chosen label and its validation message in %s', (dir) => {
+    const option = 'A long collaboration workspace name used for both viewing and editing records';
+    render(
+      <div dir={dir}>
+        <Select label="Workspace" selectedKey="long" isInvalid errorMessage="Choose an active workspace">
+          <ListBoxItem id="long">{option}</ListBoxItem>
+        </Select>
+      </div>,
+      { wrapper },
+    );
+
+    const trigger = screen.getByRole('button', { name: new RegExp(option) });
+    expect(trigger.textContent).toBe(option);
+    expect(trigger.querySelector('.rio-select__marker')?.getAttribute('aria-hidden')).toBe('true');
+    expect(trigger.closest('.rio-select')?.hasAttribute('data-invalid')).toBe(true);
+    expect(trigger.getAttribute('aria-describedby')?.split(' ')).toContain(
+      screen.getByText('Choose an active workspace').id,
+    );
   });
 
   it('takes a custom placeholder', () => {
@@ -174,5 +194,68 @@ describe('Select', () => {
 
     const { listbox } = await open(user);
     expect(listbox.getAttribute('data-size')).toBe('lg');
+  });
+
+  it('marks its trigger while the chosen value takes more than one line', () => {
+    // The DOM here has no layout, so the test gives the value a line height and a measured height,
+    // and plays the browser's part in telling the observer the value's box changed.
+    const sheet = document.createElement('style');
+    sheet.textContent = '.rio-select__value { line-height: 20px; }';
+    document.head.append(sheet);
+    let height = 40;
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const h = this.classList.contains('rio-select__value') ? height : 0;
+      return {
+        x: 0,
+        y: 0,
+        top: 0,
+        left: 0,
+        width: 100,
+        height: h,
+        right: 100,
+        bottom: h,
+        toJSON: () => ({}),
+      };
+    });
+    const callbacks: Array<() => void> = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        callback: () => void;
+        constructor(callback: () => void) {
+          this.callback = callback;
+        }
+        observe() {
+          callbacks.push(this.callback);
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const resize = () => act(() => callbacks.forEach((callback) => callback()));
+    const nextFrame = () => act(() => vi.advanceTimersToNextFrame());
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+    try {
+      render(fruitSelect({ label: 'Fruit', selectedKey: 'apple' }), { wrapper });
+      const trigger = screen.getByRole('button', { name: /Fruit/ });
+      rect.mockClear();
+      resize();
+      expect(rect).not.toHaveBeenCalled();
+      expect(trigger.hasAttribute('data-multiline')).toBe(false);
+      nextFrame();
+      expect(trigger.hasAttribute('data-multiline')).toBe(true);
+
+      height = 20;
+      resize();
+      nextFrame();
+      expect(trigger.hasAttribute('data-multiline')).toBe(false);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+      rect.mockRestore();
+      sheet.remove();
+    }
   });
 });

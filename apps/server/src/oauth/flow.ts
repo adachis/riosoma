@@ -29,6 +29,7 @@ export type ConnectFailure =
   | 'drives.connect.state'
   | 'drives.connect.denied'
   | 'drives.connect.failed'
+  | 'drives.connect.domain'
   | 'drives.unavailable'
   | 'drives.appRefused';
 
@@ -210,6 +211,7 @@ export async function oauthFlowRoutes(app: FastifyInstance): Promise<void> {
         return fail('drives.connect.denied');
       // A refused app is for an admin to fix, so it's logged as an error and said as such.
       const appRefused = error instanceof AppError && error.messageKey === 'drives.appRefused';
+      const badDomain = error instanceof AppError && error.messageKey === 'drives.connect.domain';
       request.log[appRefused ? 'error' : 'warn'](
         {
           provider: provider.id,
@@ -219,7 +221,9 @@ export async function oauthFlowRoutes(app: FastifyInstance): Promise<void> {
         },
         'connecting an account failed',
       );
-      return fail(appRefused ? 'drives.appRefused' : 'drives.connect.failed');
+      return fail(
+        appRefused ? 'drives.appRefused' : badDomain ? 'drives.connect.domain' : 'drives.connect.failed',
+      );
     }
     return reply.redirect(outcome(flow.next, provider.id));
   }

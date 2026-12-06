@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import type { InjectOptions } from 'fastify';
 import { newId, type SsoProvider } from '@riosoma/contracts';
@@ -12,6 +12,7 @@ import {
   type TestProvider,
 } from '../test/oidc-provider.js';
 import { tokenHash } from '../auth/database.js';
+import { APPLE_CALLBACK_PATH, APPLE_ISSUER, AppleClient } from '../auth/sso/apple.js';
 import { seal } from '../secrets.js';
 import { demoRoutes } from './routes.js';
 
@@ -105,6 +106,55 @@ beforeAll(async () => {
       'content-type': 'application/x-www-form-urlencoded',
     },
     payload: new URLSearchParams({ SAMLResponse: linkedAssertion }).toString(),
+  };
+  const apple = await provider({
+    kind: 'apple',
+    name: 'Apple',
+    clientId: 'test.riosoma.signin',
+    appleTeamId: 'TEAM123456',
+    appleKeyId: 'TEST123456',
+    clientSecret: generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
+      .privateKey.export({ type: 'pkcs8', format: 'pem' })
+      .toString(),
+  });
+  const appleStart = await server.app.inject(`/api/auth/sso/${apple.id}/start`);
+  expect(appleStart.statusCode, appleStart.body).toBe(302);
+  const appleRequest = new URL(appleStart.headers.location!);
+  const appleSubject = randomBytes(16).toString('hex');
+  await server.pool.query(
+    `INSERT INTO "${server.schemas.app}".sso_identities
+     (issuer, subject, apple_org_id, apple_team_id, user_id, provider_id, email)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+    [
+      APPLE_ISSUER,
+      appleSubject,
+      member.info.org.id,
+      apple.appleTeamId,
+      member.userId,
+      apple.id,
+      member.email,
+    ],
+  );
+  vi.spyOn(AppleClient.prototype, 'checkAuthorization').mockResolvedValue({
+    iss: APPLE_ISSUER,
+    aud: apple.clientId,
+    sub: appleSubject,
+    nonce: appleRequest.searchParams.get('nonce')!,
+    exp: Math.floor(Date.now() / 1000) + 600,
+    email: 'changed-apple-address@example.test',
+    email_verified: true,
+  });
+  requests[`POST ${APPLE_CALLBACK_PATH}`] = {
+    url: APPLE_CALLBACK_PATH,
+    headers: {
+      cookie: cookieOf(appleStart, '__Host-rio_apple'),
+      'content-type': 'application/x-www-form-urlencoded',
+    },
+    payload: new URLSearchParams({
+      state: appleRequest.searchParams.get('state')!,
+      code: 'demo-apple-code',
+      id_token: 'demo-apple-id-token',
+    }).toString(),
   };
   const oidcStart = await server.app.inject(`/api/auth/sso/${oidcProvider.id}/start`);
   expect(oidcStart.statusCode, oidcStart.body).toBe(302);

@@ -81,6 +81,8 @@ export type FieldPlan =
       spec: FieldSpec;
       /** Reads one cell.  What doesn't fit is caught when the value is checked. */
       read(value: unknown): unknown;
+      /** The source field whose cell this reads, when it copies another field rather than its own. */
+      readsFrom?: string;
       finish?: Finish;
       /** Email addresses a people field has seen, in lowercase */
       people?: Set<string>;
@@ -188,6 +190,8 @@ export interface SourceSchema {
 
 export interface SourceRecord {
   id: string;
+  /** Other source keys that links may use to address this record. */
+  aliases?: readonly string[];
   /** Values by the tool's field IDs */
   values: Record<string, unknown>;
 }
@@ -212,4 +216,6 @@ export interface PlatformSource {
     link: LinkPlan,
     ids: readonly string[],
   ): AsyncGenerator<Array<{ record: string; targets: string[] }>>;
+  /** Optional cleanup hook called when schema/record reading finishes or fails. */
+  close?(): Promise<void> | void;
 }

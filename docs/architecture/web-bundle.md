@@ -7,6 +7,10 @@ Shared files count once.  Dynamic features, other locales, themes, fonts, source
 are separate, matching the existing performance suite's shell measurement.  The home screen is
 included here even when route code would otherwise be excluded by that suite.
 
+The build writes gzip level 6 copies using a pinned Pako version.  The server negotiates those copies
+for startup assets and uses the same encoder for the HTML body it pairs with its CSP.  The budget
+counts the resulting gzip bytes, and clients that decline gzip receive the original files.
+
 Run `pnpm --filter @riosoma/web build` after building its workspace prerequisites.  Every production
 build emits `dist/.vite/manifest.json` and `dist/bundle-report.json`, with chunk sizes, static and
 dynamic imports, and module contributions.  The build reports the shell size and warns if either

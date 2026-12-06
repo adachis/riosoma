@@ -187,15 +187,38 @@ export async function apiFile(path: string, options: ApiOptions = {}): Promise<F
 export async function apiUpload(
   path: string,
   file: Blob,
-  options: { method?: 'POST' | 'PUT'; signal?: AbortSignal } = {},
+  options: { method?: 'POST' | 'PUT'; headers?: Record<string, string>; signal?: AbortSignal } = {},
 ): Promise<void> {
   const headers: Record<string, string> = {
     accept: 'application/json',
     'content-type': 'application/octet-stream',
+    ...options.headers,
   };
   if (csrfToken) headers['x-csrf-token'] = csrfToken;
   const res = await send(path, { method: options.method ?? 'PUT', headers, body: file }, options.signal);
   if (!res.ok) throw new ApiError(res.status, errorOf((await bodyOf(res)).data));
+}
+
+/**
+ * Streams a file's bytes directly and parses a JSON response, preserving CSRF, demo-guard, and
+ * error-decoding behavior.
+ */
+export async function apiUploadJson<T>(
+  path: string,
+  file: Blob,
+  options: { method?: 'POST' | 'PUT'; headers?: Record<string, string>; signal?: AbortSignal } = {},
+): Promise<T> {
+  const headers: Record<string, string> = {
+    accept: 'application/json',
+    'content-type': 'application/octet-stream',
+    ...options.headers,
+  };
+  if (csrfToken) headers['x-csrf-token'] = csrfToken;
+  const res = await send(path, { method: options.method ?? 'POST', headers, body: file }, options.signal);
+  const { data, readable } = await bodyOf(res);
+  if (!res.ok) throw new ApiError(res.status, errorOf(data));
+  if (!readable) throw new ApiError(res.status, UNREADABLE);
+  return data as T;
 }
 
 export async function api<T>(path: string, options: ApiOptions = {}): Promise<T> {

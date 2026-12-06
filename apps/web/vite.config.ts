@@ -23,7 +23,11 @@ export default defineConfig(({ command, mode }) => {
   const locales = enabledLocales(production);
   const inspectedScripts = new Set<string>();
   return {
-    define: { __RIOSOMA_LOCALES__: production ? JSON.stringify(locales) : 'undefined' },
+    // Test artifacts use repository inputs, even when a checkout has local Vite env files.
+    envDir: command === 'build' && mode === 'test' ? false : undefined,
+    define: {
+      __RIOSOMA_LOCALES__: production ? JSON.stringify(locales) : 'undefined',
+    },
     plugins: [
       trustedTypesDependencies(),
       localeAssets(locales),

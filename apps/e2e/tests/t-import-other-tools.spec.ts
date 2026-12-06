@@ -23,6 +23,8 @@ const TOOLS = [
   'Notion',
   'monday.com',
   'Smartsheet',
+  'Microsoft Access',
+  'FileMaker',
 ];
 
 async function openMenu(page: Page) {

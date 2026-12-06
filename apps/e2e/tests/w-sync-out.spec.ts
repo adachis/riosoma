@@ -3,7 +3,14 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { Route } from '@playwright/test';
 import { expect, test, type Page } from '../accessibility';
-import { createDatabase, openTable, signIn, type SeededDatabase } from '../helpers';
+import {
+  asOwner,
+  captureOwnerTheme,
+  createDatabase,
+  openTable,
+  signIn,
+  type SeededDatabase,
+} from '../helpers';
 
 /**
  * Sync out, driven entirely against mocked routes (`page.route`), so no demo or stand-in host is
@@ -14,6 +21,13 @@ import { createDatabase, openTable, signIn, type SeededDatabase } from '../helpe
 
 test.describe.configure({ mode: 'serial' });
 test.use({ serviceWorkers: 'block' });
+
+let restoreOwnerTheme: (() => Promise<void>) | undefined;
+test.afterEach(async () => {
+  const restore = restoreOwnerTheme;
+  restoreOwnerTheme = undefined;
+  await restore?.();
+});
 
 const OUT = join(homedir(), 'riosoma-work', 'evidence', 'sync-out-web');
 const WIDTHS = [
@@ -213,17 +227,7 @@ async function installRoutes(page: Page) {
 }
 
 async function useScheme(page: Page, scheme: string) {
-  await page.evaluate(
-    async ({ scheme }) => {
-      const session = await (await fetch('/api/auth/session')).json();
-      await fetch('/api/me/preferences', {
-        method: 'PATCH',
-        headers: { 'content-type': 'application/json', 'x-csrf-token': session.csrfToken },
-        body: JSON.stringify({ theme: 'nature', scheme }),
-      });
-    },
-    { scheme },
-  );
+  await asOwner(page, 'PATCH', '/api/me/preferences', { theme: 'nature', scheme });
 }
 
 async function readyForCapture(page: Page) {
@@ -273,6 +277,7 @@ test('drives Sync out against mocked routes and captures every state', async ({ 
     },
   ]);
 
+  restoreOwnerTheme = await captureOwnerTheme(page);
   for (const scheme of SCHEMES) {
     await useScheme(page, scheme);
     for (const { tag, width, height } of WIDTHS) {

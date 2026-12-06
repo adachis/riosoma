@@ -7,6 +7,7 @@ import {
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
 import { useLingui } from '@lingui/react/macro';
 import { Icon } from '@riosoma/icons';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { Description, FieldError, Label } from './Field';
 import { ListBox } from './ListBox';
 import { ListPopover } from './ListPopover';
@@ -30,6 +31,14 @@ export interface SelectProps<T extends object> extends Omit<AriaSelectProps<T>, 
    */
   isNonModal?: boolean;
   className?: string;
+}
+
+/** True while the chosen value takes more than one line. */
+function isMultiline(value: RefObject<HTMLSpanElement | null>): boolean {
+  const element = value.current;
+  if (element == null) return false;
+  const lineHeight = parseFloat(getComputedStyle(element).lineHeight);
+  return Number.isFinite(lineHeight) && element.getBoundingClientRect().height > lineHeight * 1.5;
 }
 
 /**
@@ -64,6 +73,29 @@ export function Select<T extends object>({
       ? label
       : (props['aria-label'] ?? t({ id: 'ui.select.placeholder', message: 'Choose…' }));
   const placeholderText = placeholder ?? t({ id: 'ui.select.placeholder', message: 'Choose…' });
+  const valueRef = useRef<HTMLSpanElement>(null);
+  const [multiline, setMultiline] = useState(false);
+
+  // A value too long for one line wraps, and the trigger marks it so a theme can give a field of
+  // several lines its own corners.  The value's box changes height whenever its count of lines
+  // does, for a new value or a narrower form alike, so its resize observer sees every change.
+  useLayoutEffect(() => {
+    const value = valueRef.current;
+    if (value == null || typeof ResizeObserver !== 'function') return;
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      // Measuring can flush pending layout, and changing the trigger's padding can resize the
+      // field again.  Do both outside resize notification delivery.
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => setMultiline(isMultiline(valueRef)));
+    });
+    observer.observe(value);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
   return (
     <AriaSelect
       {...props}
@@ -72,17 +104,18 @@ export function Select<T extends object>({
       data-size={size}
     >
       {label == null ? null : <Label>{label}</Label>}
-      <AriaButton className="rio-select__trigger">
+      <AriaButton className="rio-select__trigger" data-multiline={multiline || undefined}>
         {/*
           The trigger shows the chosen option's text, not its row: an option carries a check mark,
           an icon, and a description that belong in the panel only.  Options without a text value
-          fall back to their own markup.
+          fall back to their own markup, which the trigger's styles trim to the label.
         */}
-        <SelectValue className="rio-select__value">
+        <SelectValue ref={valueRef} className="rio-select__value">
           {({ isPlaceholder, selectedText, defaultChildren }) =>
             isPlaceholder ? placeholderText : selectedText || defaultChildren
           }
         </SelectValue>
+        <span className="rio-select__marker" aria-hidden="true" />
         <Icon icon={faChevronDown} className="rio-select__chevron" />
       </AriaButton>
       {description == null ? null : <Description>{description}</Description>}

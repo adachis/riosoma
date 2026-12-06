@@ -4,7 +4,13 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    block-size: var(--rio-control-height);
+    --rio-button-height: var(--rio-control-height);
+    --rio-button-target: var(--rio-target-min);
+
+    max-inline-size: 100%;
+    min-inline-size: var(--rio-button-target);
+    min-block-size: max(var(--rio-button-height), var(--rio-button-target));
+    padding-block: var(--rio-space-1);
     padding-inline: var(--rio-space-3);
     border: 1px solid var(--rio-aa-border);
     border-radius: var(--rio-radius);
@@ -12,7 +18,7 @@
     color: var(--rio-text);
     font: inherit;
     font-weight: var(--rio-weight-medium);
-    white-space: nowrap;
+    text-align: center;
     cursor: pointer;
     user-select: none;
     transition:
@@ -21,44 +27,43 @@
       box-shadow var(--rio-duration-fast) var(--rio-ease-standard);
   }
 
-  /* Every button is a target of at least the minimum size, and a primary action grows to a
-     fingertip on phones.  A dialog's answers count as primary actions. */
-  .rio-button {
-    min-inline-size: var(--rio-target-min);
-    min-block-size: var(--rio-target-min);
-  }
-
+  /* Primary and dialog actions keep the larger target even with short labels. */
   .rio-button:is([data-variant='primary'], [data-primary-action]),
   .rio-dialog__footer .rio-button {
-    min-inline-size: var(--rio-target-primary);
-    min-block-size: var(--rio-target-primary);
+    --rio-button-target: var(--rio-target-primary);
   }
 
   .rio-button__content {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: var(--rio-space-2);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .rio-button__content > svg {
+    flex: none;
   }
   .rio-button[data-icon-only] {
     flex: none;
     padding-inline: var(--rio-space-2);
-    inline-size: max(var(--rio-control-height), var(--rio-target-min));
+    inline-size: max(var(--rio-button-height), var(--rio-button-target));
   }
   @media (max-width: 640px) {
     .rio-button[data-icon-only] {
-      min-inline-size: var(--rio-target-primary);
-      min-block-size: var(--rio-target-primary);
+      --rio-button-target: var(--rio-target-primary);
     }
   }
 
   .rio-button[data-size='sm'] {
-    block-size: var(--rio-control-height-sm);
+    --rio-button-height: var(--rio-control-height-sm);
     padding-inline: var(--rio-space-2);
     font-size: var(--rio-text-sm);
   }
 
   .rio-button[data-size='lg'] {
-    block-size: var(--rio-control-height-lg);
+    --rio-button-height: var(--rio-control-height-lg);
     padding-inline: var(--rio-space-4);
     font-size: var(--rio-text-lg);
   }
@@ -119,7 +124,9 @@
   }
 
   .rio-button[data-disabled] {
-    opacity: 0.5;
+    border-color: var(--rio-aa-border);
+    background-color: var(--rio-surface-sunken);
+    color: var(--rio-aa-text-muted);
     cursor: not-allowed;
   }
 
@@ -146,7 +153,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .rio-button__spinner {
-      animation-duration: 1600ms;
+      animation: none;
     }
   }
 
@@ -155,11 +162,17 @@
       border-color: ButtonText;
     }
 
+    .rio-button[data-variant] {
+      color: ButtonText;
+    }
+
     .rio-button[data-variant='primary'] {
-      /* Native button colors honor the system palette.  Highlight can be too light for text. */
-      background-color: var(--rio-accent);
-      color: var(--rio-aa-on-accent);
-      border-width: 2px;
+      background-color: ButtonFace;
+    }
+
+    .rio-button[data-disabled] {
+      border-color: GrayText;
+      color: GrayText;
     }
 
     /* Forced colors removes shadows, so keyboard focus needs a real outline. */

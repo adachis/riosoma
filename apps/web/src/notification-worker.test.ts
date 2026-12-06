@@ -34,7 +34,7 @@ function worker(stored = new Map<string, Map<string, Response>>(), buildFiles = 
       let cache = stored.get(name);
       if (!cache) stored.set(name, (cache = new Map()));
       return {
-        match: async (url: string | Request) => cache.get(address(url)),
+        match: async (url: string | Request) => cache.get(address(url))?.clone(),
         keys: async () => [...cache.keys()].map((url) => new Request(url)),
         delete: async (url: string | Request) => cache.delete(address(url)),
         put: async (url: string, response: Response) => {
@@ -459,6 +459,42 @@ describe('build asset recovery', () => {
     });
     await caching;
     expect(w.stored.get('rio-theme-styles')?.has(file)).toBe(false);
+  });
+
+  it.each([
+    ['/themes/bubble/theme.css', 'text/css'],
+    ['/themes/bubble/theme.json', 'application/json'],
+    ['/themes/rio-theme.js', 'text/javascript'],
+  ])('revalidates %s before using the offline copy', async (path, contentType) => {
+    const w = worker();
+    const file = w.origin + path;
+    const response = (body: string, type = contentType) =>
+      new Response(body, { headers: { 'content-type': type } });
+    w.stored.set('rio-theme-styles', new Map([[file, response('old build')]]));
+    const request = new Request(file);
+    const read = async () => {
+      let answer!: Promise<Response>;
+      const effects: Promise<unknown>[] = [];
+      w.listeners.get('fetch')!({
+        request,
+        stopImmediatePropagation: vi.fn(),
+        waitUntil: (effect: Promise<unknown>) => effects.push(effect),
+        respondWith: (pending: Promise<Response>) => {
+          answer = pending;
+        },
+      });
+      const result = await answer;
+      await Promise.all(effects);
+      return result.text();
+    };
+
+    w.fetch.mockResolvedValueOnce(response('new build'));
+    expect(await read()).toBe('new build');
+    expect(w.fetch).toHaveBeenCalledWith(request, { cache: 'no-cache' });
+    w.fetch.mockRejectedValueOnce(new TypeError('offline')).mockRejectedValueOnce(new TypeError('offline'));
+    expect(await read()).toBe('new build');
+    w.fetch.mockResolvedValueOnce(response('proxy fallback', 'text/plain'));
+    expect(await read()).toBe('new build');
   });
 
   it('honors an app repair remembered by the replacement document before its entry links', async () => {

@@ -73,6 +73,11 @@ async function open(ctx: ConnectorContext, endpoint: Endpoint): Promise<Session>
     stream: () => socketConnection(endpoint),
     connectTimeout: ms,
     multipleStatements: false,
+    // caching_sha2_password needs the server's public key when its cache is cold, and mysql2 only
+    // fetches it over a connection without TLS when the source opts in.  A real boolean, since the
+    // driver refuses any other value.  The `prefer` fallback reopens with mode `disable`, so this
+    // same expression honors the setting there too.
+    allowPublicKeyRetrieval: tls.mode === 'disable' && c.allowPublicKeyRetrieval === true,
     timezone: 'Z',
     dateStrings: true,
     supportBigNumbers: true,
@@ -110,6 +115,12 @@ async function open(ctx: ConnectorContext, endpoint: Endpoint): Promise<Session>
     await close();
     if (tls.mode === 'prefer' && (error as { code?: string }).code === 'HANDSHAKE_NO_SSL_SUPPORT') {
       return open({ ...ctx, connection: { ...c, tls: { ...tls, mode: 'disable' } } }, endpoint);
+    }
+    if ((error as { code?: string }).code === 'PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED') {
+      throw new ConnectorError(
+        'sources.test.mysqlPublicKey',
+        error instanceof Error ? error.message : String(error),
+      );
     }
     throw error;
   }

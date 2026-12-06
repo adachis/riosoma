@@ -5,6 +5,9 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import {
   AppError,
   newId,
+  normalizeOrgSettingsThemes,
+  resolveThemeChoice,
+  themeAllowed,
   type EffectiveUnitPolicy,
   type SessionInfo,
   type UnitAdminGrant,
@@ -58,7 +61,12 @@ export async function findIdentity(
   );
   const identity = result.rows[0];
   if (!identity) return null;
-  identity.settings ??= {};
+  identity.settings = (normalizeOrgSettingsThemes(identity.settings ?? {}) ?? {}) as Identity['settings'];
+  if (identity.preferences?.theme) {
+    identity.preferences = resolveThemeChoice(
+      identity.preferences as SessionInfo['preferences'] & { theme: string },
+    );
+  }
   identity.unitAdminGrants = identity.hasUnits
     ? (known.grants ?? (await unitGrants(db, schema, identity.orgId, identity.userId)))
     : [];
@@ -91,7 +99,7 @@ export async function findIdentity(
   if (
     values.allowedThemes &&
     identity.preferences.theme &&
-    !values.allowedThemes.includes(identity.preferences.theme)
+    !themeAllowed(identity.preferences.theme, values.allowedThemes)
   ) {
     const { theme: _theme, scheme: _scheme, mode: _mode, ...preferences } = identity.preferences;
     identity.preferences = preferences;
@@ -293,8 +301,10 @@ export function sessionResolver(ctx: AppContext): SessionResolver {
                  OR EXISTS (SELECT 1 FROM ${app}.authenticator_secrets a
                    WHERE a.user_id = s.user_id AND a.confirmed_at IS NOT NULL)) AS "secondStep",
                s.sso_verified AND EXISTS (
-                 SELECT 1 FROM ${app}.sso_providers p JOIN ${app}.sso_identities i ON i.provider_id = p.id
-                 WHERE p.id = s.sso_provider_id AND p.enabled AND i.user_id = s.user_id) AS sso
+                 SELECT 1 FROM ${app}.sso_providers p JOIN ${app}.sso_identities i ON i.user_id = s.user_id
+                 WHERE p.id = s.sso_provider_id AND p.enabled AND CASE WHEN p.kind = 'apple'
+                   THEN i.apple_org_id = p.org_id AND i.apple_team_id = p.apple_team_id
+                   ELSE i.provider_id = p.id END) AS sso
              FROM ${app}.sessions s WHERE s.id = $1`,
             [actor.sessionId],
           );

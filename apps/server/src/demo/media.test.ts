@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { attachmentMeta, type FileRow } from '../data/files/metadata.js';
 import { demoRequest } from './boundary.js';
 
-it.each(['postgres', 'local', 's3', 'azure-blob'] as const)(
+it.each(['postgres', 'local', 's3', 'azure-blob', 'gcs'] as const)(
   'advertises only accessible %s attachment media in demo metadata',
   (storage) => {
     const file: FileRow = {
@@ -37,7 +37,7 @@ it.each(['postgres', 'local', 's3', 'azure-blob'] as const)(
       large: `/api/files/${file.id}/thumbnails/large`,
     });
     const demo = demoRequest(() => attachmentMeta(file));
-    const cloud = storage === 's3' || storage === 'azure-blob';
+    const cloud = storage === 's3' || storage === 'azure-blob' || storage === 'gcs';
     expect(demo).toEqual(
       cloud ? { ...ordinary, url: '', thumbnails: { small: null, large: null } } : ordinary,
     );

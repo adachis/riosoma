@@ -26,6 +26,15 @@
     color: var(--rio-aa-text-muted);
     font-size: var(--rio-text-sm);
   }
+
+  .rio-theme-picker__status {
+    margin: 0;
+    font-size: var(--rio-text-lg);
+  }
+
+  .rio-theme-picker__status[role='alert'] {
+    color: var(--rio-aa-danger-text);
+  }
 }
 
 @layer rio.app {

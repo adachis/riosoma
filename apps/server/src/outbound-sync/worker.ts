@@ -7,10 +7,16 @@ import { dataStore } from '../data/context.js';
 import { SnapshotCache } from '../data/snapshots.js';
 import { allowsPrivate } from '../webhooks/url.js';
 import type { DestinationCredential, DestinationLookup, OutboundDestination } from '@riosoma/contracts';
-import { outboundHttp, type DestinationAdapter, type DestinationContext } from './destination.js';
+import {
+  outboundHttp,
+  registerDestination,
+  type DestinationAdapter,
+  type DestinationContext,
+} from './destination.js';
 import { runOutboundSync, type SyncWorkerLike } from './engine.js';
 import { installOutboundHttp } from './http.js';
 import { installAirtableDestination } from './airtable/adapter.js';
+import { createSmartsheetDestination } from './smartsheet/adapter.js';
 import { tables, type SyncRow } from './store.js';
 
 /**
@@ -184,6 +190,7 @@ export class OutboundSyncWorker implements SyncWorkerLike {
 export function installOutboundSync(app: FastifyInstance): OutboundSyncWorker {
   installOutboundHttp();
   installAirtableDestination(app);
+  registerDestination(createSmartsheetDestination());
   const worker = new OutboundSyncWorker(app);
   app.ctx.outboundSyncs = worker;
   app.addHook('onReady', async () => {

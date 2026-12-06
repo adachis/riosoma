@@ -13,6 +13,7 @@ import {
 } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
+import { gzipSync } from 'node:zlib';
 import { createServer, request as upstreamRequest } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { testWebDirectory } from '../web-build';
@@ -37,6 +38,25 @@ let stack: Stack | undefined;
 let stackStopped = false;
 let originalBase: string | undefined;
 
+// The build keeps a compressed copy beside each startup file, and the server sends that copy first.  An
+// edited deployment drops the copies before its edits and compresses the edited files again after them.
+function uncompressed(root: string) {
+  const files = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((file) =>
+    file.endsWith('.gz'),
+  );
+  for (const file of files) rmSync(join(root, file));
+  return files.map((file) => file.slice(0, -'.gz'.length));
+}
+
+function compress(root: string, files: string[]) {
+  for (const file of files) writeFileSync(join(root, `${file}.gz`), gzipSync(readFileSync(join(root, file))));
+}
+
+/** A deployment without an asset has neither the file nor its compressed copy. */
+function removeAsset(file: string) {
+  for (const name of [file, `${file}.gz`]) rmSync(join(active, 'assets', name), { force: true });
+}
+
 function versions(previousRelease = false) {
   const scratch = resolve(import.meta.dirname, '../../web/.unit-logs');
   mkdirSync(scratch, { recursive: true });
@@ -47,6 +67,7 @@ function versions(previousRelease = false) {
   cpSync(previousRelease ? process.env.RIOSOMA_VERSION_CHANGE_PREVIOUS! : current, active, {
     recursive: true,
   });
+  const activeCompressed = uncompressed(active);
   manifest = JSON.parse(readFileSync(join(active, '.vite/manifest.json'), 'utf8')) as Manifest;
   const shell = manifest['index.html']!.file;
   if (!previousRelease)
@@ -54,7 +75,9 @@ function versions(previousRelease = false) {
       join(active, shell),
       readFileSync(join(active, shell), 'utf8') + '\nwindow.__rioTestVersion = "first";\n',
     );
+  compress(active, activeCompressed);
   cpSync(current, next, { recursive: true });
+  const nextCompressed = uncompressed(next);
   const currentManifest = JSON.parse(readFileSync(join(next, '.vite/manifest.json'), 'utf8')) as Manifest;
   const nextShell = currentManifest['index.html']!.file;
   writeFileSync(
@@ -82,6 +105,12 @@ function versions(previousRelease = false) {
   }
   for (const [before, after] of renamed)
     renameSync(join(next, 'assets', before), join(next, 'assets', after));
+  compress(
+    next,
+    nextCompressed.map((file) =>
+      file.replace(/^assets\/(.+)$/, (_path, name: string) => `assets/${renamed.get(name) ?? name}`),
+    ),
+  );
   const indexRevision = createHash('md5')
     .update(readFileSync(join(next, 'index.html')))
     .digest('hex');
@@ -482,7 +511,7 @@ test('a deployment that truly lacks a screen shows Reload without looping', asyn
   await ready(page);
   const route = manifest['src/screens/PasswordResetScreen.tsx']!.file;
   swap();
-  rmSync(join(active, 'assets', renamed.get(basename(route))!));
+  removeAsset(renamed.get(basename(route))!);
   const loads = countLoads(page);
   await navigate(page);
   await repaired(page, loads, "This screen couldn't load");
@@ -562,7 +591,7 @@ test('a deployment missing its entry script keeps a readable recovery screen', a
   await ready(page);
   const entry = manifest['index.html']!.file;
   swap();
-  rmSync(join(active, 'assets', renamed.get(basename(entry))!));
+  removeAsset(renamed.get(basename(entry))!);
   const loads = countLoads(page);
   await page.reload();
   await expect(page.getByRole('heading', { name: "This screen couldn't load", exact: true })).toBeVisible();
@@ -576,7 +605,7 @@ test('a first visit with a missing entry script shows recovery without an error 
   await page.setViewportSize({ width: 390, height: 844 });
   const entry = manifest['index.html']!.file;
   swap();
-  rmSync(join(active, 'assets', renamed.get(basename(entry))!));
+  removeAsset(renamed.get(basename(entry))!);
   const loads = countLoads(page);
   await page.goto(`${address}/sign-in`);
   await expect(page.getByRole('heading', { name: "This screen couldn't load", exact: true })).toBeVisible({
@@ -596,7 +625,7 @@ test('an app repair into a deployment missing its entry script loads only once',
   await ready(page);
   const entry = manifest['index.html']!.file;
   swap();
-  rmSync(join(active, 'assets', renamed.get(basename(entry))!));
+  removeAsset(renamed.get(basename(entry))!);
   const loads = countLoads(page);
   // Updating a worker with an incomplete precache must finish before repair navigates this document.
   await Promise.all([page.waitForEvent('domcontentloaded'), navigate(page)]);
@@ -633,7 +662,7 @@ test('a deployment missing its startup catalog keeps readable recovery text', as
   await ready(page);
   const catalog = manifest['src/locales/en-US/messages.po?shell']!.file;
   swap();
-  rmSync(join(active, 'assets', renamed.get(basename(catalog))!));
+  removeAsset(renamed.get(basename(catalog))!);
   const loads = countLoads(page);
   await page.reload();
   await repaired(page, () => loads() - 1, "This screen couldn't load");

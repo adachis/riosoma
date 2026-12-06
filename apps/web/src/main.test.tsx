@@ -48,6 +48,7 @@ vi.mock('./i18n', async () => {
 vi.mock('./session', () => ({ appliedSettings: vi.fn(), sessionQuery: {}, setupStatusQuery: {} }));
 vi.mock('./preferences', () => ({
   rememberedLocale: () => 'en-US',
+  rememberedTheme: () => null,
   rememberLocale: vi.fn(),
   themeFor: vi.fn(),
 }));

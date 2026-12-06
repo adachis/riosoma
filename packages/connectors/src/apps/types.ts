@@ -11,6 +11,21 @@ import type { GraphQlNestedConnection } from '../api/graphql.js';
 export type AppValueProjection =
   | string
   | {
+      /** Show stored values as a definition's option names, joining a list of values as text. */
+      options: {
+        /** The answer member holding the stored value or list of values. */
+        path: string;
+        /** The definition member holding the option list. */
+        definitions: string;
+        /** The option member equal to a stored value. */
+        value: string;
+        /** The option member shown in its place. */
+        name: string;
+        /** Joins the names of a list value. */
+        separator: string;
+      };
+    }
+  | {
       discriminator: string;
       variants: Readonly<
         Record<
@@ -35,11 +50,18 @@ export interface AppRecordProjection {
     /** Lists use this field as their stable ID, including nested child definitions. */
     id?: string;
     children?: string;
+    /** Definitions whose value at this path is one of these values create no column. */
+    exclude?: { path: string; values: readonly (string | number | boolean)[] };
     query?: RestEndpoint['query'];
     paging?: RestEndpoint['paging'];
   };
   member: string;
   label: string;
+  /**
+   * The definition property holding what people call the column, when its name is an ID.  The
+   * label names a new field and is what the column picker shows; matching stays by the ID.
+   */
+  labelFrom?: string;
   fallback: string;
   value: AppValueProjection;
   /** List members identify their definition through this path. */
@@ -47,6 +69,8 @@ export interface AppRecordProjection {
   fields?: Readonly<Record<string, string>>;
   additional?: readonly { member: string; id?: string; value: AppValueProjection; prefix: string }[];
   keep: readonly string[];
+  /** An answer whose definition no longer exists is left out instead of failing the read. */
+  unknown?: 'skip';
 }
 
 export type AppObject = {
@@ -54,7 +78,7 @@ export type AppObject = {
   key: string;
   label?: string;
   singleRecord?: boolean;
-  /** Some APIs omit a list member when its company has no records. */
+  /** Some APIs return a missing or null list when a company has no records. */
   emptyRecords?: boolean;
   dateEncoding?: 'dotnet';
   labelMessageId?: string;
@@ -63,8 +87,12 @@ export type AppObject = {
   keep?: readonly string[];
   /** Omit these member names at every depth, including inside lists. */
   omit?: readonly string[];
+  /** Records whose value at this path is one of these values are left out of every read. */
+  drop?: { path: string; values: readonly (string | number | boolean)[] };
   /** A test probe with a declared permission can defer sign-in proof to another readable object. */
   permission?: string;
+  /** Apps with plan or role requirements can explain them in the reader's language. */
+  permissionMessageId?: string;
   /** Replace related objects with a leaf value or joined leaves from a list. */
   fields?: Record<string, string | { path: string; item: string; separator: string } | { exists: string }>;
   projection?: AppRecordProjection;
@@ -77,10 +105,31 @@ export type AppObject = {
       name: string;
       pattern: string;
     };
+    /** Read paged definitions for typed fields stored in a map or at the record root. */
+    customFields?: {
+      endpoint: RestEndpoint;
+      id: string;
+      name: string;
+      pattern: string;
+      atRoot?: boolean;
+    };
     richText?: 'atlassian-document';
   };
 } & (
-  | { endpoint: RestEndpoint }
+  | {
+      endpoint: RestEndpoint;
+      /** Lists requiring a parent ID still appear as one account-wide object. */
+      parents?: {
+        endpoints: readonly RestEndpoint[];
+        id: string;
+        /** Known child columns that may be absent from sampled records. */
+        columns?: readonly string[];
+        batchSize?: number;
+        distinct?: boolean;
+        /** A single parent's ID can link a row and form its key when it has no global ID. */
+        link?: { column: string; keyParts?: readonly string[] };
+      };
+    }
   | {
       graphql: Omit<GraphQlConnection, 'kind' | 'baseUrl' | 'auth' | 'requestsPerSecond'>;
       nestedConnections?: readonly GraphQlNestedConnection[];
@@ -136,6 +185,16 @@ export interface AppDiscovery {
 /** Presets describe requests.  The frame performs discovery and delegates every request. */
 export interface AppPreset {
   catalog: AppCatalogEntry;
+  /**
+   * An app that offers both a key and a connected account reads the account's own API origin
+   * with its bearer token.  The key target below stays exactly as it was.
+   */
+  connected?: {
+    /** The account value holding the company's validated https origin, on the app's domain. */
+    address: { accountValue: string; domain: string };
+    /** Path prefixes the company host serves elsewhere, applied to every endpoint path. */
+    paths?: readonly { from: string; to: string }[];
+  };
   target: {
     address:
       | string
@@ -162,6 +221,8 @@ export interface AppPreset {
     message: { path: string; pattern: RegExp };
   };
   permissionDenied?: {
+    /** Additional HTTP statuses that mean a feature or its data is inaccessible. */
+    statuses?: readonly number[];
     /** Some apps use a response code instead of HTTP 403 for missing permissions. */
     code?: { path: string; values: readonly string[] };
     /** A field contains permission names, or the first capture contains a comma-separated list. */
@@ -193,7 +254,7 @@ export interface AppPreset {
     /** Required strings read from JSON paths fill {value:name} placeholders for this call only. */
     values: Readonly<Record<string, string>>;
   };
-  response?: { code: string; success: number; message: string; denied: readonly number[] };
+  response?: { code: string; success: number | boolean; message: string; denied: readonly number[] };
   fault?: {
     errors: string;
     code: string;

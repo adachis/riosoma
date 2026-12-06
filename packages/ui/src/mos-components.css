@@ -1,0 +1,388 @@
+/* Draw action paint inside a stable interactive target. */
+@layer rio.components {
+  @media (forced-colors: none) {
+    :root[data-theme-skin='mos'] {
+      & :is(.rio-button, .rio-field, .rio-select, .rio-combobox) {
+        --rio-control-height: var(--rio-skin-height);
+        --rio-control-height-sm: var(--rio-skin-height-sm);
+        --rio-control-height-lg: var(--rio-skin-height-lg);
+      }
+
+      & :is(.rio-field, .rio-select, .rio-combobox) > .rio-label,
+      & .rio-field__label > .rio-label {
+        color: var(--rio-aa-text, var(--rio-text));
+        font-family: var(--rio-c-field-label-font, var(--rio-skin-button-font));
+        font-size: var(--rio-c-field-label-size, var(--rio-text-sm));
+        font-style: var(--rio-c-field-label-style, normal);
+        font-weight: var(--rio-c-field-label-weight, var(--rio-skin-ui-weight));
+        letter-spacing: var(--rio-c-field-label-tracking, normal);
+        text-transform: var(--rio-c-field-label-case, none);
+      }
+
+      & :is(.rio-field__control, .rio-select__trigger, .rio-combobox__group) {
+        --rio-field-border: var(--rio-field-edge, var(--rio-c-field-edge, 1px solid var(--rio-aa-border)));
+        --rio-field-background: var(--rio-field-fill, var(--rio-c-field-fill, var(--rio-skin-field)));
+        --rio-field-padding: max(var(--rio-space-2), var(--rio-skin-control-padding));
+
+        min-inline-size: 0;
+        border: var(--rio-field-border);
+        border-block-end: var(--rio-field-block-end, var(--rio-field-border));
+        border-radius: var(--rio-field-radius, var(--rio-c-field-radius, var(--rio-skin-control-radius)));
+        background-color: var(--rio-field-background);
+        background-image: none;
+        box-shadow: var(--rio-field-shadow, var(--rio-c-field-shadow, none));
+        color: var(--rio-aa-text, var(--rio-text));
+        font-family: var(--rio-field-font, var(--rio-c-field-type-font, var(--rio-font-body)));
+        font-size: var(--rio-field-size, var(--rio-c-field-type-size, var(--rio-text-lg)));
+        font-weight: var(--rio-field-weight, var(--rio-c-field-type-weight, var(--rio-weight-regular)));
+        transition:
+          border-color var(--rio-c-motion-hover-duration, 0ms) var(--rio-c-motion-hover-easing, ease),
+          box-shadow var(--rio-c-motion-hover-duration, 0ms) var(--rio-c-motion-hover-easing, ease);
+      }
+
+      & .rio-field__control,
+      & .rio-select__trigger,
+      & .rio-combobox__input {
+        padding-inline-start: var(--rio-field-padding);
+      }
+
+      & .rio-text-field .rio-field__control:not(:has(.rio-field__icon))::before {
+        flex: 0 0 var(--rio-space-2);
+        block-size: var(--rio-space-3);
+        background-image: var(--rio-c-field-motif);
+        background-position:
+          center top,
+          center bottom;
+        background-size: 100% 50%;
+        background-repeat: no-repeat;
+        content: var(--rio-c-field-motif-content, none);
+      }
+
+      & .rio-text-field .rio-field__control:dir(rtl)::before {
+        scale: -1 1;
+      }
+
+      & .rio-select__trigger {
+        --rio-field-size: var(--rio-c-field-select-type-size);
+        --rio-field-font: var(--rio-c-field-select-type-font);
+        --rio-field-weight: var(--rio-c-field-select-type-weight);
+        --rio-field-fill: var(--rio-c-field-select-fill);
+        --rio-field-edge: var(--rio-c-field-select-edge);
+        --rio-field-block-end: var(--rio-c-field-select-block-end);
+        --rio-field-radius: var(--rio-c-field-select-radius);
+        --rio-field-shadow: var(--rio-c-field-select-shadow);
+
+        padding-inline-end: var(--rio-field-padding);
+      }
+
+      /* A chosen value that wraps makes the select a field of several lines, so it takes a text
+         area's corners, which a theme of pill-shaped fields keeps small enough for the lines. */
+      & .rio-select__trigger[data-multiline] {
+        --rio-field-radius: var(--rio-c-field-area-radius, var(--rio-c-field-select-radius));
+      }
+
+      & .rio-field__control,
+      & .rio-combobox__group {
+        --rio-field-block-end: var(--rio-c-field-block-end);
+      }
+
+      & .rio-field__control:has(textarea) {
+        --rio-field-size: var(--rio-c-field-area-type-size);
+        --rio-field-font: var(--rio-c-field-area-type-font);
+        --rio-field-weight: var(--rio-c-field-area-type-weight);
+        --rio-field-fill: var(--rio-c-field-area-fill);
+        --rio-field-edge: var(--rio-c-field-area-edge);
+        --rio-field-block-end: var(--rio-c-field-area-block-end);
+        --rio-field-radius: var(--rio-c-field-area-radius);
+        --rio-field-shadow: var(--rio-c-field-area-shadow);
+      }
+
+      & .rio-combobox__input {
+        color: inherit;
+      }
+
+      &
+        :is(.rio-field__control, .rio-select__trigger, .rio-combobox__group):not(
+          [data-disabled]
+        )[data-hovered] {
+        border-color: var(--rio-aa-text-muted);
+      }
+
+      & .rio-select__marker {
+        display: var(--rio-c-field-select-marker, none);
+      }
+
+      & .rio-select__chevron {
+        display: var(--rio-c-field-select-chevron, block);
+      }
+
+      & .rio-select__trigger:not([data-disabled]):is([data-hovered], [data-pressed], [aria-expanded='true']) {
+        background-image: linear-gradient(var(--rio-hover), var(--rio-hover));
+      }
+
+      & .rio-select__trigger:not([data-disabled])[data-pressed] {
+        background-image: linear-gradient(var(--rio-pressed), var(--rio-pressed));
+      }
+
+      &
+        :is(
+          .rio-field[data-invalid] .rio-field__control,
+          .rio-select[data-invalid] .rio-select__trigger,
+          .rio-combobox[data-invalid] .rio-combobox__group
+        ) {
+        border-color: var(--rio-c-field-invalid-ink, var(--rio-aa-danger-text));
+      }
+
+      &
+        :is(
+          .rio-field[data-readonly] .rio-field__control,
+          .rio-combobox[data-readonly] .rio-combobox__group
+        ) {
+        background-color: var(--rio-surface-sunken);
+      }
+
+      &
+        :is(.rio-field__control, .rio-select__trigger, .rio-combobox__group):is(
+          [data-focus-visible],
+          :focus-visible
+        ),
+      & :is(.rio-field__control, .rio-combobox__group):has(:is(input, textarea):focus-visible) {
+        outline: var(--rio-c-field-focus-outline, 2px solid var(--rio-aa-focus));
+        outline-offset: var(--rio-c-field-focus-offset, 2px);
+      }
+
+      &
+        :is(
+          .rio-field[data-disabled] .rio-field__control,
+          .rio-select__trigger[data-disabled],
+          .rio-combobox__group[data-disabled]
+        ) {
+        border-color: var(--rio-aa-border);
+        background-color: var(--rio-surface-sunken);
+        box-shadow: none;
+        color: var(--rio-aa-text-muted);
+        opacity: 1;
+      }
+
+      & .rio-button {
+        --rio-button-padding: var(--rio-space-2);
+        --rio-button-press-easing: var(--rio-c-button-press-easing, var(--rio-c-motion-press-easing, ease));
+
+        border-radius: var(--rio-button-radius, var(--rio-skin-control-radius));
+        padding-inline: max(
+          var(--rio-button-padding),
+          var(--rio-skin-control-padding),
+          var(--rio-button-label-inset, 0px)
+        );
+        font-family: var(--rio-c-button-label-font, var(--rio-skin-button-font));
+        font-weight: var(--rio-c-button-label-weight, var(--rio-skin-ui-weight));
+      }
+
+      & .rio-button[data-size='lg'] {
+        --rio-button-padding: var(--rio-space-3);
+      }
+
+      & .rio-button:not([data-icon-only]) {
+        font-size: var(--rio-c-button-label-size, inherit);
+        font-style: var(--rio-c-button-label-style, normal);
+        letter-spacing: var(--rio-c-button-label-tracking, normal);
+        text-transform: var(--rio-c-button-label-case, none);
+      }
+
+      & .rio-button {
+        --rio-button-fill: var(--rio-button-fill-rest);
+        --rio-button-shadow: var(--rio-button-shadow-rest);
+        --rio-button-ink: var(--rio-button-ink-rest);
+
+        isolation: isolate;
+        border-color: transparent;
+        background: none;
+        color: var(--rio-button-ink, var(--rio-aa-text, var(--rio-text)));
+        box-shadow: none;
+      }
+
+      & .rio-button::before {
+        position: absolute;
+        z-index: -1;
+        inset: -1px;
+        border: var(--rio-button-edge, 1px solid transparent);
+        border-radius: inherit;
+        clip-path: var(--rio-button-clip, none);
+        border-block-start: var(--rio-button-block-start, var(--rio-button-edge));
+        border-block-end: var(--rio-button-block-end, var(--rio-button-edge));
+        border-color: var(--rio-button-edge-color, var(--rio-button-edge-color-rest, var(--rio-aa-border)));
+        background-color: var(--rio-button-fill, transparent);
+        background-image: var(--rio-button-state-motif, var(--rio-button-motif, none));
+        background-position: center top;
+        background-repeat: no-repeat;
+        background-size: 100% 2px;
+        box-shadow: var(--rio-button-shadow, none);
+        pointer-events: none;
+        content: '';
+      }
+
+      & .rio-button[data-variant='primary']:not([data-focus-visible], :focus-visible)::before {
+        outline: var(--rio-c-button-primary-rest-frame-outline, none);
+        outline-offset: var(--rio-c-button-primary-rest-frame-offset, 0);
+      }
+
+      & .rio-button:is([data-focus-visible], :focus-visible) {
+        outline: var(--rio-c-button-focus-outline, 2px solid var(--rio-aa-focus));
+        outline-offset: var(--rio-c-button-focus-offset, 2px);
+      }
+
+      & .rio-button:not([data-disabled], [data-pending])[data-hovered] {
+        --rio-button-fill: var(--rio-button-fill-hover, var(--rio-button-fill-rest));
+        --rio-button-edge-color: var(--rio-button-edge-color-hover, var(--rio-aa-focus));
+        --rio-button-shadow: var(--rio-button-shadow-hover, var(--rio-button-shadow-rest));
+        --rio-button-ink: var(--rio-button-ink-hover, var(--rio-button-ink-rest));
+      }
+
+      & .rio-button:not([data-disabled], [data-pending])[data-pressed] {
+        --rio-button-fill: var(--rio-button-fill-press, var(--rio-button-fill-rest));
+        --rio-button-edge-color: var(--rio-button-edge-color-press, var(--rio-button-edge-color-rest));
+        --rio-button-shadow: var(--rio-button-shadow-press, none);
+        --rio-button-ink: var(--rio-button-ink-press, var(--rio-button-ink-rest));
+        --rio-button-paint-transform: var(--rio-button-transform-press, var(--rio-c-button-press-transform));
+      }
+
+      & .rio-button::before,
+      & .rio-button .rio-button__content {
+        transform: var(--rio-button-paint-transform, none);
+      }
+
+      & .rio-button::before {
+        transition:
+          border-color var(--rio-c-motion-hover-duration, 0ms) var(--rio-c-motion-hover-easing, ease),
+          box-shadow var(--rio-c-motion-hover-duration, 0ms) var(--rio-c-motion-hover-easing, ease),
+          transform var(--rio-c-motion-press-duration, 0ms) var(--rio-button-press-easing);
+      }
+
+      & .rio-button .rio-button__content {
+        pointer-events: none;
+        transition: transform var(--rio-c-motion-press-duration, 0ms) var(--rio-button-press-easing);
+      }
+
+      & .rio-button[data-variant='danger'] {
+        --rio-button-fill-rest: var(--rio-surface);
+        --rio-button-shadow-rest: var(--rio-c-button-secondary-shadow);
+        --rio-button-ink-rest: var(--rio-aa-danger-text);
+        --rio-button-edge: var(--rio-c-button-secondary-edge, 1px solid var(--rio-aa-border));
+        --rio-button-edge-color-rest: var(--rio-aa-danger-text);
+        --rio-button-radius: var(--rio-c-button-secondary-radius);
+        --rio-button-clip: var(--rio-c-button-secondary-clip);
+        --rio-button-block-start: var(--rio-c-button-secondary-block-start);
+        --rio-button-block-end: var(--rio-c-button-secondary-block-end);
+        --rio-button-shadow-press: var(--rio-c-button-secondary-shadow-press);
+        --rio-button-transform-press: var(--rio-c-button-secondary-transform-press);
+      }
+
+      & .rio-button[data-disabled] {
+        --rio-button-fill: var(--rio-surface-sunken);
+        --rio-button-ink: var(--rio-aa-text-muted);
+        --rio-button-edge-color: var(--rio-aa-border);
+        --rio-button-shadow: var(--rio-c-button-disabled-shadow, none);
+        --rio-button-state-motif: var(--rio-c-button-disabled-motif, none);
+      }
+
+      & .rio-button__spinner {
+        animation-duration: var(--rio-c-button-loading-duration, 700ms);
+      }
+
+      & .rio-button[data-variant='primary']:not([data-icon-only]) {
+        --rio-button-label-inset: var(--rio-c-button-primary-padding);
+      }
+
+      & .rio-button[data-variant='primary'] {
+        --rio-button-fill-rest: var(--rio-c-button-primary-fill);
+        --rio-button-shadow-rest: var(--rio-c-button-primary-shadow);
+        --rio-button-ink-rest: var(--rio-c-button-primary-ink);
+        --rio-button-edge: var(--rio-c-button-primary-edge, 1px solid var(--rio-aa-border));
+        --rio-button-edge-color-rest: var(--rio-c-button-primary-edge-color, var(--rio-aa-border));
+        --rio-button-radius: var(--rio-c-button-primary-radius);
+        --rio-button-clip: var(--rio-c-button-primary-clip);
+        --rio-button-block-start: var(--rio-c-button-primary-block-start);
+        --rio-button-block-end: var(--rio-c-button-primary-block-end);
+        --rio-button-motif: var(--rio-c-button-primary-motif);
+        --rio-button-fill-hover: var(--rio-c-button-primary-fill-hover);
+        --rio-button-edge-color-hover: var(--rio-c-button-primary-edge-color-hover);
+        --rio-button-shadow-hover: var(--rio-c-button-primary-shadow-hover);
+        --rio-button-ink-hover: var(--rio-c-button-primary-ink-hover);
+        --rio-button-fill-press: var(--rio-c-button-primary-fill-press);
+        --rio-button-edge-color-press: var(--rio-c-button-primary-edge-color-press);
+        --rio-button-shadow-press: var(--rio-c-button-primary-shadow-press);
+        --rio-button-ink-press: var(--rio-c-button-primary-ink-press);
+        --rio-button-transform-press: var(--rio-c-button-primary-transform-press);
+      }
+
+      & .rio-button[data-variant='secondary']:not([data-icon-only]) {
+        --rio-button-fill-rest: var(--rio-c-button-secondary-fill);
+        --rio-button-shadow-rest: var(--rio-c-button-secondary-shadow);
+        --rio-button-ink-rest: var(--rio-c-button-secondary-ink);
+        --rio-button-edge: var(--rio-c-button-secondary-edge, 1px solid var(--rio-aa-border));
+        --rio-button-edge-color-rest: var(--rio-c-button-secondary-edge-color, var(--rio-aa-border));
+        --rio-button-radius: var(--rio-c-button-secondary-radius);
+        --rio-button-clip: var(--rio-c-button-secondary-clip);
+        --rio-button-block-start: var(--rio-c-button-secondary-block-start);
+        --rio-button-block-end: var(--rio-c-button-secondary-block-end);
+        --rio-button-motif: var(--rio-c-button-secondary-motif);
+        --rio-button-fill-hover: var(--rio-c-button-secondary-fill-hover);
+        --rio-button-edge-color-hover: var(--rio-c-button-secondary-edge-color-hover);
+        --rio-button-shadow-hover: var(--rio-c-button-secondary-shadow-hover);
+        --rio-button-ink-hover: var(--rio-c-button-secondary-ink-hover);
+        --rio-button-fill-press: var(--rio-c-button-secondary-fill-press);
+        --rio-button-edge-color-press: var(--rio-c-button-secondary-edge-color-press);
+        --rio-button-shadow-press: var(--rio-c-button-secondary-shadow-press);
+        --rio-button-ink-press: var(--rio-c-button-secondary-ink-press);
+        --rio-button-transform-press: var(--rio-c-button-secondary-transform-press);
+      }
+
+      & .rio-button[data-variant='quiet']:not([data-icon-only]) {
+        text-decoration-line: var(--rio-c-button-quiet-decoration, none);
+        text-decoration-thickness: var(--rio-c-button-quiet-decoration-thickness, auto);
+        text-underline-offset: 0.2em;
+        --rio-button-fill-rest: var(--rio-c-button-quiet-fill);
+        --rio-button-shadow-rest: var(--rio-c-button-quiet-shadow);
+        --rio-button-ink-rest: var(--rio-c-button-quiet-ink);
+        --rio-button-edge: var(--rio-c-button-quiet-edge, 0px solid transparent);
+        --rio-button-edge-color-rest: var(--rio-c-button-quiet-edge-color, transparent);
+        --rio-button-radius: var(--rio-c-button-quiet-radius);
+        --rio-button-clip: var(--rio-c-button-quiet-clip);
+        --rio-button-block-start: var(--rio-c-button-quiet-block-start);
+        --rio-button-block-end: var(--rio-c-button-quiet-block-end);
+        --rio-button-motif: var(--rio-c-button-quiet-motif);
+        --rio-button-fill-hover: var(--rio-c-button-quiet-fill-hover);
+        --rio-button-edge-color-hover: var(--rio-c-button-quiet-edge-color-hover);
+        --rio-button-shadow-hover: var(--rio-c-button-quiet-shadow-hover);
+        --rio-button-ink-hover: var(--rio-c-button-quiet-ink-hover);
+        --rio-button-fill-press: var(--rio-c-button-quiet-fill-press);
+        --rio-button-edge-color-press: var(--rio-c-button-quiet-edge-color-press);
+        --rio-button-shadow-press: var(--rio-c-button-quiet-shadow-press);
+        --rio-button-ink-press: var(--rio-c-button-quiet-ink-press);
+        --rio-button-transform-press: var(--rio-c-button-quiet-transform-press);
+      }
+
+      & .rio-button[data-icon-only]:not([data-variant='primary'], [data-variant='danger']) {
+        --rio-button-fill-rest: var(--rio-c-button-icon-fill);
+        --rio-button-shadow-rest: var(--rio-c-button-icon-shadow);
+        --rio-button-ink-rest: var(--rio-c-button-icon-ink);
+        --rio-button-edge: var(--rio-c-button-icon-edge, 1px solid var(--rio-aa-border));
+        --rio-button-edge-color-rest: var(--rio-c-button-icon-edge-color, var(--rio-aa-border));
+        --rio-button-radius: var(--rio-c-button-icon-radius);
+        --rio-button-clip: var(--rio-c-button-icon-clip);
+        --rio-button-block-start: var(--rio-c-button-icon-block-start);
+        --rio-button-block-end: var(--rio-c-button-icon-block-end);
+        --rio-button-motif: var(--rio-c-button-icon-motif);
+        --rio-button-fill-hover: var(--rio-c-button-icon-fill-hover);
+        --rio-button-edge-color-hover: var(--rio-c-button-icon-edge-color-hover);
+        --rio-button-shadow-hover: var(--rio-c-button-icon-shadow-hover);
+        --rio-button-ink-hover: var(--rio-c-button-icon-ink-hover);
+        --rio-button-fill-press: var(--rio-c-button-icon-fill-press);
+        --rio-button-edge-color-press: var(--rio-c-button-icon-edge-color-press);
+        --rio-button-shadow-press: var(--rio-c-button-icon-shadow-press);
+        --rio-button-ink-press: var(--rio-c-button-icon-ink-press);
+        --rio-button-transform-press: var(--rio-c-button-icon-transform-press);
+      }
+    }
+  }
+}

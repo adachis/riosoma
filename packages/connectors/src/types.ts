@@ -2,6 +2,8 @@ import type { DocumentRequest } from './nosql/connector.js';
 import type { SearchRequest } from './http-engines/search.js';
 import type {
   CellValue,
+  ReportSetupOperation,
+  ReportSetupResult,
   SourceColumn,
   SourceConnection,
   SourceKind,
@@ -19,7 +21,12 @@ export interface ConnectorContext {
   /** Provider account values are resolved by the server for this operation only. */
   accountValues?: Readonly<Record<string, string>>;
   /** The server turns a refused account into a reconnect message naming its owner. */
-  onAuthRefused?(): Promise<never>;
+  onAuthRefused?(failedToken?: string): Promise<never>;
+  /** The server renews a connected account after the API refuses its access token. */
+  onTokenRenew?(failedToken: string): Promise<{
+    accessToken: string;
+    accountValues?: Readonly<Record<string, string>>;
+  }>;
   signal?: AbortSignal;
   /** Milliseconds before a call gives up (default 30 seconds; reads apply it per batch) */
   timeoutMs?: number;
@@ -43,6 +50,7 @@ export interface Validators {
   projection?: string;
   pending?: { validators: Validators | null; incremental: boolean };
   lastModified?: string;
+  reportRange?: { start: string; end: string };
 }
 
 export interface ReadOptions {
@@ -62,6 +70,7 @@ export interface ReadOptions {
   /** Hears the validators this read's answer gave, to keep for the next one */
   onValidators?(validators: Validators): void;
   onIncremental?(): void;
+  onWarning?(messageKey: string): void;
 }
 
 /** A read found nothing changed since the validators it was given, so there are no rows to give. */
@@ -83,6 +92,8 @@ export interface SourcePreviewRows {
   columns: SourceColumn[];
   rows: CellValue[][];
   rowEstimate: number | null;
+  /** A parent-list sample never reached the child endpoint because every parent list was empty. */
+  childUnproven?: boolean;
 }
 
 /**
@@ -94,6 +105,7 @@ export interface Connector {
   /** Climbs the test steps in order and stops at the first failure; never throws for a failure */
   test(ctx: ConnectorContext): Promise<SourceTestResult>;
   listObjects(ctx: ConnectorContext): Promise<SourceObject[]>;
+  reportSetup?(ctx: ConnectorContext, action: ReportSetupOperation): Promise<ReportSetupResult>;
   describe(ctx: ConnectorContext, select: SourceSelect): Promise<SourceColumn[]>;
   preview(ctx: ConnectorContext, select: SourceSelect, limit: number): Promise<SourcePreviewRows>;
   /** Column sets the source declares unique, primary key first; empty for queries and views */
@@ -127,6 +139,8 @@ export interface LiveSession {
 
 /** Why a connector call failed, as a message key people can act on plus the driver's words. */
 export class ConnectorError extends Error {
+  /** The HTTP status behind the failure, when the transport saw one. */
+  status?: number;
   constructor(
     readonly messageKey: string,
     readonly detail?: string,

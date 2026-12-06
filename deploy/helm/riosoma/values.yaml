@@ -24,7 +24,7 @@ fullnameOverride: ''
 #   - persistence.accessMode ReadWriteMany, or persistence.enabled false once the above are set,
 #     since a ReadWriteOnce volume attaches to one node
 #   - strategy.type RollingUpdate
-#   - RIOSOMA_FILES_STORAGE left at postgres, set to s3 or azure-blob, or RIOSOMA_FILES_DIR on a volume
+#   - RIOSOMA_FILES_STORAGE left at postgres, set to s3, azure-blob, or gcs, or RIOSOMA_FILES_DIR on a volume
 #     every replica shares
 # Shared view rate limits and the view cache are kept per replica.
 replicaCount: 1
@@ -45,8 +45,8 @@ settings:
   RIOSOMA_TRUST_PROXY: ''
 
 # Secret settings: RIOSOMA_SECRET_KEY, RIOSOMA_DATABASE_URL, RIOSOMA_DATABASE_PROFILE,
-# RIOSOMA_SMTP_URL, RIOSOMA_SETUP_TOKEN, RIOSOMA_FILES_S3_SECRET_ACCESS_KEY, and
-# RIOSOMA_FILES_AZURE_ACCOUNT_KEY.
+# RIOSOMA_SMTP_URL, RIOSOMA_SETUP_TOKEN, RIOSOMA_FILES_S3_SECRET_ACCESS_KEY,
+# RIOSOMA_FILES_AZURE_ACCOUNT_KEY, and RIOSOMA_FILES_GCS_SERVICE_ACCOUNT_JSON.
 secret:
   # The name of a Secret you manage, whose keys are setting names.  The chart then makes no Secret
   # of its own, so include RIOSOMA_SECRET_KEY in yours or the server keeps its key in /config.

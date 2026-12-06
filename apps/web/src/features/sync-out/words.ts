@@ -35,14 +35,10 @@ const COLUMN_TYPE_IDS: Record<string, { id: string; message: string }> = {
   currency: { id: 'syncOut.type.currency', message: 'Currency' },
   percent: { id: 'syncOut.type.percent', message: 'Percent' },
   checkbox: { id: 'syncOut.type.checkbox', message: 'Checkbox' },
-  CHECKBOX: { id: 'syncOut.type.checkbox', message: 'Checkbox' },
   date: { id: 'syncOut.type.date', message: 'Date' },
-  DATE: { id: 'syncOut.type.date', message: 'Date' },
   dateTime: { id: 'syncOut.type.dateTime', message: 'Date and time' },
   singleSelect: { id: 'syncOut.type.singleSelect', message: 'Single select' },
   multipleSelects: { id: 'syncOut.type.multipleSelect', message: 'Multiple select' },
-  PICKLIST: { id: 'syncOut.type.dropdown', message: 'Dropdown' },
-  MULTI_PICKLIST: { id: 'syncOut.type.multiDropdown', message: 'Multi-select dropdown' },
   email: { id: 'syncOut.type.email', message: 'Email' },
   url: { id: 'syncOut.type.url', message: 'Link' },
   phoneNumber: { id: 'syncOut.type.phone', message: 'Phone' },
@@ -111,6 +107,20 @@ export function useSyncOutWords() {
 
   /** The outside column type's label, or its own service name when the map has none. */
   function columnType(serviceType: string): string {
+    switch (serviceType) {
+      case 'TEXT_NUMBER':
+        return t({ id: 'syncOut.type.textNumber', message: 'Text or number' });
+      case 'CHECKBOX':
+        return t({ id: 'syncOut.type.checkbox', message: 'Checkbox' });
+      case 'DATE':
+        return t({ id: 'syncOut.type.date', message: 'Date' });
+      case 'PICKLIST':
+        return t({ id: 'syncOut.type.dropdown', message: 'Dropdown' });
+      case 'MULTI_PICKLIST':
+        return t({ id: 'syncOut.type.multiDropdown', message: 'Multi-select dropdown' });
+      case 'CONTACT_LIST':
+        return t({ id: 'syncOut.type.contact', message: 'Contact' });
+    }
     const entry = COLUMN_TYPE_IDS[serviceType];
     return entry ? i18n._({ id: entry.id, message: entry.message }) : serviceType;
   }
@@ -121,5 +131,36 @@ export function useSyncOutWords() {
     return write === 'text' ? t({ id: 'syncOut.columns.asText', message: `${type}, sent as text` }) : type;
   }
 
-  return { locale, moment, interval, counts, outcomes, trigger, columnType, columnTypeLine };
+  function removalLabel(kind: DestinationKind): string {
+    return kind === 'smartsheet'
+      ? t({ id: 'syncOut.smartsheet.removal.label', message: 'Report rows for manual removal' })
+      : t({ id: 'syncOut.form.removeMissing', message: 'Remove rows that leave the view' });
+  }
+
+  function removalHelp(kind: DestinationKind): string {
+    return kind === 'smartsheet'
+      ? t({
+          id: 'syncOut.smartsheet.removal.help',
+          message:
+            'When a record leaves the view, the sync flags its row for you to review and remove in Smartsheet.',
+        })
+      : t({
+          id: 'syncOut.form.removeMissing.help',
+          message:
+            'When a record is deleted or stops matching the view’s filters, its row is removed there too.',
+        });
+  }
+
+  return {
+    locale,
+    moment,
+    interval,
+    counts,
+    outcomes,
+    trigger,
+    columnType,
+    columnTypeLine,
+    removalLabel,
+    removalHelp,
+  };
 }

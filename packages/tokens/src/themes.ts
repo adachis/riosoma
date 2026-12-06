@@ -7,6 +7,7 @@ export interface SchemeInfo {
   id: string;
   name: string;
   appearance: 'light' | 'dark';
+  palette?: string;
 }
 
 export interface ThemeManifest {
@@ -18,6 +19,11 @@ export interface ThemeManifest {
   modes: string[];
   defaultMode: string | null;
   surfaces: string[];
+  skin?: 'mos';
+  defaultSchemes?: Partial<Record<SchemeInfo['appearance'], string>>;
+  schemeAliases?: Record<string, string>;
+  legacyDefaultScheme?: string;
+  legacyModeAliases?: Record<string, Record<string, string>>;
 }
 
 export interface ThemeIndexEntry {
@@ -40,27 +46,88 @@ export const DEFAULT_THEME: ThemeChoice = { theme: 'nature', scheme: 'grove' };
 
 const LINK_ID = 'rio-theme';
 const STORAGE_KEY = 'rio.theme';
+const THEME_SLUG = /^[a-z0-9-]{1,64}$/;
+
+export function resolveScheme(manifest: ThemeManifest, scheme?: string, mode?: string): string {
+  const legacyScheme = scheme ?? manifest.legacyDefaultScheme;
+  const modes = manifest.legacyModeAliases;
+  const byMode =
+    legacyScheme && modes && Object.hasOwn(modes, legacyScheme) ? modes[legacyScheme] : undefined;
+  const aliases = manifest.schemeAliases;
+  const candidate =
+    mode && byMode && Object.hasOwn(byMode, mode)
+      ? byMode[mode]
+      : scheme && aliases && Object.hasOwn(aliases, scheme)
+        ? aliases[scheme]
+        : scheme;
+  return manifest.schemes.find((item) => item.id === candidate)?.id ?? manifest.defaultScheme;
+}
+
+/** Use the selected palette in its own appearance and the style's default in the other. */
+export function schemeForAppearance(
+  manifest: ThemeManifest,
+  appearance: SchemeInfo['appearance'],
+  scheme?: string,
+  mode?: string,
+): SchemeInfo | undefined {
+  const selected = resolveScheme(manifest, scheme, mode);
+  return (
+    manifest.schemes.find((item) => item.appearance === appearance && item.id === selected) ??
+    manifest.schemes.find(
+      (item) => item.appearance === appearance && item.id === manifest.defaultSchemes?.[appearance],
+    ) ??
+    manifest.schemes.find((item) => item.appearance === appearance)
+  );
+}
+
+export interface ThemeControllerHooks {
+  onIndex?: (rawIndex: unknown) => void;
+  onManifest?: (rawManifest: unknown) => void;
+}
+
+export function isMosCatalogIndex(index: unknown): boolean {
+  if (!index || typeof index !== 'object' || Array.isArray(index)) return false;
+  const obj = index as { mos?: unknown; system?: unknown };
+  if (obj.mos === false) return false;
+  return obj.mos === true || obj.system === 'mos';
+}
 
 export class ThemeController {
   private readonly manifests = new Map<string, Promise<ThemeManifest>>();
   private index: Promise<ThemeIndexEntry[]> | null = null;
+  private mosCatalog: boolean | undefined;
 
   constructor(
     private readonly base = '/themes/',
     private readonly doc: Document = document,
+    private readonly resolve: (choice: ThemeChoice, options?: { mos?: boolean }) => ThemeChoice = (choice) =>
+      choice,
+    private readonly hooks: ThemeControllerHooks = {},
+    private readonly prepare?: (manifest: ThemeManifest) => Promise<unknown> | void,
   ) {}
 
   list(): Promise<ThemeIndexEntry[]> {
-    this.index ??= this.getJson<{ themes: ThemeIndexEntry[] }>('index.json').then((r) => r.themes);
+    if (!this.index) {
+      this.index = this.getJson<{ themes: ThemeIndexEntry[] }>('index.json').then((r) => {
+        this.mosCatalog = isMosCatalogIndex(r);
+        this.hooks.onIndex?.(r);
+        return r.themes;
+      });
+      void this.index.catch(() => (this.index = null));
+    }
     return this.index;
   }
 
   manifest(themeId: string): Promise<ThemeManifest> {
-    let m = this.manifests.get(themeId);
+    const resolved = this.resolveChoice({ theme: themeId }).theme;
+    let m = this.manifests.get(resolved);
     if (!m) {
-      m = this.getJson<ThemeManifest>(`${themeId}/theme.json`);
-      m.catch(() => this.manifests.delete(themeId));
-      this.manifests.set(themeId, m);
+      m = this.getJson<ThemeManifest>(`${resolved}/theme.json`).then((manifest) => {
+        this.hooks.onManifest?.(manifest);
+        return manifest;
+      });
+      m.catch(() => this.manifests.delete(resolved));
+      this.manifests.set(resolved, m);
     }
     return m;
   }
@@ -74,33 +141,63 @@ export class ThemeController {
     choice: ThemeChoice,
     options: { remember?: boolean } = {},
   ): Promise<Required<Pick<ThemeChoice, 'theme' | 'scheme'>> & { mode?: string }> {
+    let resolved = this.resolveChoice(choice);
     const generation = ++this.generation;
-    const m = await this.manifest(choice.theme);
-    const superseded = {
-      theme: choice.theme,
-      scheme: choice.scheme ?? m.defaultScheme,
-      ...(choice.mode ? { mode: choice.mode } : {}),
-    };
-    // A delayed manifest must not replace the stylesheet for a newer choice.
-    if (generation !== this.generation) return superseded;
-    await this.swapStylesheet(new URL(`${choice.theme}/${m.css}`, this.baseUrl()).href);
-    // Check again after loading so a superseded choice never updates attributes or storage.
-    if (generation !== this.generation) return superseded;
-    const root = this.doc.documentElement;
-    root.dataset.theme = choice.theme;
-    const scheme = m.schemes.some((s) => s.id === choice.scheme) ? choice.scheme! : m.defaultScheme;
-    setScheme(scheme, root);
+    this.cancelPending();
+    let m = await this.manifest(resolved.theme);
+    if (generation === this.generation) await this.prepare?.(m);
+    // Catalog metadata and preparation can make palette remapping available.
+    const nextResolved = this.resolveChoice(choice);
+    if (
+      nextResolved.theme !== resolved.theme ||
+      nextResolved.scheme !== resolved.scheme ||
+      nextResolved.mode !== resolved.mode
+    ) {
+      resolved = nextResolved;
+      if (resolved.theme !== m.id) m = await this.manifest(resolved.theme);
+    }
+    const scheme = resolveScheme(m, resolved.scheme, resolved.mode);
     const mode = m.modes.length
-      ? choice.mode && m.modes.includes(choice.mode)
-        ? choice.mode
+      ? resolved.mode && m.modes.includes(resolved.mode)
+        ? resolved.mode
         : (m.defaultMode ?? undefined)
       : undefined;
+    const superseded = {
+      theme: resolved.theme,
+      scheme,
+      ...(mode ? { mode } : {}),
+    };
+    // A delayed manifest or skin must not replace the stylesheet for a newer choice.
+    if (generation !== this.generation) return superseded;
+    const link = await this.loadStylesheet(new URL(`${resolved.theme}/${m.css}`, this.baseUrl()).href);
+    // Check again after loading so a superseded choice never updates attributes or storage.
+    if (generation !== this.generation) return superseded;
+    if (link) {
+      this.pending = null;
+      this.settlePending = null;
+      for (const current of this.doc.querySelectorAll<HTMLLinkElement>(
+        'link[data-rio-theme], link#rio-theme',
+      )) {
+        if (current !== link) current.remove();
+      }
+      link.id = LINK_ID;
+      link.media = 'all';
+    }
+    const root = this.doc.documentElement;
+    root.dataset.theme = resolved.theme;
+    if (m.skin === 'mos') root.dataset.themeSkin = m.skin;
+    else delete root.dataset.themeSkin;
+    setScheme(scheme, root);
     setMode(mode, root);
     const appearance = m.schemes.find((s) => s.id === scheme)?.appearance ?? 'light';
     root.style.colorScheme = mode === 'dark' ? 'dark' : mode === 'light' ? 'light' : appearance;
-    const applied = { theme: choice.theme, scheme, ...(mode ? { mode } : {}) };
+    const applied = { theme: resolved.theme, scheme, ...(mode ? { mode } : {}) };
     if (options.remember !== false) remember(applied);
     return applied;
+  }
+
+  private resolveChoice(choice: ThemeChoice): ThemeChoice {
+    return this.resolve(choice, this.mosCatalog === undefined ? undefined : { mos: this.mosCatalog });
   }
 
   private baseUrl(): string {
@@ -117,34 +214,27 @@ export class ThemeController {
   private settlePending: (() => void) | null = null;
   private generation = 0;
 
-  private swapStylesheet(href: string): Promise<void> {
-    // A newer choice supersedes a stylesheet that is still loading, so two overlapping changes
-    // can never leave two themes on the page.  The superseded change settles at once rather than
-    // waiting on a load that will never come.
+  private cancelPending(): void {
     this.pending?.remove();
     this.pending = null;
     this.settlePending?.();
     this.settlePending = null;
+  }
+
+  private loadStylesheet(href: string): Promise<HTMLLinkElement | null> {
     const current = this.doc.getElementById(LINK_ID) as HTMLLinkElement | null;
-    if (current?.href === href) return Promise.resolve();
+    if (current?.href === href && (!current.dataset.rioThemeBoot || current.sheet))
+      return Promise.resolve(null);
     const next = this.doc.createElement('link');
     next.rel = 'stylesheet';
+    next.media = 'not all';
     next.href = href;
     next.dataset.rioTheme = '';
     this.pending = next;
     return new Promise((resolve, reject) => {
-      this.settlePending = resolve;
+      this.settlePending = () => resolve(null);
       const done = () => {
-        if (this.pending !== next) return resolve();
-        this.pending = null;
-        this.settlePending = null;
-        for (const link of this.doc.querySelectorAll<HTMLLinkElement>(
-          'link[data-rio-theme], link#rio-theme',
-        )) {
-          if (link !== next) link.remove();
-        }
-        next.id = LINK_ID;
-        resolve();
+        resolve(this.pending === next ? next : null);
       };
       next.onload = done;
       // An @import inside the sheet failing (a font server while offline) still fires error, but
@@ -176,10 +266,21 @@ export function setMode(mode: string | undefined, el: HTMLElement): void {
 }
 
 /** The last theme this browser used, so the next visit paints in it before anything loads. */
-export function remembered(): ThemeChoice | null {
+export function remembered(
+  resolve: (choice: ThemeChoice) => ThemeChoice = (choice) => choice,
+): ThemeChoice | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as ThemeChoice) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<ThemeChoice> | null;
+    if (!parsed || typeof parsed.theme !== 'string' || !THEME_SLUG.test(parsed.theme)) return null;
+    return resolve({
+      theme: parsed.theme,
+      ...(typeof parsed.scheme === 'string' && THEME_SLUG.test(parsed.scheme)
+        ? { scheme: parsed.scheme }
+        : {}),
+      ...(typeof parsed.mode === 'string' && THEME_SLUG.test(parsed.mode) ? { mode: parsed.mode } : {}),
+    });
   } catch {
     return null;
   }

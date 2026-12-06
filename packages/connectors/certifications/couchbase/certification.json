@@ -1,7 +1,7 @@
 {
   "connector": "couchbase",
-  "version": "0.95.0",
-  "date": "2026-11-26T03:25:04.712Z",
+  "version": "0.96.0-rc.1",
+  "date": "2026-12-05T19:56:23.248Z",
   "serverVersionTested": "couchbase 8.0.2-N1QL",
   "capabilitiesPassed": [
     "describe",

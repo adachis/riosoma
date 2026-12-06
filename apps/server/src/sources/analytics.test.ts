@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppError, type SourceConnection } from '@riosoma/contracts';
 import { connectorFor } from '@riosoma/connectors';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
-import { startServer, type ServerFixture } from '../test/fixture.js';
+import { startServer, testConnectorService, type ServerFixture } from '../test/fixture.js';
 import { analyticsConnectors, checkAnalyticsSource } from './analytics.js';
 
 const STRICT = { production: true, automationsAllowPrivateHosts: false };
@@ -152,6 +152,8 @@ describe('analytics engines on a running server', () => {
   });
 
   it('installs connectors that hold every engine to the rule', async () => {
+    // Start the in-process service before checking the request deadline and private host refusal.
+    await testConnectorService.endpoint();
     for (const connection of ENGINES) {
       const result = await connectorFor(connection.kind).test({
         connection: { ...connection, host: '10.0.0.5' } as SourceConnection,

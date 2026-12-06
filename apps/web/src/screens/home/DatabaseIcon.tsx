@@ -20,7 +20,9 @@ export function DatabaseIcon({ database }: { database: Pick<DatabaseSummary, 'ic
   return (
     <span
       className="rio-database-icon"
-      style={{ background: `var(--rio-aa-choice-${database.color ?? 'gray'})` }}
+      style={{
+        backgroundColor: `var(--rio-c-identity-tile-fill, var(--rio-aa-choice-${database.color ?? 'gray'}))`,
+      }}
       aria-hidden="true"
     >
       {standard ? (

@@ -2,9 +2,12 @@ import { useContext, useMemo } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
 import type { SessionInfo } from '@riosoma/contracts';
 import { sessionQuery } from '../../session';
+import { attachCelebrationEngine } from './bus';
 import { celebrations, type CelebrationOutcome, type CelebrationRequest } from './engine';
 import type { CelebrationName } from './registry';
 import { celebrationLevel } from './settings';
+
+attachCelebrationEngine(celebrations);
 
 type Extra = Pick<CelebrationRequest, 'anchor' | 'cause'>;
 

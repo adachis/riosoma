@@ -7,10 +7,10 @@
   }
   .rio-grid-view__engine {
     position: absolute;
-    inset: 0;
+    inset: var(--rio-space-2);
   }
   .rio-grid-view:has(> .rio-db-prompt) > .rio-grid-view__engine {
-    inset-block-start: calc(max(var(--rio-control-height), var(--rio-target-primary)) + var(--rio-space-2));
+    inset-block-start: calc(max(var(--rio-control-height), var(--rio-target-primary)) + var(--rio-space-4));
   }
   .rio-grid-menu-anchor {
     position: fixed;

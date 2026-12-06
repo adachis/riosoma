@@ -1,6 +1,7 @@
 """Cached font stylesheets and local font sources for deterministic theme builds."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from functools import lru_cache
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -67,7 +68,7 @@ def local_faces(css, stylesheet_url):
     return '\n\n'.join(faces), list(fonts.values())
 
 
-def refresh(urls):
+def refresh(urls, *, extend=False):
     """Fetch and validate all responses before replacing the committed cache."""
     urls = sorted(set(urls))
 
@@ -81,22 +82,41 @@ def refresh(urls):
     with ThreadPoolExecutor(max_workers=6) as pool:
         responses = list(pool.map(download, urls))
     CACHE.mkdir(parents=True, exist_ok=True)
-    index = {}
+    index_path = CACHE / 'index.json'
+    index = json.loads(index_path.read_text(encoding='utf-8')) if extend else {}
     fetched = datetime.now(timezone.utc).date().isoformat()
     for url, css in responses:
         filename = cache_name(url)
         (CACHE / filename).write_text(css, encoding='utf-8')
-        index[url] = {'file': filename, 'fetched': fetched}
-    (CACHE / 'index.json').write_text(json.dumps(index, indent=2) + '\n', encoding='utf-8')
+        index[url] = {'file': filename, 'fetched': fetched, 'sha256': sha256(css.encode('utf-8')).hexdigest()}
+    index_path.write_text(json.dumps(index, indent=2) + '\n', encoding='utf-8')
 
 
-def cached_faces(url):
+@lru_cache(maxsize=None)
+def reviewed_css(url):
     try:
         index = json.loads((CACHE / 'index.json').read_text(encoding='utf-8'))
         entry = index[url]
         if entry['file'] != cache_name(url):
             raise ValueError(f'Unexpected font cache filename: {url}')
-        css = (CACHE / entry['file']).read_text(encoding='utf-8')
+        data = (CACHE / entry['file']).read_bytes()
+        if 'sha256' in entry and sha256(data).hexdigest() != entry['sha256']:
+            raise ValueError(f'Font stylesheet fingerprint changed: {url}')
     except (FileNotFoundError, KeyError) as error:
         raise ValueError(f'Missing font cache for {url}. Run tools/build_themes.py --refresh-fonts.') from error
-    return local_faces(css, url)
+    return data.decode('utf-8')
+
+
+@lru_cache(maxsize=None)
+def cached_faces(url):
+    return local_faces(reviewed_css(url), url)
+
+
+@lru_cache(maxsize=None)
+def subsets(url):
+    """Index Google Fonts' language comments by file without changing the reviewed CSS."""
+    result = {}
+    for label, body in re.findall(r'/\*\s*([\w-]+)\s*\*/\s*@font-face\s*\{([^{}]*)\}', reviewed_css(url)):
+        for source in URL_RE.finditer(body):
+            result.setdefault(source[2], set()).add(label)
+    return result

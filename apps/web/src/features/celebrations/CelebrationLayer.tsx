@@ -70,6 +70,12 @@ export interface CelebrationLayerProps {
   engine?: CelebrationEngine;
   player?: SoundPlayer;
   clock?: AnimationClock;
+  takeInitial?: () => {
+    celebrations: Celebration[];
+    danger: boolean;
+    konami: number;
+  };
+  onReady?: () => void;
 }
 
 interface Run {
@@ -82,7 +88,13 @@ interface Run {
  * anything, drawn only while a celebration runs.  It also plays the error tone, and listens for
  * the Konami code.  Mounted once, in the app's shell.
  */
-export function CelebrationLayer({ engine = appEngine, player = appSounds, clock }: CelebrationLayerProps) {
+export function CelebrationLayer({
+  engine = appEngine,
+  player = appSounds,
+  clock,
+  takeInitial,
+  onReady,
+}: CelebrationLayerProps) {
   const { i18n } = useLingui();
   const session = useSession();
   const preferences = useRef<Preferences | undefined>(session?.preferences);
@@ -93,24 +105,36 @@ export function CelebrationLayer({ engine = appEngine, player = appSounds, clock
   const canvas = useRef<HTMLCanvasElement>(null);
   const probe = useRef<HTMLSpanElement>(null);
   const runs = useRef(0);
+  const takeInitialRef = useRef(takeInitial);
+  const onReadyRef = useRef(onReady);
+  const [initialKonami] = useState(() => takeInitial?.().konami ?? 0);
 
-  useEffect(
-    () =>
-      engine.subscribe((celebration) => {
-        const settings = preferences.current;
-        const line = i18n._(celebration.line);
-        if (celebration.cause === 'you') playSound(CHIME[celebration.size], settings, player);
-        // At reduced motion, and on a tab nobody is looking at, a quiet toast is the whole moment.
-        if (reducedMotion(settings) || document.hidden) {
-          toast.show({ title: line, tone: 'success' });
-          return;
-        }
-        rioReact(RIO[celebration.size]);
-        if (celebration.size === 'large') toast.show({ title: line, tone: 'success' });
-        setRun({ id: ++runs.current, celebration });
-      }),
-    [engine, i18n, player],
-  );
+  useEffect(() => {
+    const show = (celebration: Celebration) => {
+      const settings = preferences.current;
+      const line = i18n._(celebration.line);
+      if (celebration.cause === 'you') playSound(CHIME[celebration.size], settings, player);
+      // At reduced motion, and on a tab nobody is looking at, a quiet toast is the whole moment.
+      if (reducedMotion(settings) || document.hidden) {
+        toast.show({ title: line, tone: 'success' });
+        return;
+      }
+      rioReact(RIO[celebration.size]);
+      if (celebration.size === 'large') toast.show({ title: line, tone: 'success' });
+      setRun({ id: ++runs.current, celebration });
+    };
+    const pending = takeInitialRef.current?.();
+    takeInitialRef.current = undefined;
+    if (pending) {
+      for (const celebration of pending.celebrations.splice(0)) show(celebration);
+      if (pending.danger) {
+        pending.danger = false;
+        playSound('low', preferences.current, player);
+      }
+    }
+    onReadyRef.current?.();
+    return engine.subscribe(show);
+  }, [engine, i18n, player]);
 
   useEffect(() => {
     const element = canvas.current;
@@ -166,7 +190,7 @@ export function CelebrationLayer({ engine = appEngine, player = appSounds, clock
 
   useKonami(() => {
     rioReact(reducedMotion(preferences.current) ? RIO.small : { kind: 'dance' });
-  });
+  }, initialKonami);
 
   return (
     <div className="rio-celebrations" aria-hidden="true" style={{ pointerEvents: 'none' }}>

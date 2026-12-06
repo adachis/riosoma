@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '../accessibility';
 import { base } from '../base';
-import { asOwner, createDatabase, createView, flip, openTable, signIn, visit } from '../helpers';
+import { asOwner, createDatabase, createView, flip, openTable, runCommands, signIn, visit } from '../helpers';
 
 // The service worker has specs of its own.  Here it stays off, since in Firefox its update notice
 // can cover the controls a test presses.
@@ -104,6 +104,10 @@ test('a database shows everyone its own theme while it’s open, and a public fo
   await expect(formTheme).toContainText('Same as the database');
   await pick(page, formTheme, 'Page theme', 'Kawaii');
   await expect.poll(publicTheme).toEqual({ id: 'kawaii', scheme: 'peachy' });
+  const preview = share.frameLocator('.rio-theme-preview');
+  await expect(preview.locator('html')).toHaveAttribute('data-theme', 'kawaii');
+  await expect(preview.locator('.rio-button')).toBeVisible();
+  await expect(html).toHaveAttribute('data-theme', 'bauhaus');
   await page.keyboard.press('Escape');
   await expect(share).toBeHidden();
 
@@ -164,4 +168,26 @@ test('the database theme opens from its own address, fits a phone, and closes fr
   await expect(theme).toContainText('Each person’s own theme');
   await expect(page.locator('.rio-database-screen')).not.toHaveAttribute('data-database-theme', /.+/);
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'kawaii');
+});
+
+test('a signed-in form uses the card corners in a theme with pill-shaped controls', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page);
+  const database = await themedDatabase(page, 'Holographic Form');
+  const table = database.tables.Visits!;
+  const form = await createView(page, database, 'Visits', {
+    name: 'Sign up',
+    type: 'form',
+    config: { form: { title: 'Sign up', questions: [{ fieldId: table.fields.Name }] } },
+  });
+  await runCommands(page, database.id, [
+    { kind: 'database.update', theme: { id: 'holographic', scheme: 'spectral' } },
+  ]);
+  await visit(page, `${base()}/${database.id}/${table.id}/${form}`);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'holographic');
+  await expect(page.getByRole('heading', { name: 'Sign up' })).toBeVisible();
+  const panel = page.locator('.rio-form-view__page');
+  await expect(panel).toHaveCSS('border-top-left-radius', '28px');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(panel).toHaveCSS('border-top-left-radius', '28px');
 });

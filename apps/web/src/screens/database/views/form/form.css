@@ -36,7 +36,7 @@
     background: var(--rio-surface);
     color: var(--rio-text);
     border: 1px solid var(--rio-border);
-    border-radius: var(--rio-radius);
+    border-radius: var(--rio-c-card-radius, var(--rio-radius));
     overflow-wrap: anywhere;
   }
 
@@ -55,6 +55,7 @@
   .rio-form-view__question {
     margin-block-start: var(--rio-space-6);
     min-inline-size: 0;
+    padding-inline-start: var(--rio-space-6);
   }
 
   .rio-form-view__question-heading,
@@ -106,6 +107,10 @@
   .rio-form-view__error:empty,
   .rio-form-view .rio-record-card__error:empty {
     display: none;
+  }
+
+  .rio-form-view__submit {
+    margin-block-start: var(--rio-space-4);
   }
 
   .rio-form-view .rio-field,

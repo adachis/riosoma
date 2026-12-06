@@ -3,12 +3,15 @@ import {
   PlatformImport,
   PlatformImportList,
   PlatformPreview,
+  PlatformUploadResponse,
+  type FileImportPlatform,
+  type FilePlatformImportRequest,
   type ImportPlatform,
   type PlatformBase,
   type PlatformBasesRequest,
   type PlatformImportRequest,
 } from '@riosoma/contracts';
-import { api } from '../../../api';
+import { api, apiUploadJson } from '../../../api';
 
 /**
  * The server's routes for importing from database and task services.  Tokens and
@@ -43,6 +46,43 @@ export async function previewImport(
 ): Promise<PlatformPreview> {
   return PlatformPreview.parse(
     await api<unknown>(`/api/imports/${platform}/preview`, { method: 'POST', body: request }),
+  );
+}
+
+export async function uploadPlatformFile(
+  platform: FileImportPlatform,
+  file: File,
+  options: { uploadId?: string; role?: 'database' | 'table' | 'ddr'; signal?: AbortSignal } = {},
+): Promise<PlatformUploadResponse> {
+  const headers: Record<string, string> = {
+    'x-file-name': encodeURIComponent(file.name),
+  };
+  if (options.uploadId) headers['x-upload-id'] = options.uploadId;
+  if (options.role) headers['x-file-role'] = options.role;
+  return PlatformUploadResponse.parse(
+    await apiUploadJson<unknown>(`/api/imports/${platform}/uploads`, file, {
+      method: 'POST',
+      headers,
+      ...(options.signal ? { signal: options.signal } : {}),
+    }),
+  );
+}
+
+export async function previewFileImport(
+  platform: FileImportPlatform,
+  request: FilePlatformImportRequest,
+): Promise<PlatformPreview> {
+  return PlatformPreview.parse(
+    await api<unknown>(`/api/imports/${platform}/preview`, { method: 'POST', body: request }),
+  );
+}
+
+export async function startFileImport(
+  platform: FileImportPlatform,
+  request: FilePlatformImportRequest,
+): Promise<PlatformImport> {
+  return PlatformImport.parse(
+    await api<unknown>(`/api/imports/${platform}`, { method: 'POST', body: request }),
   );
 }
 

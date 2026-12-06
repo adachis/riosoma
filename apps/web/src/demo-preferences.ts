@@ -1,6 +1,7 @@
-import { Preferences } from '@riosoma/contracts';
+import { Preferences, resolveThemeChoice } from '@riosoma/contracts';
 
 /** Validation loads only for a visitor with stored choices, keeping ordinary startup small. */
 export function parseDemoPreferences(value: unknown): Preferences {
-  return Preferences.parse(value);
+  const parsed = Preferences.parse(value);
+  return parsed.theme ? resolveThemeChoice(parsed as Preferences & { theme: string }) : parsed;
 }

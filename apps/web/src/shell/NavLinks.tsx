@@ -4,7 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { faGear, faHouse } from '@fortawesome/free-solid-svg-icons';
 import { Icon } from '@riosoma/icons';
 import { useHomeShortcutDrop } from '../screens/home/shortcuts';
-import { anchor } from '../demos/anchors';
+import { shellAnchor } from '../demos/shell-anchors';
 
 /** The app's destinations, shared by the sidebar and the phone menu. */
 export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
@@ -18,7 +18,7 @@ export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
           className="rio-shell__nav-item"
           activeOptions={{ exact: true }}
           onClick={onNavigate}
-          {...anchor('shell.home')}
+          {...shellAnchor('shell.home')}
           {...homeDrop}
         >
           <Icon icon={faHouse} />
@@ -32,7 +32,7 @@ export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
             params={{ section: 'appearance' }}
             className="rio-shell__nav-item"
             onClick={onNavigate}
-            {...anchor('shell.settings')}
+            {...shellAnchor('shell.settings')}
           >
             <Icon icon={faGear} />
             <Trans id="shell.nav.settings">Settings</Trans>

@@ -1,5 +1,16 @@
 /* Every chart draws through the canvas, on a dashboard and in a chart view, so its tooltip is styled here. */
 @layer rio.app {
+  .rio-chart-canvas {
+    background-color: var(--rio-surface);
+    border-radius: var(--rio-c-grid-frame-radius, var(--rio-radius));
+    font-family: var(--rio-c-type-body-font, var(--rio-font-body));
+  }
+
+  .rio-chart-tooltip {
+    border-radius: var(--rio-c-overlay-popover-radius, var(--rio-radius)) !important;
+    box-shadow: var(--rio-c-overlay-popover-shadow, var(--rio-shadow-2)) !important;
+  }
+
   /* A tooltip row is a marker, a label, and a value.  The value stands apart from its label. */
   .rio-chart-tooltip span:last-of-type:not(:first-of-type) {
     margin-inline-start: var(--rio-space-4);

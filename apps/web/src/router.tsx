@@ -388,9 +388,18 @@ const adminSettingsRoute = createRoute({
 const galleryRoute = createRoute({
   getParentRoute: () => appRoute,
   path: 'gallery',
-  validateSearch: (search: Record<string, unknown>): { theme?: string; scheme?: string } => ({
-    ...(typeof search.theme === 'string' ? { theme: search.theme } : {}),
-    ...(typeof search.scheme === 'string' ? { scheme: search.scheme } : {}),
+  validateSearch: ({
+    theme,
+    scheme,
+    mode,
+  }: Record<string, unknown>): {
+    theme?: string;
+    scheme?: string;
+    mode?: string;
+  } => ({
+    theme: typeof theme === 'string' ? theme : undefined,
+    scheme: typeof scheme === 'string' ? scheme : undefined,
+    mode: typeof mode === 'string' ? mode : undefined,
   }),
   component: lazyRouteComponent(
     catalogRoute(() => import('./screens/GalleryScreen')),

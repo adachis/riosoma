@@ -49,7 +49,7 @@ export function DatabaseHeader({
           <Heading level={1}>
             {canManage ? (
               <Button variant="quiet" onPress={() => setEditing(true)} aria-describedby={renameHint}>
-                {database.name}
+                <span className="rio-db-header__label">{database.name}</span>
               </Button>
             ) : (
               database.name

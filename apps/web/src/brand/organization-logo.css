@@ -1,0 +1,41 @@
+@layer rio.app {
+  .rio-org-logo {
+    display: inline-flex;
+    inline-size: 160px;
+    block-size: 41px;
+    flex: none;
+    overflow: hidden;
+    border-radius: var(--rio-radius);
+  }
+  .rio-org-logo picture,
+  .rio-org-logo img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+  }
+  .rio-org-logo[data-logo-colors='original'] {
+    background: var(--rio-logo-background, var(--rio-surface));
+    padding: var(--rio-space-1);
+    box-sizing: border-box;
+  }
+  .rio-org-logo__mask {
+    inline-size: 100%;
+    block-size: 100%;
+    background: var(--rio-brand-ink, var(--rio-aa-text, var(--rio-text)));
+    mask-image: var(--rio-logo-main);
+    mask-size: contain;
+    mask-position: center;
+    mask-repeat: no-repeat;
+  }
+  @media (forced-colors: active) {
+    .rio-org-logo__mask {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+  }
+  @media (max-width: 640px) {
+    .rio-org-logo__mask {
+      mask-image: var(--rio-logo-compact);
+    }
+  }
+}

@@ -1,4 +1,5 @@
 {
+  "system": "mos",
   "themes": [
     {
       "id": "art-deco",
@@ -7,7 +8,11 @@
       "manifest": "art-deco/theme.json",
       "defaultScheme": "lacquer",
       "schemeCount": 13,
-      "modes": []
+      "modes": [],
+      "defaultSchemes": {
+        "light": "boudoir",
+        "dark": "lacquer"
+      }
     },
     {
       "id": "art-nouveau",
@@ -16,7 +21,11 @@
       "manifest": "art-nouveau/theme.json",
       "defaultScheme": "atelier",
       "schemeCount": 14,
-      "modes": []
+      "modes": [],
+      "defaultSchemes": {
+        "light": "atelier",
+        "dark": "noir"
+      }
     },
     {
       "id": "bauhaus",
@@ -24,8 +33,12 @@
       "css": "bauhaus/theme.css",
       "manifest": "bauhaus/theme.json",
       "defaultScheme": "werkbund",
-      "schemeCount": 13,
-      "modes": []
+      "schemeCount": 6,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "werkbund",
+        "dark": "midnight"
+      }
     },
     {
       "id": "bitpixel",
@@ -33,8 +46,12 @@
       "css": "bitpixel/theme.css",
       "manifest": "bitpixel/theme.json",
       "defaultScheme": "midnight",
-      "schemeCount": 12,
-      "modes": []
+      "schemeCount": 6,
+      "modes": [],
+      "defaultSchemes": {
+        "dark": "midnight",
+        "light": "signal"
+      }
     },
     {
       "id": "boho",
@@ -42,8 +59,12 @@
       "css": "boho/theme.css",
       "manifest": "boho/theme.json",
       "defaultScheme": "clay",
-      "schemeCount": 13,
-      "modes": []
+      "schemeCount": 6,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "clay",
+        "dark": "midnight"
+      }
     },
     {
       "id": "brutalist",
@@ -52,7 +73,11 @@
       "manifest": "brutalist/theme.json",
       "defaultScheme": "raw",
       "schemeCount": 13,
-      "modes": []
+      "modes": [],
+      "defaultSchemes": {
+        "light": "raw",
+        "dark": "navy-flare"
+      }
     },
     {
       "id": "brutalist-neo",
@@ -61,7 +86,10 @@
       "manifest": "brutalist-neo/theme.json",
       "defaultScheme": "signal-jade",
       "schemeCount": 12,
-      "modes": []
+      "modes": [],
+      "defaultSchemes": {
+        "light": "signal-jade"
+      }
     },
     {
       "id": "bubble",
@@ -69,11 +97,12 @@
       "css": "bubble/theme.css",
       "manifest": "bubble/theme.json",
       "defaultScheme": "bubble",
-      "schemeCount": 13,
-      "modes": [
-        "light",
-        "dark"
-      ]
+      "schemeCount": 26,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "bubble",
+        "dark": "bubble-dark"
+      }
     },
     {
       "id": "chillhop",
@@ -81,20 +110,12 @@
       "css": "chillhop/theme.css",
       "manifest": "chillhop/theme.json",
       "defaultScheme": "loft",
-      "schemeCount": 14,
-      "modes": [
-        "light",
-        "dark"
-      ]
-    },
-    {
-      "id": "colorful-minimalist",
-      "name": "Colorful Minimalist",
-      "css": "colorful-minimalist/theme.css",
-      "manifest": "colorful-minimalist/theme.json",
-      "defaultScheme": "spectrum",
-      "schemeCount": 12,
-      "modes": []
+      "schemeCount": 6,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "loft",
+        "dark": "night"
+      }
     },
     {
       "id": "destiny",
@@ -103,7 +124,10 @@
       "manifest": "destiny/theme.json",
       "defaultScheme": "destiny",
       "schemeCount": 1,
-      "modes": []
+      "modes": [],
+      "defaultSchemes": {
+        "dark": "destiny"
+      }
     },
     {
       "id": "diagram",
@@ -111,26 +135,38 @@
       "css": "diagram/theme.css",
       "manifest": "diagram/theme.json",
       "defaultScheme": "drafting",
-      "schemeCount": 12,
-      "modes": []
+      "schemeCount": 4,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "drafting",
+        "dark": "midnight"
+      }
     },
     {
       "id": "document",
       "name": "Document",
       "css": "document/theme.css",
       "manifest": "document/theme.json",
-      "defaultScheme": "mono",
-      "schemeCount": 13,
-      "modes": []
+      "defaultScheme": "mono-light",
+      "schemeCount": 12,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "mono-light",
+        "dark": "mono-dark"
+      }
     },
     {
       "id": "fashion",
       "name": "Fashion",
       "css": "fashion/theme.css",
       "manifest": "fashion/theme.json",
-      "defaultScheme": "salt",
-      "schemeCount": 12,
-      "modes": []
+      "defaultScheme": "ivory",
+      "schemeCount": 6,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "ivory",
+        "dark": "noir"
+      }
     },
     {
       "id": "filigree",
@@ -138,8 +174,12 @@
       "css": "filigree/theme.css",
       "manifest": "filigree/theme.json",
       "defaultScheme": "gilt",
-      "schemeCount": 13,
-      "modes": []
+      "schemeCount": 4,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "porcelain",
+        "dark": "gilt"
+      }
     },
     {
       "id": "funos",
@@ -147,8 +187,12 @@
       "css": "funos/theme.css",
       "manifest": "funos/theme.json",
       "defaultScheme": "house",
-      "schemeCount": 13,
-      "modes": []
+      "schemeCount": 6,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "house",
+        "dark": "midnight"
+      }
     },
     {
       "id": "gamer",
@@ -156,8 +200,11 @@
       "css": "gamer/theme.css",
       "manifest": "gamer/theme.json",
       "defaultScheme": "core",
-      "schemeCount": 13,
-      "modes": []
+      "schemeCount": 6,
+      "modes": [],
+      "defaultSchemes": {
+        "dark": "core"
+      }
     },
     {
       "id": "glitch",
@@ -165,29 +212,38 @@
       "css": "glitch/theme.css",
       "manifest": "glitch/theme.json",
       "defaultScheme": "signal",
-      "schemeCount": 13,
-      "modes": [
-        "dark",
-        "light"
-      ]
+      "schemeCount": 6,
+      "modes": [],
+      "defaultSchemes": {
+        "dark": "signal",
+        "light": "bulletin-light"
+      }
     },
     {
       "id": "graffiti",
       "name": "Graffiti",
       "css": "graffiti/theme.css",
       "manifest": "graffiti/theme.json",
-      "defaultScheme": "riot",
-      "schemeCount": 12,
-      "modes": []
+      "defaultScheme": "riot-light",
+      "schemeCount": 24,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "riot-light",
+        "dark": "riot"
+      }
     },
     {
       "id": "groovy",
       "name": "Groovy",
       "css": "groovy/theme.css",
       "manifest": "groovy/theme.json",
-      "defaultScheme": "sunburst",
+      "defaultScheme": "discotheque",
       "schemeCount": 12,
-      "modes": []
+      "modes": [],
+      "defaultSchemes": {
+        "light": "discotheque",
+        "dark": "midnight-lounge"
+      }
     },
     {
       "id": "holographic",
@@ -195,20 +251,25 @@
       "css": "holographic/theme.css",
       "manifest": "holographic/theme.json",
       "defaultScheme": "spectral",
-      "schemeCount": 12,
-      "modes": [
-        "dark",
-        "light"
-      ]
+      "schemeCount": 24,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "spectral-light",
+        "dark": "spectral"
+      }
     },
     {
-      "id": "industrial-retrofuturism",
+      "id": "industrial",
       "name": "Industrial Retrofuturism",
-      "css": "industrial-retrofuturism/theme.css",
-      "manifest": "industrial-retrofuturism/theme.json",
+      "css": "industrial/theme.css",
+      "manifest": "industrial/theme.json",
       "defaultScheme": "red",
-      "schemeCount": 9,
-      "modes": []
+      "schemeCount": 18,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "red",
+        "dark": "red-dark"
+      }
     },
     {
       "id": "japandi",
@@ -216,8 +277,12 @@
       "css": "japandi/theme.css",
       "manifest": "japandi/theme.json",
       "defaultScheme": "sumi",
-      "schemeCount": 13,
-      "modes": []
+      "schemeCount": 6,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "sumi",
+        "dark": "yozora"
+      }
     },
     {
       "id": "jmds",
@@ -225,8 +290,12 @@
       "css": "jmds/theme.css",
       "manifest": "jmds/theme.json",
       "defaultScheme": "hinomaru",
-      "schemeCount": 8,
-      "modes": []
+      "schemeCount": 4,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "hinomaru",
+        "dark": "yozora"
+      }
     },
     {
       "id": "kawaii",
@@ -234,20 +303,12 @@
       "css": "kawaii/theme.css",
       "manifest": "kawaii/theme.json",
       "defaultScheme": "peachy",
-      "schemeCount": 12,
-      "modes": []
-    },
-    {
-      "id": "kicks",
-      "name": "Kicks",
-      "css": "kicks/theme.css",
-      "manifest": "kicks/theme.json",
-      "defaultScheme": "riot",
-      "schemeCount": 12,
-      "modes": [
-        "light",
-        "dark"
-      ]
+      "schemeCount": 6,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "peachy",
+        "dark": "arcade"
+      }
     },
     {
       "id": "london",
@@ -255,8 +316,12 @@
       "css": "london/theme.css",
       "manifest": "london/theme.json",
       "defaultScheme": "signal",
-      "schemeCount": 12,
-      "modes": []
+      "schemeCount": 4,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "signal",
+        "dark": "night-bus"
+      }
     },
     {
       "id": "magazine",
@@ -264,11 +329,12 @@
       "css": "magazine/theme.css",
       "manifest": "magazine/theme.json",
       "defaultScheme": "press",
-      "schemeCount": 13,
-      "modes": [
-        "light",
-        "dark"
-      ]
+      "schemeCount": 4,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "press",
+        "dark": "midnight"
+      }
     },
     {
       "id": "maximalist",
@@ -276,26 +342,25 @@
       "css": "maximalist/theme.css",
       "manifest": "maximalist/theme.json",
       "defaultScheme": "oi-prime",
-      "schemeCount": 12,
-      "modes": []
-    },
-    {
-      "id": "maximalist-lite",
-      "name": "Maximalist Lite",
-      "css": "maximalist-lite/theme.css",
-      "manifest": "maximalist-lite/theme.json",
-      "defaultScheme": "sunbaked",
-      "schemeCount": 12,
-      "modes": []
+      "schemeCount": 6,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "oi-prime",
+        "dark": "noir"
+      }
     },
     {
       "id": "midcentury",
       "name": "Midcentury",
       "css": "midcentury/theme.css",
       "manifest": "midcentury/theme.json",
-      "defaultScheme": "atomic",
-      "schemeCount": 12,
-      "modes": []
+      "defaultScheme": "atomic-day",
+      "schemeCount": 6,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "atomic-day",
+        "dark": "atomic-night"
+      }
     },
     {
       "id": "mos",
@@ -303,17 +368,25 @@
       "css": "mos/theme.css",
       "manifest": "mos/theme.json",
       "defaultScheme": "dark",
-      "schemeCount": 2,
-      "modes": []
+      "schemeCount": 13,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "light",
+        "dark": "dark"
+      }
     },
     {
       "id": "museo",
       "name": "Museo",
       "css": "museo/theme.css",
       "manifest": "museo/theme.json",
-      "defaultScheme": "gallery",
-      "schemeCount": 13,
-      "modes": []
+      "defaultScheme": "gallery-light",
+      "schemeCount": 4,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "gallery-light",
+        "dark": "gallery-dark"
+      }
     },
     {
       "id": "nature",
@@ -322,7 +395,11 @@
       "manifest": "nature/theme.json",
       "defaultScheme": "grove",
       "schemeCount": 17,
-      "modes": []
+      "modes": [],
+      "defaultSchemes": {
+        "light": "grove",
+        "dark": "night-grove"
+      }
     },
     {
       "id": "neumorph",
@@ -331,28 +408,37 @@
       "manifest": "neumorph/theme.json",
       "defaultScheme": "slate",
       "schemeCount": 13,
-      "modes": []
+      "modes": [],
+      "defaultSchemes": {
+        "light": "slate",
+        "dark": "midnight"
+      }
     },
     {
       "id": "optical-illusion",
       "name": "Optical Illusion",
       "css": "optical-illusion/theme.css",
       "manifest": "optical-illusion/theme.json",
-      "defaultScheme": "ink-signal",
-      "schemeCount": 13,
-      "modes": []
+      "defaultScheme": "monochrome",
+      "schemeCount": 6,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "monochrome",
+        "dark": "vasarely"
+      }
     },
     {
       "id": "palette",
       "name": "Palette",
       "css": "palette/theme.css",
       "manifest": "palette/theme.json",
-      "defaultScheme": "house",
-      "schemeCount": 13,
-      "modes": [
-        "light",
-        "dark"
-      ]
+      "defaultScheme": "spectrum-light",
+      "schemeCount": 4,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "spectrum-light",
+        "dark": "spectrum-dark"
+      }
     },
     {
       "id": "panic-play",
@@ -361,7 +447,11 @@
       "manifest": "panic-play/theme.json",
       "defaultScheme": "signal",
       "schemeCount": 13,
-      "modes": []
+      "modes": [],
+      "defaultSchemes": {
+        "light": "signal",
+        "dark": "midnight-dark"
+      }
     },
     {
       "id": "persona",
@@ -369,26 +459,24 @@
       "css": "persona/theme.css",
       "manifest": "persona/theme.json",
       "defaultScheme": "ink",
-      "schemeCount": 13,
-      "modes": []
-    },
-    {
-      "id": "pixel-art-game",
-      "name": "Pixel Art Game",
-      "css": "pixel-art-game/theme.css",
-      "manifest": "pixel-art-game/theme.json",
-      "defaultScheme": "parchment",
-      "schemeCount": 13,
-      "modes": []
+      "schemeCount": 6,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "ink"
+      }
     },
     {
       "id": "pop-art",
       "name": "Pop Art",
       "css": "pop-art/theme.css",
       "manifest": "pop-art/theme.json",
-      "defaultScheme": "signature",
-      "schemeCount": 13,
-      "modes": []
+      "defaultScheme": "newsprint",
+      "schemeCount": 6,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "newsprint",
+        "dark": "warhol-night"
+      }
     },
     {
       "id": "psone",
@@ -397,16 +485,23 @@
       "manifest": "psone/theme.json",
       "defaultScheme": "core",
       "schemeCount": 13,
-      "modes": []
+      "modes": [],
+      "defaultSchemes": {
+        "dark": "core"
+      }
     },
     {
       "id": "retro-90s",
       "name": "Retro 90s",
       "css": "retro-90s/theme.css",
       "manifest": "retro-90s/theme.json",
-      "defaultScheme": "arcade",
-      "schemeCount": 13,
-      "modes": []
+      "defaultScheme": "memphis",
+      "schemeCount": 4,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "memphis",
+        "dark": "neon-splash"
+      }
     },
     {
       "id": "retro-game-manual",
@@ -414,33 +509,25 @@
       "css": "retro-game-manual/theme.css",
       "manifest": "retro-game-manual/theme.json",
       "defaultScheme": "booklet",
-      "schemeCount": 14,
-      "modes": [
-        "light",
-        "dark"
-      ]
+      "schemeCount": 6,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "booklet",
+        "dark": "midnight"
+      }
     },
     {
-      "id": "retro-neo-future",
-      "name": "Retro Neo Future",
-      "css": "retro-neo-future/theme.css",
-      "manifest": "retro-neo-future/theme.json",
+      "id": "retro-neon-future",
+      "name": "Retro Neon Future",
+      "css": "retro-neon-future/theme.css",
+      "manifest": "retro-neon-future/theme.json",
       "defaultScheme": "platinum-amber",
-      "schemeCount": 12,
-      "modes": [
-        "dark",
-        "crt",
-        "light"
-      ]
-    },
-    {
-      "id": "shabby-chic",
-      "name": "Shabby Chic",
-      "css": "shabby-chic/theme.css",
-      "manifest": "shabby-chic/theme.json",
-      "defaultScheme": "heirloom",
-      "schemeCount": 13,
-      "modes": []
+      "schemeCount": 6,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "platinum-amber",
+        "dark": "phosphor-crt"
+      }
     },
     {
       "id": "sketch",
@@ -449,7 +536,10 @@
       "manifest": "sketch/theme.json",
       "defaultScheme": "field-notes",
       "schemeCount": 12,
-      "modes": []
+      "modes": [],
+      "defaultSchemes": {
+        "light": "field-notes"
+      }
     },
     {
       "id": "steampunk",
@@ -458,7 +548,10 @@
       "manifest": "steampunk/theme.json",
       "defaultScheme": "brass-and-soot",
       "schemeCount": 13,
-      "modes": []
+      "modes": [],
+      "defaultSchemes": {
+        "light": "brass-and-soot"
+      }
     },
     {
       "id": "synthwave",
@@ -466,8 +559,11 @@
       "css": "synthwave/theme.css",
       "manifest": "synthwave/theme.json",
       "defaultScheme": "synthwave",
-      "schemeCount": 13,
-      "modes": []
+      "schemeCount": 6,
+      "modes": [],
+      "defaultSchemes": {
+        "dark": "synthwave"
+      }
     },
     {
       "id": "system-7",
@@ -475,8 +571,12 @@
       "css": "system-7/theme.css",
       "manifest": "system-7/theme.json",
       "defaultScheme": "one-bit",
-      "schemeCount": 13,
-      "modes": []
+      "schemeCount": 26,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "one-bit",
+        "dark": "one-bit-dark"
+      }
     },
     {
       "id": "victorian",
@@ -484,8 +584,11 @@
       "css": "victorian/theme.css",
       "manifest": "victorian/theme.json",
       "defaultScheme": "parlour",
-      "schemeCount": 13,
-      "modes": []
+      "schemeCount": 6,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "parlour"
+      }
     },
     {
       "id": "y2k",
@@ -493,8 +596,12 @@
       "css": "y2k/theme.css",
       "manifest": "y2k/theme.json",
       "defaultScheme": "rave",
-      "schemeCount": 12,
-      "modes": []
+      "schemeCount": 6,
+      "modes": [],
+      "defaultSchemes": {
+        "light": "rave",
+        "dark": "millennium"
+      }
     }
   ]
 }

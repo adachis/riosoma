@@ -8,6 +8,7 @@ import { I18nProvider as LocaleProvider } from 'react-aria-components';
 import {
   FieldSpec,
   PublicFormId,
+  resolveThemePick,
   withDefaults,
   visibleFormQuestions,
   type CellValue,
@@ -68,9 +69,10 @@ export function PublicFormPage({ formId, editToken }: { formId: string; editToke
     !known ||
     (form.error instanceof ApiError &&
       (form.error.info.code === 'not_found' || form.error.info.code === 'gone'));
+  const picked = form.data?.theme ? (resolveThemePick(form.data.theme) ?? form.data.theme) : null;
   const theme: ThemeChoice | null = form.data
-    ? form.data.theme
-      ? { theme: form.data.theme.id, scheme: form.data.theme.scheme }
+    ? picked
+      ? { theme: picked.id, scheme: picked.scheme }
       : DEFAULT_THEME
     : missing || form.isError
       ? DEFAULT_THEME

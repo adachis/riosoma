@@ -161,6 +161,11 @@ export function SyncStatus({
         ) : (
           t({ id: 'synced.status.never', message: `Waiting for the first sync from ${source}` })
         )}
+        {!busy &&
+          status.state === 'idle' &&
+          status.warnings?.map((messageKey) => (
+            <span key={messageKey}>{serverMessage(i18n, messageKey)}</span>
+          ))}
       </div>
       {status.state === 'running' && !live && !hook && (
         <span className="rio-synced-elapsed">

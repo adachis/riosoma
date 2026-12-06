@@ -43,45 +43,45 @@
       color: CanvasText !important;
     }
   }
-  /* A record rule tints its whole row lightly: half its cell tint, over the page. */
+  /* A record rule uses the same contrast-checked tint as a cell rule. */
   .rio-color-row--gray {
-    --rio-color-row: color-mix(in oklab, var(--rio-aa-choice-gray-soft) 50%, var(--rio-bg));
+    --rio-color-row: var(--rio-aa-choice-gray-soft);
     --rio-color-edge: var(--rio-aa-choice-gray);
   }
   .rio-color-row--red {
-    --rio-color-row: color-mix(in oklab, var(--rio-aa-choice-red-soft) 50%, var(--rio-bg));
+    --rio-color-row: var(--rio-aa-choice-red-soft);
     --rio-color-edge: var(--rio-aa-choice-red);
   }
   .rio-color-row--orange {
-    --rio-color-row: color-mix(in oklab, var(--rio-aa-choice-orange-soft) 50%, var(--rio-bg));
+    --rio-color-row: var(--rio-aa-choice-orange-soft);
     --rio-color-edge: var(--rio-aa-choice-orange);
   }
   .rio-color-row--yellow {
-    --rio-color-row: color-mix(in oklab, var(--rio-aa-choice-yellow-soft) 50%, var(--rio-bg));
+    --rio-color-row: var(--rio-aa-choice-yellow-soft);
     --rio-color-edge: var(--rio-aa-choice-yellow);
   }
   .rio-color-row--green {
-    --rio-color-row: color-mix(in oklab, var(--rio-aa-choice-green-soft) 50%, var(--rio-bg));
+    --rio-color-row: var(--rio-aa-choice-green-soft);
     --rio-color-edge: var(--rio-aa-choice-green);
   }
   .rio-color-row--teal {
-    --rio-color-row: color-mix(in oklab, var(--rio-aa-choice-teal-soft) 50%, var(--rio-bg));
+    --rio-color-row: var(--rio-aa-choice-teal-soft);
     --rio-color-edge: var(--rio-aa-choice-teal);
   }
   .rio-color-row--blue {
-    --rio-color-row: color-mix(in oklab, var(--rio-aa-choice-blue-soft) 50%, var(--rio-bg));
+    --rio-color-row: var(--rio-aa-choice-blue-soft);
     --rio-color-edge: var(--rio-aa-choice-blue);
   }
   .rio-color-row--purple {
-    --rio-color-row: color-mix(in oklab, var(--rio-aa-choice-purple-soft) 50%, var(--rio-bg));
+    --rio-color-row: var(--rio-aa-choice-purple-soft);
     --rio-color-edge: var(--rio-aa-choice-purple);
   }
   .rio-color-row--pink {
-    --rio-color-row: color-mix(in oklab, var(--rio-aa-choice-pink-soft) 50%, var(--rio-bg));
+    --rio-color-row: var(--rio-aa-choice-pink-soft);
     --rio-color-edge: var(--rio-aa-choice-pink);
   }
   .rio-color-row--brown {
-    --rio-color-row: color-mix(in oklab, var(--rio-aa-choice-brown-soft) 50%, var(--rio-bg));
+    --rio-color-row: var(--rio-aa-choice-brown-soft);
     --rio-color-edge: var(--rio-aa-choice-brown);
   }
 
@@ -105,10 +105,10 @@
     background-color: var(--rio-color-fill);
   }
 
-  /* Selection stays visible on a colored cell, layered over the color. */
+  /* Retain the cell tint and draw selection with the same legible ink as the value. */
   .rio-color-row .rio-grid__cell[data-selected],
   .rio-grid__cell.rio-color-fill[data-selected] {
-    background-image: linear-gradient(var(--rio-selected), var(--rio-selected));
+    color: var(--rio-aa-choice-text);
   }
 
   .rio-color-row .rio-grid__cell .rio-cell-value,

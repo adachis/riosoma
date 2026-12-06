@@ -118,7 +118,11 @@ async function sqlContracts(kinds) {
             traceMethods(mysql.Connection.prototype, ['query', 'execute', 'end', 'destroy'], trace),
           );
           const mysqlPromise = requireDriverPackage('mysql2/promise');
-          admin = await mysqlPromise.createConnection(settings[kind]);
+          // The fleet runs without TLS, so its cold password cache needs the public key fetched.
+          admin = await mysqlPromise.createConnection({
+            uri: settings[kind],
+            allowPublicKeyRetrieval: true,
+          });
           execute = (text) => admin.query(text);
           close = () => admin.end();
         } else if (kind === 'sqlserver') {
@@ -210,6 +214,7 @@ async function sqlContracts(kinds) {
           tls: { mode: 'disable' },
           encrypt: true,
           trustServerCertificate: true,
+          ...(kind === 'mysql' ? { allowPublicKeyRetrieval: true } : {}),
         }),
         secrets: { password: decodeURIComponent(url.password) || 'test' },
         timeoutMs: 10_000,

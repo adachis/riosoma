@@ -235,7 +235,7 @@ function IntegrationPanel({ integration }: { integration: IntegrationView }) {
           isReadOnly={locked}
         />
       </Setting>
-      {(teams || integration.provider === 'microsoft-calendar') && (
+      {(teams || integration.provider.startsWith('microsoft-')) && (
         <Setting
           page={settingsPage}
           id="tenant"

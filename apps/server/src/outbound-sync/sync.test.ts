@@ -371,7 +371,7 @@ describe('the routes’ access rules', () => {
       await call(server.owner, 'GET', `/api/views/${fixture.viewId}/sync-out`)
     ).json<ViewSyncOut>();
     expect(asOwner.syncs.map((s) => s.id)).toContain(syncId);
-    expect(asOwner.kinds).toEqual(['airtable']);
+    expect(asOwner.kinds).toEqual(['airtable', 'smartsheet']);
 
     const asReader = (await call(reader, 'GET', `/api/views/${fixture.viewId}/sync-out`)).json<ViewSyncOut>();
     expect(asReader.syncs).toHaveLength(0);

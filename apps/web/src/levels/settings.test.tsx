@@ -8,6 +8,7 @@ import { json, personAt, renderAtLevel } from './testing';
 vi.mock('../screens/settings/AppearanceSettings', () => ({ AppearanceSettings: () => null }));
 vi.mock('../screens/settings/LanguageSettings', () => ({ LanguageSettings: () => null }));
 vi.mock('@tanstack/react-router', () => ({
+  useRouter: () => undefined,
   useLocation: () => ({ pathname: '/settings/appearance', href: '/settings/appearance' }),
   useParams: () => ({ section: 'appearance' }),
   useNavigate: () => () => {},

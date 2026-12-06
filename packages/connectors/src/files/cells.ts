@@ -485,7 +485,12 @@ export function cellColumn(name: string, sourceType: string, reading: CellReadin
  * One cell as a value of the field type it is read as.  A cell that doesn't fit the type, like
  * `n/a` in a column of numbers, arrives empty, as it does when the importer brings in a file.
  */
-export function cellValue(cell: FileCell | undefined, fieldType: string, reading: CellReading): CellValue {
+export function cellValue(
+  cell: FileCell | undefined,
+  fieldType: string,
+  reading: CellReading,
+  choiceLabels?: readonly string[],
+): CellValue {
   if (isBlank(cell) || isErrorCell(cell)) return null;
   const value = cell as string | number | boolean | { date: string };
   switch (fieldType) {
@@ -506,8 +511,7 @@ export function cellValue(cell: FileCell | undefined, fieldType: string, reading
       return textDate(cellText(value), reading.dateOrder, includeTime);
     }
     case 'multipleSelect': {
-      const names = cellText(value)
-        .split(/[\n\r,]+/)
+      const names = (choiceLabels ?? cellText(value).split(/[\n\r,]+/))
         .map((part) => part.trim())
         .filter(Boolean);
       return names.length ? [...new Set(names)] : null;

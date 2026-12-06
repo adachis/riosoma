@@ -2,74 +2,95 @@
   "id": "brutalist",
   "name": "Brutalist",
   "css": "theme.css",
+  "skin": "mos",
   "defaultScheme": "raw",
+  "defaultSchemes": {
+    "light": "raw",
+    "dark": "navy-flare"
+  },
+  "legacyDefaultScheme": "raw",
   "schemes": [
     {
       "id": "raw",
       "name": "Raw",
+      "palette": "brutalist-raw",
       "appearance": "light"
     },
     {
       "id": "spectrum",
       "name": "Spectrum",
+      "palette": "brutalist-spectrum",
       "appearance": "light"
     },
     {
       "id": "navy-flare",
       "name": "Navy Flare",
+      "palette": "brutalist-navy-flare",
       "appearance": "dark"
     },
     {
       "id": "violent",
       "name": "Violent",
+      "palette": "brutalist-violent",
       "appearance": "dark"
     },
     {
       "id": "civic",
       "name": "Civic",
+      "palette": "brutalist-civic",
       "appearance": "light"
     },
     {
       "id": "clay",
       "name": "Clay",
+      "palette": "brutalist-clay",
       "appearance": "light"
     },
     {
       "id": "terra",
       "name": "Terra",
+      "palette": "brutalist-terra",
       "appearance": "dark"
     },
     {
       "id": "lagoon",
       "name": "Lagoon",
+      "palette": "brutalist-lagoon",
       "appearance": "dark"
     },
     {
       "id": "toxic",
       "name": "Toxic",
+      "palette": "brutalist-toxic",
       "appearance": "dark"
     },
     {
       "id": "candy",
       "name": "Candy",
+      "palette": "brutalist-candy",
       "appearance": "light"
     },
     {
       "id": "signal",
       "name": "Signal",
+      "palette": "brutalist-signal",
       "appearance": "light"
     },
     {
       "id": "dossier",
       "name": "Dossier",
+      "palette": "brutalist-dossier",
       "appearance": "light"
     },
     {
       "id": "concrete",
       "name": "Concrete",
+      "palette": "brutalist-concrete",
       "appearance": "dark"
     }
   ],
+  "schemeAliases": {},
+  "legacyModeAliases": {},
   "modes": [],
   "defaultMode": null,
   "surfaces": [],
@@ -77,98 +98,8 @@
   "externalImports": [],
   "remoteFonts": [
     {
-      "path": "assets/fonts/remote/anton-34f7e336a751.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/anton/v27/1Ptgg87LROyAm3Kz-C8CSKlv.woff2",
-      "family": "Anton"
-    },
-    {
-      "path": "assets/fonts/remote/anton-8e604ae3fff1.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/anton/v27/1Ptgg87LROyAm3K9-C8CSKlvPfE.woff2",
-      "family": "Anton"
-    },
-    {
-      "path": "assets/fonts/remote/anton-dd050d9cf137.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/anton/v27/1Ptgg87LROyAm3K8-C8CSKlvPfE.woff2",
-      "family": "Anton"
-    },
-    {
-      "path": "assets/fonts/remote/archivo-black-a45e7f22c78e.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/archivoblack/v23/HTxqL289NzCGg4MzN6KJ7eW6CYyF_jzx13E.woff2",
-      "family": "Archivo Black"
-    },
-    {
-      "path": "assets/fonts/remote/archivo-black-de6c9c68aa8b.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/archivoblack/v23/HTxqL289NzCGg4MzN6KJ7eW6CYKF_jzx13HOvQ.woff2",
-      "family": "Archivo Black"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-01f1de1d39ea.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrW3bmtYkGQLhEx6A5.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-05be72b5afe6.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxxL3I-JCGChYJ8VI-L6OO_au7B6xTj11HzlqsLaoJN.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-0b123f55628e.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrF3Dmu4kGQLhExw.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-0ea05d7cf336.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxzL3I-JCGChYJ8VI-L6OO_au7B6xTru2H-nKwpaLJM_5k.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-12757841bc06.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxzL3I-JCGChYJ8VI-L6OO_au7B6xTru2HxnKwpaLJM.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-12fe5b3d3087.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrc3PmtYkGQLhEx6A5.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-131e0d2b7243.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrB3XmtIkGQLhEx6A5.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-145e80f79f9b.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B4-Lwz3bWuYMBYro.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-157031ba3631.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrF3DmtIkGQLhEx6A5.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
       "path": "assets/fonts/remote/barlow-condensed-23646cbd83d8.woff2",
       "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTx3L3I-JCGChYJ8VI-L6OO_au7B6x_T2lv0tKk7aw.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-24370c5f3eee.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B4873z3jWuYMBYrp0xg.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-25478a44d6e9.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrf3fmtIkGQLhEx6A5.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-335af48372c5.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrf3fmtYkGQLhEx6A5.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-348a713e81e1.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B46r2z3bWuYMBYro.woff2",
       "family": "Barlow Condensed"
     },
     {
@@ -177,428 +108,13 @@
       "family": "Barlow Condensed"
     },
     {
-      "path": "assets/fonts/remote/barlow-condensed-370f7adb26fb.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B497yz3bWuYMBYro.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-3c28853997d4.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B4873z3bWuYMBYro.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-41b3dd1eea5e.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrf3fmu4kGQLhExw.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-512cd6704e9b.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B46r2z3jWuYMBYrp0xg.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-55d8c5d08750.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrK3Lmu4kGQLhExw.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-5b91d80fd3d6.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B47rxz3nWuYMBYrp0xg.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-5c2b8ad785e4.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B4873z3nWuYMBYrp0xg.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-5deee55c4baa.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B47b1z3jWuYMBYrp0xg.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-6f41319bb1c1.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxxL3I-JCGChYJ8VI-L6OO_au7B6xTj2FHzlqsLag.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-742b5cac6227.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B45L0z3jWuYMBYrp0xg.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-7b9fc433d9a0.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrB3XmtYkGQLhEx6A5.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-7d1112cb03ca.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrW3bmu4kGQLhExw.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-7ddfa163f0da.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrB3Xmu4kGQLhExw.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-900206a21d56.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrF3DmtYkGQLhEx6A5.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-90de7d143275.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrc3PmtIkGQLhEx6A5.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-93e33744b2ad.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrc3Pmu4kGQLhExw.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-95a23ed66bc9.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B45L0z3nWuYMBYrp0xg.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-977ae7e9027e.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrK3LmtYkGQLhEx6A5.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-994cf2b8a7b7.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrY3TmtYkGQLhEx6A5.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-99e2992f41f7.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B47b1z3nWuYMBYrp0xg.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-a2714bd2148e.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxxL3I-JCGChYJ8VI-L6OO_au7B6xTj1lHzlqsLaoJN.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-a5f2461a3aa2.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrY3TmtIkGQLhEx6A5.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-a79641dde962.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B46r2z3nWuYMBYrp0xg.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-a7968d818a3c.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxzL3I-JCGChYJ8VI-L6OO_au7B6xTru2H_nKwpaLJM_5k.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-a9c97b908965.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B497yz3nWuYMBYrp0xg.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-aca81328356b.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B497yz3jWuYMBYrp0xg.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-b09d21161637.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B4-Lwz3jWuYMBYrp0xg.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-b5342cc33c1c.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrY3Tmu4kGQLhExw.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-b94719ae4e28.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrW3bmtIkGQLhEx6A5.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-c16fd4f9ec85.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B4-Lwz3nWuYMBYrp0xg.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-c4c132e9960a.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTx3L3I-JCGChYJ8VI-L6OO_au7B6x7T2lv0tKk7aw.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-c70542fd123b.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrK3LmtIkGQLhEx6A5.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-d582e4d0bb17.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxxL3I-JCGChYJ8VI-L6OO_au7B43Lj11HzlqsLaoJN.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-d76306f29a47.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxxL3I-JCGChYJ8VI-L6OO_au7B43Lj1lHzlqsLaoJN.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-da1d3ddb8151.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B47b1z3bWuYMBYro.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-da2a1d6fd91b.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B45L0z3bWuYMBYro.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-e64c16649d34.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B47rxz3bWuYMBYro.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-f0029bcc08c4.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxxL3I-JCGChYJ8VI-L6OO_au7B43Lj2FHzlqsLag.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/barlow-condensed-f2cc6d5a9fc6.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B47rxz3jWuYMBYrp0xg.woff2",
-      "family": "Barlow Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/black-ops-one-47043f72e743.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/blackopsone/v21/qWcsB6-ypo7xBdr6Xshe96H3aDvbtxsis4I.woff2",
-      "family": "Black Ops One"
-    },
-    {
-      "path": "assets/fonts/remote/black-ops-one-9142d2bd6ecc.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/blackopsone/v21/qWcsB6-ypo7xBdr6Xshe96H3aDbbtxsis4IxXw.woff2",
-      "family": "Black Ops One"
-    },
-    {
-      "path": "assets/fonts/remote/black-ops-one-9ac4cacb7afd.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/blackopsone/v21/qWcsB6-ypo7xBdr6Xshe96H3aDXbtxsis4IxXw.woff2",
-      "family": "Black Ops One"
-    },
-    {
-      "path": "assets/fonts/remote/black-ops-one-c7a5a29d3061.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/blackopsone/v21/qWcsB6-ypo7xBdr6Xshe96H3aDTbtxsis4IxXw.woff2",
-      "family": "Black Ops One"
-    },
-    {
-      "path": "assets/fonts/remote/fjalla-one-40a0fcc33487.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/fjallaone/v16/Yq6R-LCAWCX3-6Ky7FAFrOF6kjouQb4.woff2",
-      "family": "Fjalla One"
-    },
-    {
-      "path": "assets/fonts/remote/fjalla-one-832a3db6bfa4.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/fjallaone/v16/Yq6R-LCAWCX3-6Ky7FAFrOx6kjouQb5-6g.woff2",
-      "family": "Fjalla One"
-    },
-    {
-      "path": "assets/fonts/remote/fjalla-one-98ba21a69804.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/fjallaone/v16/Yq6R-LCAWCX3-6Ky7FAFrO96kjouQb5-6g.woff2",
-      "family": "Fjalla One"
-    },
-    {
-      "path": "assets/fonts/remote/fjalla-one-efffaa3bf8e9.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/fjallaone/v16/Yq6R-LCAWCX3-6Ky7FAFrO56kjouQb5-6g.woff2",
-      "family": "Fjalla One"
-    },
-    {
-      "path": "assets/fonts/remote/russo-one-a9c193d696b4.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/russoone/v18/Z9XUDmZRWg6M1LvRYsHOy8mJvLuL9BLT.woff2",
-      "family": "Russo One"
-    },
-    {
-      "path": "assets/fonts/remote/russo-one-bc7c101a15bc.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/russoone/v18/Z9XUDmZRWg6M1LvRYsHOwcmJvLuL9BLT.woff2",
-      "family": "Russo One"
-    },
-    {
-      "path": "assets/fonts/remote/russo-one-e9263779a3f4.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/russoone/v18/Z9XUDmZRWg6M1LvRYsHOz8mJvLuL9A.woff2",
-      "family": "Russo One"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-0909a1411909.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJRMQgErUN8XuHNEtX81i9TmEkrnwdtJ0IiwrCS9JqA.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-0f4df011cddb.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJRLQgErUN8XuHNEtX81i9TmEkrnGc5Q-K2fhC61HpnY.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-14a38e953489.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJRLQgErUN8XuHNEtX81i9TmEkrnbcpQ962fhC61Hg.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-1ce198c723d1.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJROQgErUN8XuHNEtX81i9TmEkrvretF2o-SrhS8.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-1f58c51b3feb.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJRLQgErUN8XuHNEtX81i9TmEkrnIcxQ-a2fhC61HpnY.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-23d29cc95495.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJRLQgErUN8XuHNEtX81i9TmEkrnfc9Q-a2fhC61HpnY.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-2438c4aa886f.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJRLQgErUN8XuHNEtX81i9TmEkrnCclQ-a2fhC61HpnY.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-2e328413f66f.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJRLQgErUN8XuHNEtX81i9TmEkrnbcpQ-K2fhC61HpnY.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-2f32b6426cb2.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJRLQgErUN8XuHNEtX81i9TmEkrnBc1Q-K2fhC61HpnY.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-2f5235b87cd4.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJRLQgErUN8XuHNEtX81i9TmEkrnGc5Q962fhC61Hg.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-306b16ed4982.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJRLQgErUN8XuHNEtX81i9TmEkrnBc1Q-a2fhC61HpnY.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-35ceeb56ca6e.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJRLQgErUN8XuHNEtX81i9TmEkrnCclQ-K2fhC61HpnY.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-8190d4ad7827.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJRLQgErUN8XuHNEtX81i9TmEkrnBc1Q962fhC61Hg.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-990d15c2a036.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJRLQgErUN8XuHNEtX81i9TmEkrnIcxQ-K2fhC61HpnY.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-9e93ada1a22a.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJRMQgErUN8XuHNEtX81i9TmEkrnwdtI0IiwrCS9JqA.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-a574cd984bdf.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJRLQgErUN8XuHNEtX81i9TmEkrnIcxQ962fhC61Hg.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-b2769b9c7d23.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJRLQgErUN8XuHNEtX81i9TmEkrnUchQ-a2fhC61HpnY.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-b7e9c870705e.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJRLQgErUN8XuHNEtX81i9TmEkrnGc5Q-a2fhC61HpnY.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-b9fb418fbb24.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJRLQgErUN8XuHNEtX81i9TmEkrnUchQ-K2fhC61HpnY.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-bfc0e9b64bf9.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJRLQgErUN8XuHNEtX81i9TmEkrnCclQ962fhC61Hg.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-c25105295ac7.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJRLQgErUN8XuHNEtX81i9TmEkrnfc9Q-K2fhC61HpnY.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-c98df95f6239.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJRLQgErUN8XuHNEtX81i9TmEkrnfc9Q962fhC61Hg.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-cf648867efd4.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJRLQgErUN8XuHNEtX81i9TmEkrnUchQ962fhC61Hg.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-db59d56108ab.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJRMQgErUN8XuHNEtX81i9TmEkrnwdtH0IiwrCS9.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-e1702264a1ea.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJRLQgErUN8XuHNEtX81i9TmEkrnbcpQ-a2fhC61HpnY.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-ef8d3da36045.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJROQgErUN8XuHNEtX81i9TmEkrvoutF2o-Srg.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/saira-condensed-feac1766de5e.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/sairacondensed/v12/EJROQgErUN8XuHNEtX81i9TmEkrvrOtF2o-SrhS8.woff2",
-      "family": "Saira Condensed"
-    },
-    {
-      "path": "assets/fonts/remote/teko-b388ec7245aa.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/teko/v23/LYjNdG7kmE0gfaJ9pQlCpVoXVQ.woff2",
-      "family": "Teko"
-    },
-    {
-      "path": "assets/fonts/remote/teko-e9afadebe703.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/teko/v23/LYjNdG7kmE0gfa19pQlCpVoXVQ.woff2",
-      "family": "Teko"
-    },
-    {
-      "path": "assets/fonts/remote/teko-fc3a54774061.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/teko/v23/LYjNdG7kmE0gfaN9pQlCpVo.woff2",
-      "family": "Teko"
-    },
-    {
-      "path": "assets/fonts/remote/unbounded-5ed433999239.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/unbounded/v12/Yq6W-LOTXCb04q32xlpwtcZfvRIkSYZH.woff2",
+      "path": "assets/fonts/remote/unbounded-1837d4c031c5.woff2",
+      "sourceUrl": "https://fonts.gstatic.com/s/unbounded/v12/Yq6F-LOTXCb04q32xlpat-6uR42XTqtG6xjx44rNgdyOV0c1bQ.woff2",
       "family": "Unbounded"
     },
     {
-      "path": "assets/fonts/remote/unbounded-873021f40eb2.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/unbounded/v12/Yq6W-LOTXCb04q32xlpwv8ZfvRIkSYZH.woff2",
-      "family": "Unbounded"
-    },
-    {
-      "path": "assets/fonts/remote/unbounded-8b036af6c2d2.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/unbounded/v12/Yq6W-LOTXCb04q32xlpwtMZfvRIkSYZH.woff2",
-      "family": "Unbounded"
-    },
-    {
-      "path": "assets/fonts/remote/unbounded-9323db4fa054.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/unbounded/v12/Yq6W-LOTXCb04q32xlpwu8ZfvRIkSQ.woff2",
-      "family": "Unbounded"
-    },
-    {
-      "path": "assets/fonts/remote/unbounded-e2d04a7a8390.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/unbounded/v12/Yq6W-LOTXCb04q32xlpwtsZfvRIkSYZH.woff2",
+      "path": "assets/fonts/remote/unbounded-fe33ab48414e.woff2",
+      "sourceUrl": "https://fonts.gstatic.com/s/unbounded/v12/Yq6F-LOTXCb04q32xlpat-6uR42XTqtG6xjx44TNgdyOV0c1bY8p.woff2",
       "family": "Unbounded"
     }
   ],
@@ -606,83 +122,36 @@
   "removedImportant": 0,
   "removedMotionRules": 0,
   "semantic": {
-    "--rio-bg": "--surface-page",
-    "--rio-surface": "--surface-card",
-    "--rio-text": "--text-body",
-    "--rio-text-muted": "--text-muted",
-    "--rio-border": "--border-ink",
-    "--rio-accent": "--accent",
-    "--rio-on-accent": "--on-accent",
-    "--rio-link": "--text-link",
-    "--rio-focus": "--focus-ring",
-    "--rio-success": "--status-ok",
-    "--rio-warning": "--status-warn",
-    "--rio-danger": "--status-bad",
-    "--rio-info": "--status-info",
-    "--rio-font-body": "--font-body",
-    "--rio-font-display": "--font-display",
-    "--rio-font-mono": "--font-mono",
-    "--rio-radius": "--radius"
+    "--rio-bg": "--ds-canvas",
+    "--rio-surface": "--ds-panel-solid",
+    "--rio-text": "--ds-text-primary",
+    "--rio-text-muted": "--ds-text-muted",
+    "--rio-border": "--ds-border",
+    "--rio-accent": "--ds-accent-fill",
+    "--rio-on-accent": "--ds-on-accent",
+    "--rio-link": "--ds-accent-ink",
+    "--rio-focus": "--ds-focus-ring",
+    "--rio-success": "--ds-ok-fill",
+    "--rio-warning": "--ds-warn-fill",
+    "--rio-danger": "--ds-bad-fill",
+    "--rio-info": "--ds-info-fill",
+    "--rio-font-body": "--ds-font-sans",
+    "--rio-font-display": "--ds-font-display",
+    "--rio-font-mono": "--ds-font-mono",
+    "--rio-radius": "--ds-control-radius"
   },
   "legibilityOnColors": {
-    "on-success": "--rio-on-accent",
-    "on-warning": "--rio-on-accent",
-    "on-danger": "--rio-on-accent",
-    "on-info": "--rio-on-accent"
+    "on-success": "--ds-ok-text",
+    "on-warning": "--ds-warn-text",
+    "on-danger": "--ds-bad-text",
+    "on-info": "--ds-info-text"
   },
-  "assets": [
-    {
-      "path": "assets/assets/patterns/pattern-01.jpg",
-      "bytes": 4324702
-    },
-    {
-      "path": "assets/assets/patterns/pattern-02.jpg",
-      "bytes": 4336599
-    },
-    {
-      "path": "assets/assets/patterns/pattern-03.jpg",
-      "bytes": 2767960
-    },
-    {
-      "path": "assets/assets/textures/grain-01.png",
-      "bytes": 1897095
-    },
-    {
-      "path": "assets/assets/textures/grain-02.png",
-      "bytes": 2441487
-    },
-    {
-      "path": "assets/assets/textures/grain-03.png",
-      "bytes": 1720446
-    },
-    {
-      "path": "assets/assets/textures/grain-04.png",
-      "bytes": 1470147
-    },
-    {
-      "path": "assets/assets/textures/grain-05.png",
-      "bytes": 923679
-    },
-    {
-      "path": "assets/assets/textures/grain-06.png",
-      "bytes": 1476567
-    }
-  ],
+  "assets": [],
   "unresolvedUrls": [],
   "source": {
-    "designSystem": "design-systems/brutalist",
-    "originalSchemeSelector": "[data-theme=\"<id>\"]",
-    "tokenFiles": [
-      "tokens/fonts.css",
-      "tokens/colors.css",
-      "tokens/themes.css",
-      "tokens/typography.css",
-      "tokens/spacing.css",
-      "tokens/structure.css",
-      "tokens/motion.css"
-    ],
-    "zipFile": "Brutalist Design System.zip",
-    "zipContentHash": "657936f6307fbe3b03fb6747b6336830dc5c9a2e3f7ebb7654ef485269b3c404"
+    "designSystem": "mOS 2.0",
+    "style": "brutalist",
+    "lock": "tools/mos-theme-lock.json"
   },
   "legibility": {
     "raw": {
@@ -692,23 +161,23 @@
         "--rio-legible-pressed-tint": "14%",
         "--rio-legible-selected-tint": "16%",
         "--rio-aa-text": "#111111",
-        "--rio-aa-on-accent": "#111111",
-        "--rio-aa-accent-text": "#d21600",
+        "--rio-aa-on-accent": "#cecece",
+        "--rio-aa-accent-text": "#ac1e0f",
         "--rio-aa-text-muted": "#2c2b2a",
-        "--rio-aa-link": "#111111",
-        "--rio-aa-focus": "#ff2d16",
+        "--rio-aa-link": "#ac1e0f",
+        "--rio-aa-focus": "#ac1e0f",
         "--rio-aa-border": "#111111",
-        "--rio-aa-success-text": "#111111",
-        "--rio-aa-on-success": "#efece4",
-        "--rio-aa-warning-text": "#ab1000",
+        "--rio-aa-success-text": "#006317",
+        "--rio-aa-on-success": "#111111",
+        "--rio-aa-warning-text": "#714e00",
         "--rio-aa-on-warning": "#111111",
         "--rio-aa-danger-text": "#ab1000",
         "--rio-aa-on-danger": "#111111",
-        "--rio-aa-info-text": "#2c2b2a",
-        "--rio-aa-on-info": "#efece4",
+        "--rio-aa-info-text": "#00598d",
+        "--rio-aa-on-info": "#111111",
         "--rio-legible-text": "#111111",
         "--rio-legible-text-muted": "#2c2b2a",
-        "--rio-legible-on-accent": "#111111",
+        "--rio-legible-on-accent": "#cecece",
         "--rio-aa-choice-text": "#111111",
         "--rio-aa-choice-gray": "#7c7c7c",
         "--rio-aa-choice-gray-soft": "#d5d2cc",
@@ -739,23 +208,23 @@
         "--rio-legible-pressed-tint": "14%",
         "--rio-legible-selected-tint": "16%",
         "--rio-aa-text": "#101010",
-        "--rio-aa-on-accent": "#101010",
-        "--rio-aa-accent-text": "#d91729",
+        "--rio-aa-on-accent": "#d4d4d4",
+        "--rio-aa-accent-text": "#aa2d2f",
         "--rio-aa-text-muted": "#2c2b2a",
-        "--rio-aa-link": "#101010",
-        "--rio-aa-focus": "#f94144",
+        "--rio-aa-link": "#aa2d2f",
+        "--rio-aa-focus": "#aa2d2f",
         "--rio-aa-border": "#101010",
-        "--rio-aa-success-text": "#101010",
-        "--rio-aa-on-success": "#f7f3e8",
-        "--rio-aa-warning-text": "#b5001c",
+        "--rio-aa-success-text": "#006718",
+        "--rio-aa-on-success": "#101010",
+        "--rio-aa-warning-text": "#765200",
         "--rio-aa-on-warning": "#101010",
         "--rio-aa-danger-text": "#b5001c",
         "--rio-aa-on-danger": "#101010",
-        "--rio-aa-info-text": "#2c2b2a",
-        "--rio-aa-on-info": "#f7f3e8",
+        "--rio-aa-info-text": "#005c94",
+        "--rio-aa-on-info": "#101010",
         "--rio-legible-text": "#101010",
         "--rio-legible-text-muted": "#2c2b2a",
-        "--rio-legible-on-accent": "#101010",
+        "--rio-legible-on-accent": "#d4d4d4",
         "--rio-aa-choice-text": "#101010",
         "--rio-aa-choice-gray": "#7c7c7c",
         "--rio-aa-choice-gray-soft": "#dbd8cf",
@@ -786,23 +255,23 @@
         "--rio-legible-pressed-tint": "14%",
         "--rio-legible-selected-tint": "16%",
         "--rio-aa-text": "#ffd60a",
-        "--rio-aa-on-accent": "#ffd60a",
-        "--rio-aa-accent-text": "#8da1b2",
+        "--rio-aa-on-accent": "#534503",
+        "--rio-aa-accent-text": "#b1b4b7",
         "--rio-aa-text-muted": "#e0c315",
-        "--rio-aa-link": "#ffd60a",
-        "--rio-aa-focus": "#6f8293",
+        "--rio-aa-link": "#b1b4b7",
+        "--rio-aa-focus": "#b1b4b7",
         "--rio-aa-border": "#ffd60a",
-        "--rio-aa-success-text": "#ffd60a",
-        "--rio-aa-on-success": "#003566",
-        "--rio-aa-warning-text": "#a7bbcd",
-        "--rio-aa-on-warning": "#ffd60a",
-        "--rio-aa-danger-text": "#a7bbcd",
-        "--rio-aa-on-danger": "#ffd60a",
-        "--rio-aa-info-text": "#e0c315",
-        "--rio-aa-on-info": "#003566",
+        "--rio-aa-success-text": "#95c496",
+        "--rio-aa-on-success": "#ffed94",
+        "--rio-aa-warning-text": "#d5b47d",
+        "--rio-aa-on-warning": "#ffe873",
+        "--rio-aa-danger-text": "#eba8a1",
+        "--rio-aa-on-danger": "#ffe76d",
+        "--rio-aa-info-text": "#8bbee8",
+        "--rio-aa-on-info": "#ffed95",
         "--rio-legible-text": "#ffd60a",
         "--rio-legible-text-muted": "#e0c315",
-        "--rio-legible-on-accent": "#ffd60a",
+        "--rio-legible-on-accent": "#534503",
         "--rio-aa-choice-text": "#ffd60a",
         "--rio-aa-choice-gray": "#80807f",
         "--rio-aa-choice-gray-soft": "#23466d",
@@ -834,18 +303,18 @@
         "--rio-legible-selected-tint": "16%",
         "--rio-aa-text": "#ffbd00",
         "--rio-aa-on-accent": "#12002b",
-        "--rio-aa-accent-text": "#ff687b",
+        "--rio-aa-accent-text": "#ff77a3",
         "--rio-aa-text-muted": "#e7a612",
-        "--rio-aa-link": "#ffbd00",
-        "--rio-aa-focus": "#ff0054",
+        "--rio-aa-link": "#ff77a3",
+        "--rio-aa-focus": "#ff77a3",
         "--rio-aa-border": "#ffbd00",
-        "--rio-aa-success-text": "#ffbd00",
+        "--rio-aa-success-text": "#60bc65",
         "--rio-aa-on-success": "#12002b",
-        "--rio-aa-warning-text": "#ff828d",
+        "--rio-aa-warning-text": "#d59f38",
         "--rio-aa-on-warning": "#12002b",
         "--rio-aa-danger-text": "#ff828d",
         "--rio-aa-on-danger": "#12002b",
-        "--rio-aa-info-text": "#e7a612",
+        "--rio-aa-info-text": "#46afff",
         "--rio-aa-on-info": "#12002b",
         "--rio-legible-text": "#ffbd00",
         "--rio-legible-text-muted": "#e7a612",
@@ -880,15 +349,15 @@
         "--rio-legible-pressed-tint": "14%",
         "--rio-legible-selected-tint": "16%",
         "--rio-aa-text": "#1d3557",
-        "--rio-aa-on-accent": "#08111c",
-        "--rio-aa-accent-text": "#d7283a",
+        "--rio-aa-on-accent": "#dadcdd",
+        "--rio-aa-accent-text": "#b42d37",
         "--rio-aa-text-muted": "#364d69",
-        "--rio-aa-link": "#1d3557",
-        "--rio-aa-focus": "#e63946",
+        "--rio-aa-link": "#b42d37",
+        "--rio-aa-focus": "#b42d37",
         "--rio-aa-border": "#1d3557",
-        "--rio-aa-success-text": "#1d3557",
-        "--rio-aa-on-success": "#f1faee",
-        "--rio-aa-warning-text": "#be0029",
+        "--rio-aa-success-text": "#006d1a",
+        "--rio-aa-on-success": "#08111c",
+        "--rio-aa-warning-text": "#7c5700",
         "--rio-aa-on-warning": "#08111c",
         "--rio-aa-danger-text": "#be0029",
         "--rio-aa-on-danger": "#08111c",
@@ -896,7 +365,7 @@
         "--rio-aa-on-info": "#f1faee",
         "--rio-legible-text": "#1d3557",
         "--rio-legible-text-muted": "#364d69",
-        "--rio-legible-on-accent": "#08111c",
+        "--rio-legible-on-accent": "#dadcdd",
         "--rio-aa-choice-text": "#1d3557",
         "--rio-aa-choice-gray": "#7c7c7c",
         "--rio-aa-choice-gray-soft": "#d6ddd4",
@@ -927,23 +396,23 @@
         "--rio-legible-pressed-tint": "14%",
         "--rio-legible-selected-tint": "16%",
         "--rio-aa-text": "#2f2a26",
-        "--rio-aa-on-accent": "#2f2a26",
-        "--rio-aa-accent-text": "#b1494b",
+        "--rio-aa-on-accent": "#d4d3d2",
+        "--rio-aa-accent-text": "#874a49",
         "--rio-aa-text-muted": "#47413d",
-        "--rio-aa-link": "#2f2a26",
-        "--rio-aa-focus": "#d16766",
+        "--rio-aa-link": "#874a49",
+        "--rio-aa-focus": "#874a49",
         "--rio-aa-border": "#2f2a26",
-        "--rio-aa-success-text": "#2f2a26",
-        "--rio-aa-on-success": "#f7ede2",
-        "--rio-aa-warning-text": "#9b3639",
+        "--rio-aa-success-text": "#2d6430",
+        "--rio-aa-on-success": "#2f2a26",
+        "--rio-aa-warning-text": "#765200",
         "--rio-aa-on-warning": "#2f2a26",
         "--rio-aa-danger-text": "#9b3639",
         "--rio-aa-on-danger": "#2f2a26",
-        "--rio-aa-info-text": "#47413d",
-        "--rio-aa-on-info": "#f7ede2",
+        "--rio-aa-info-text": "#1b5d8c",
+        "--rio-aa-on-info": "#2f2a26",
         "--rio-legible-text": "#2f2a26",
         "--rio-legible-text-muted": "#47413d",
-        "--rio-legible-on-accent": "#2f2a26",
+        "--rio-legible-on-accent": "#d4d3d2",
         "--rio-aa-choice-text": "#2f2a26",
         "--rio-aa-choice-gray": "#7c7c7c",
         "--rio-aa-choice-gray-soft": "#dbd3cb",
@@ -975,18 +444,18 @@
         "--rio-legible-selected-tint": "16%",
         "--rio-aa-text": "#fcca46",
         "--rio-aa-on-accent": "#12202a",
-        "--rio-aa-accent-text": "#ff8233",
+        "--rio-aa-accent-text": "#feab74",
         "--rio-aa-text-muted": "#e7bd4c",
-        "--rio-aa-link": "#fcca46",
-        "--rio-aa-focus": "#fe7f2d",
+        "--rio-aa-link": "#feab74",
+        "--rio-aa-focus": "#feab74",
         "--rio-aa-border": "#fcca46",
-        "--rio-aa-success-text": "#fcca46",
+        "--rio-aa-success-text": "#7bd77f",
         "--rio-aa-on-success": "#12202a",
-        "--rio-aa-warning-text": "#ffb085",
+        "--rio-aa-warning-text": "#f7b73d",
         "--rio-aa-on-warning": "#12202a",
-        "--rio-aa-danger-text": "#ffb085",
+        "--rio-aa-danger-text": "#ffada6",
         "--rio-aa-on-danger": "#12202a",
-        "--rio-aa-info-text": "#e7bd4c",
+        "--rio-aa-info-text": "#88c9ff",
         "--rio-aa-on-info": "#12202a",
         "--rio-legible-text": "#fcca46",
         "--rio-legible-text-muted": "#e7bd4c",
@@ -1022,21 +491,21 @@
         "--rio-legible-selected-tint": "16%",
         "--rio-aa-text": "#c7f9cc",
         "--rio-aa-on-accent": "#0d2233",
-        "--rio-aa-accent-text": "#69dda9",
-        "--rio-aa-text-muted": "#c4f8d3",
-        "--rio-aa-link": "#c7f9cc",
-        "--rio-aa-focus": "#57cc99",
+        "--rio-aa-accent-text": "#c9efde",
+        "--rio-aa-text-muted": "#d9f5e0",
+        "--rio-aa-link": "#d3f2e4",
+        "--rio-aa-focus": "#c9efde",
         "--rio-aa-border": "#c7f9cc",
         "--rio-aa-success-text": "#c7f9cc",
         "--rio-aa-on-success": "#0d2233",
-        "--rio-aa-warning-text": "#9bffcf",
+        "--rio-aa-warning-text": "#ffe9c4",
         "--rio-aa-on-warning": "#0d2233",
-        "--rio-aa-danger-text": "#9bffcf",
+        "--rio-aa-danger-text": "#ffe6e3",
         "--rio-aa-on-danger": "#0d2233",
-        "--rio-aa-info-text": "#c4f8d3",
+        "--rio-aa-info-text": "#daeeff",
         "--rio-aa-on-info": "#0d2233",
         "--rio-legible-text": "#c7f9cc",
-        "--rio-legible-text-muted": "#c4f8d3",
+        "--rio-legible-text-muted": "#d9f5e0",
         "--rio-legible-on-accent": "#0d2233",
         "--rio-aa-choice-text": "#c7f9cc",
         "--rio-aa-choice-gray": "#a4a4a3",
@@ -1069,21 +538,21 @@
         "--rio-legible-selected-tint": "16%",
         "--rio-aa-text": "#00fddc",
         "--rio-aa-on-accent": "#16281b",
-        "--rio-aa-accent-text": "#ffa4a5",
-        "--rio-aa-text-muted": "#34f8d7",
-        "--rio-aa-link": "#00fddc",
-        "--rio-aa-focus": "#ff6873",
+        "--rio-aa-accent-text": "#ffcdd1",
+        "--rio-aa-text-muted": "#5df8e1",
+        "--rio-aa-link": "#ffcdd1",
+        "--rio-aa-focus": "#ffcdd1",
         "--rio-aa-border": "#00fddc",
-        "--rio-aa-success-text": "#00fddc",
+        "--rio-aa-success-text": "#95f399",
         "--rio-aa-on-success": "#16281b",
-        "--rio-aa-warning-text": "#ffd4d3",
+        "--rio-aa-warning-text": "#ffd999",
         "--rio-aa-on-warning": "#16281b",
         "--rio-aa-danger-text": "#ffd4d3",
         "--rio-aa-on-danger": "#16281b",
-        "--rio-aa-info-text": "#34f8d7",
+        "--rio-aa-info-text": "#c0e2ff",
         "--rio-aa-on-info": "#16281b",
         "--rio-legible-text": "#00fddc",
-        "--rio-legible-text-muted": "#34f8d7",
+        "--rio-legible-text-muted": "#5df8e1",
         "--rio-legible-on-accent": "#16281b",
         "--rio-aa-choice-text": "#00fddc",
         "--rio-aa-choice-gray": "#9b9a9a",
@@ -1115,23 +584,23 @@
         "--rio-legible-pressed-tint": "14%",
         "--rio-legible-selected-tint": "16%",
         "--rio-aa-text": "#14141e",
-        "--rio-aa-on-accent": "#14141e",
-        "--rio-aa-accent-text": "#a21159",
+        "--rio-aa-on-accent": "#b0b0b3",
+        "--rio-aa-accent-text": "#6c3047",
         "--rio-aa-text-muted": "#1f2b39",
-        "--rio-aa-link": "#14141e",
-        "--rio-aa-focus": "#c23873",
+        "--rio-aa-link": "#6c3047",
+        "--rio-aa-focus": "#6c3047",
         "--rio-aa-border": "#14141e",
-        "--rio-aa-success-text": "#14141e",
-        "--rio-aa-on-success": "#70d6ff",
-        "--rio-aa-warning-text": "#830045",
+        "--rio-aa-success-text": "#004c0f",
+        "--rio-aa-on-success": "#14141e",
+        "--rio-aa-warning-text": "#583c00",
         "--rio-aa-on-warning": "#14141e",
         "--rio-aa-danger-text": "#830045",
         "--rio-aa-on-danger": "#14141e",
         "--rio-aa-info-text": "#1f2b39",
-        "--rio-aa-on-info": "#70d6ff",
+        "--rio-aa-on-info": "#909094",
         "--rio-legible-text": "#14141e",
         "--rio-legible-text-muted": "#1f2b39",
-        "--rio-legible-on-accent": "#14141e",
+        "--rio-legible-on-accent": "#b0b0b3",
         "--rio-aa-choice-text": "#14141e",
         "--rio-aa-choice-gray": "#6e6d6d",
         "--rio-aa-choice-gray-soft": "#74bedd",
@@ -1162,23 +631,23 @@
         "--rio-legible-pressed-tint": "14%",
         "--rio-legible-selected-tint": "16%",
         "--rio-aa-text": "#0f4a63",
-        "--rio-aa-on-accent": "#06131c",
-        "--rio-aa-accent-text": "#e10047",
+        "--rio-aa-on-accent": "#dddfe0",
+        "--rio-aa-accent-text": "#c31140",
         "--rio-aa-text-muted": "#2a606e",
-        "--rio-aa-link": "#0f4a63",
-        "--rio-aa-focus": "#ff1654",
+        "--rio-aa-link": "#c11140",
+        "--rio-aa-focus": "#c31140",
         "--rio-aa-border": "#0f4a63",
-        "--rio-aa-success-text": "#0f4a63",
-        "--rio-aa-on-success": "#f3ffbd",
-        "--rio-aa-warning-text": "#c1003c",
+        "--rio-aa-success-text": "#00701b",
+        "--rio-aa-on-success": "#06131c",
+        "--rio-aa-warning-text": "#7f5900",
         "--rio-aa-on-warning": "#06131c",
         "--rio-aa-danger-text": "#c1003c",
         "--rio-aa-on-danger": "#06131c",
         "--rio-aa-info-text": "#2a606e",
-        "--rio-aa-on-info": "#f3ffbd",
+        "--rio-aa-on-info": "#cdd0d1",
         "--rio-legible-text": "#0f4a63",
         "--rio-legible-text-muted": "#2a606e",
-        "--rio-legible-on-accent": "#06131c",
+        "--rio-legible-on-accent": "#dddfe0",
         "--rio-aa-choice-text": "#0f4a63",
         "--rio-aa-choice-gray": "#7c7c7c",
         "--rio-aa-choice-gray-soft": "#d8e1af",
@@ -1209,15 +678,15 @@
         "--rio-legible-pressed-tint": "14%",
         "--rio-legible-selected-tint": "16%",
         "--rio-aa-text": "#083d77",
-        "--rio-aa-on-accent": "#041f3d",
-        "--rio-aa-accent-text": "#c82800",
+        "--rio-aa-on-accent": "#cbd1d7",
+        "--rio-aa-accent-text": "#9e3724",
         "--rio-aa-text-muted": "#235282",
-        "--rio-aa-link": "#083d77",
-        "--rio-aa-focus": "#ec4a2c",
+        "--rio-aa-link": "#9e3724",
+        "--rio-aa-focus": "#9e3724",
         "--rio-aa-border": "#083d77",
-        "--rio-aa-success-text": "#083d77",
-        "--rio-aa-on-success": "#ebebd3",
-        "--rio-aa-warning-text": "#a92000",
+        "--rio-aa-success-text": "#006518",
+        "--rio-aa-on-success": "#041f3d",
+        "--rio-aa-warning-text": "#735100",
         "--rio-aa-on-warning": "#041f3d",
         "--rio-aa-danger-text": "#a92000",
         "--rio-aa-on-danger": "#041f3d",
@@ -1225,7 +694,7 @@
         "--rio-aa-on-info": "#ebebd3",
         "--rio-legible-text": "#083d77",
         "--rio-legible-text-muted": "#235282",
-        "--rio-legible-on-accent": "#041f3d",
+        "--rio-legible-on-accent": "#cbd1d7",
         "--rio-aa-choice-text": "#083d77",
         "--rio-aa-choice-gray": "#7c7c7c",
         "--rio-aa-choice-gray-soft": "#d1d2bf",
@@ -1257,18 +726,18 @@
         "--rio-legible-selected-tint": "16%",
         "--rio-aa-text": "#f0f7f4",
         "--rio-aa-on-accent": "#22301f",
-        "--rio-aa-accent-text": "#a2e3c4",
+        "--rio-aa-accent-text": "#a7e5c7",
         "--rio-aa-text-muted": "#dae2de",
-        "--rio-aa-link": "#f0f7f4",
-        "--rio-aa-focus": "#a2e3c4",
+        "--rio-aa-link": "#a7e5c7",
+        "--rio-aa-focus": "#a7e5c7",
         "--rio-aa-border": "#f0f7f4",
-        "--rio-aa-success-text": "#f0f7f4",
+        "--rio-aa-success-text": "#c5e4c5",
         "--rio-aa-on-success": "#22301f",
-        "--rio-aa-warning-text": "#a8eaca",
+        "--rio-aa-warning-text": "#eed9b6",
         "--rio-aa-on-warning": "#22301f",
-        "--rio-aa-danger-text": "#a8eaca",
+        "--rio-aa-danger-text": "#fed1cd",
         "--rio-aa-on-danger": "#22301f",
-        "--rio-aa-info-text": "#dae2de",
+        "--rio-aa-info-text": "#bfe0fc",
         "--rio-aa-on-info": "#22301f",
         "--rio-legible-text": "#f0f7f4",
         "--rio-legible-text-muted": "#dae2de",
@@ -1297,5 +766,5 @@
       }
     }
   },
-  "legibilityAdjusted": 130
+  "legibilityAdjusted": 119
 }

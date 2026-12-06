@@ -314,7 +314,6 @@ export function createAirtableDestination(options: {
   return {
     kind: 'airtable',
     limits: { ...DESTINATION_LIMITS.airtable, writeBatch: WRITE_BATCH, removeBatch: WRITE_BATCH },
-    idempotentCreates: true,
     pacing: {
       perSecond: 5,
       waitMs: 30_000,
@@ -359,6 +358,8 @@ export function createAirtableDestination(options: {
 
     columnType: airtableType,
     fit,
+    // An existing mapping keeps its field ID across Airtable field conversions.
+    keyFits: (column, mapped) => mapped || (column.writable && column.type === 'singleLineText'),
 
     async places(ctx, lookup) {
       if (!lookup.baseId) {

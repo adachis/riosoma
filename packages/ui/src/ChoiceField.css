@@ -1,0 +1,93 @@
+@layer rio.components {
+  .rio-choice-field {
+    display: block;
+    min-inline-size: 0;
+    color: var(--rio-aa-text);
+    font-family: var(--rio-font-body);
+    font-size: var(--rio-text-lg);
+    font-weight: var(--rio-weight-regular);
+    line-height: var(--rio-leading-normal);
+  }
+
+  .rio-choice-field__control {
+    --rio-choice-target: var(--rio-control-height-sm);
+
+    display: inline-flex;
+    align-items: flex-start;
+    gap: var(--rio-space-2);
+    max-inline-size: 100%;
+    min-block-size: var(--rio-choice-target);
+    padding-block: max(
+      var(--rio-space-1),
+      calc((var(--rio-choice-target) - max(1lh, var(--rio-choice-height))) / 2)
+    );
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .rio-choice-field__label {
+    min-inline-size: 0;
+    padding-block-start: max(0px, calc((var(--rio-choice-height) - 1lh) / 2));
+    overflow-wrap: anywhere;
+  }
+
+  .rio-choice-field__indicator {
+    position: relative;
+    flex: none;
+    inline-size: var(--rio-choice-width);
+    block-size: var(--rio-choice-height);
+    margin-block-start: max(0px, calc((1lh - var(--rio-choice-height)) / 2));
+  }
+
+  .rio-choice-field[data-disabled] .rio-choice-field__control {
+    color: var(--rio-aa-text-muted);
+    cursor: not-allowed;
+  }
+
+  .rio-choice-field[data-readonly] .rio-choice-field__control {
+    cursor: default;
+  }
+
+  .rio-choice-field[data-readonly] .rio-choice-field__indicator {
+    border-style: dashed;
+  }
+
+  .rio-choice-field__control[data-invalid] .rio-choice-field__indicator {
+    border-color: var(--rio-aa-danger-text);
+  }
+
+  .rio-choice-field__control[data-focus-visible] .rio-choice-field__indicator {
+    outline: var(--rio-choice-outline);
+    outline-offset: var(--rio-choice-outline-offset);
+  }
+
+  @media (max-width: 767px) {
+    .rio-choice-field__control {
+      --rio-choice-target: var(--rio-target-primary);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .rio-choice-field__indicator {
+      forced-color-adjust: none;
+      box-shadow: none;
+    }
+
+    .rio-choice-field[data-disabled] .rio-choice-field__indicator {
+      border-color: GrayText;
+    }
+
+    .rio-choice-field[data-disabled] .rio-choice-field__control {
+      color: GrayText;
+    }
+
+    .rio-choice-field__control[data-invalid] .rio-choice-field__indicator {
+      border-color: CanvasText;
+      border-style: dashed;
+    }
+
+    .rio-choice-field__control[data-focus-visible] .rio-choice-field__indicator {
+      outline-color: CanvasText;
+    }
+  }
+}

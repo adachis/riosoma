@@ -45,7 +45,7 @@ export default function ChartCanvas({
     chart.current = handle;
     const draw = () => handle.update(latest.current(readChartTheme(target)));
     draw();
-    const stopWatching = watchTheme(draw);
+    const stopWatching = watchTheme(draw, target);
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => handle.resize());
     observer?.observe(target);
     return () => {
@@ -56,6 +56,12 @@ export default function ChartCanvas({
     };
   }, []);
   return (
-    <div ref={element} className={className} role="img" aria-label={label} aria-describedby={describedBy} />
+    <div
+      ref={element}
+      className={`rio-chart-canvas ${className}`}
+      role="img"
+      aria-label={label}
+      aria-describedby={describedBy}
+    />
   );
 }

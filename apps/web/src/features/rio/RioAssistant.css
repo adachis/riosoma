@@ -31,6 +31,13 @@
     flex: 1;
     min-inline-size: 7rem;
   }
+  /* The header is one compact row, so a long conversation title ends in an ellipsis there instead
+     of wrapping like a select in a form. */
+  .rio-assistant__header > .rio-select .rio-select__value {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .rio-assistant__secondary-action {
     display: contents;
   }
@@ -43,6 +50,8 @@
       flex-wrap: wrap;
       row-gap: var(--rio-space-1);
       padding-block: var(--rio-space-1);
+      border-block-end: 0;
+      box-shadow: inset 0 -1px var(--rio-border);
     }
     .rio-assistant__header > .rio-select {
       flex-basis: 100%;

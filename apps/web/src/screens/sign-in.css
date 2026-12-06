@@ -1,0 +1,10 @@
+@layer rio.app {
+  .rio-sign-in-page {
+    align-content: center;
+    gap: var(--rio-space-3);
+  }
+  .rio-sign-in-platform {
+    text-align: center;
+    min-block-size: 26px;
+  }
+}

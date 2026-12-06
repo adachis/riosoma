@@ -2,13 +2,66 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '../accessibility';
 import { base } from '../base';
-import { asOwner, signIn } from '../helpers';
+import { asOwner, captureOwnerTheme, signIn } from '../helpers';
 
 const themes = JSON.parse(
   readFileSync(resolve(import.meta.dirname, '../../../themes/index.json'), 'utf8'),
 ) as { themes: Array<{ id: string; defaultScheme: string }> };
 
 test.use({ serviceWorkers: 'block' });
+
+let restoreOwnerTheme: (() => Promise<void>) | undefined;
+test.afterEach(async () => {
+  const restore = restoreOwnerTheme;
+  restoreOwnerTheme = undefined;
+  await restore?.();
+});
+
+test('the picker previews only the chosen style and renamed gallery URLs still open', async ({ page }) => {
+  test.setTimeout(60_000);
+  await signIn(page);
+  restoreOwnerTheme = await captureOwnerTheme(page);
+  await asOwner(page, 'PATCH', '/api/me/preferences', { theme: 'nature', scheme: 'grove' });
+  const styles = new Set<string>();
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    const style = path.match(/^\/themes\/([^/]+)\/(?:theme\.css|.*\.woff2)$/)?.[1];
+    if (style) styles.add(style);
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${base()}/settings/appearance?lang=en-XB`);
+  const preview = page.frameLocator('.rio-theme-preview');
+  await expect(preview.locator('html')).toHaveAttribute('data-scheme', 'grove');
+  await expect(preview.locator('.rio-heading')).toBeVisible();
+  expect([...styles]).toEqual(['nature']);
+
+  const combo = page.locator('[data-anchor="settings.appearance.theme"]').getByRole('combobox');
+  await combo.focus();
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.type('Bauhaus');
+  await expect(page.getByRole('option', { name: 'Bauhaus', exact: true })).toBeVisible();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  const specimen = preview.locator('html');
+  await expect(specimen).toHaveAttribute('data-theme', 'bauhaus');
+  await expect(specimen).toHaveAttribute('dir', 'rtl');
+  await expect(preview.locator('.rio-button')).toBeVisible();
+  await expect(preview.locator('.rio-button')).toHaveCSS('border-radius', '0px');
+  expect([...styles].sort()).toEqual(['bauhaus', 'nature']);
+  expect(await specimen.evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(
+    Math.ceil((await page.locator('.rio-theme-preview').boundingBox())!.width),
+  );
+
+  for (const [query, id, scheme] of [
+    ['theme=industrial-retrofuturism&scheme=red', 'industrial', 'red'],
+    ['theme=retro-neo-future&mode=crt', 'retro-neon-future', 'phosphor-crt'],
+  ] as const) {
+    await page.goto(`${base()}/gallery?${query}`);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', id);
+    await expect(page.locator('html')).toHaveAttribute('data-scheme', scheme);
+    await expect(page.locator('.rio-gallery__controls select').first()).toHaveValue(id);
+  }
+});
 
 for (const theme of themes.themes) {
   test(`${theme.id} loads its fonts and keeps phone headings within the screen`, async ({ page }) => {
@@ -21,6 +74,7 @@ for (const theme of themes.themes) {
       if (response.request().resourceType() === 'font' && !response.ok()) failed.push(response.url());
     });
     await signIn(page);
+    restoreOwnerTheme = await captureOwnerTheme(page);
     await asOwner(page, 'PATCH', '/api/me/preferences', {
       theme: theme.id,
       scheme: theme.defaultScheme,

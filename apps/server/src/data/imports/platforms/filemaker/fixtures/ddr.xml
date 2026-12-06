@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FMPREPORT version="20.0">
+  <File name="Sales.fmp12">
+    <BaseTableCatalog>
+      <BaseTable id="1" name="Customers">
+        <FieldCatalog>
+          <Field id="1" name="CustomerID" dataType="Text" fieldType="Normal"/>
+          <Field id="2" name="DisplayLabel" dataType="Text" fieldType="Calculated"/>
+          <Field id="3" name="TotalOrders" dataType="Number" fieldType="Summary"/>
+        </FieldCatalog>
+      </BaseTable>
+      <BaseTable id="2" name="Orders">
+        <FieldCatalog>
+          <Field id="1" name="OrderNumber" dataType="Text" fieldType="Normal"/>
+          <Field id="2" name="CustomerFK" dataType="Text" fieldType="Normal"/>
+        </FieldCatalog>
+      </BaseTable>
+    </BaseTableCatalog>
+    <RelationshipGraph>
+      <TableList>
+        <Table id="1" name="CustomersTO" baseTable="Customers"/>
+        <Table id="2" name="OrdersTO" baseTable="Orders"/>
+      </TableList>
+      <RelationshipList>
+        <Relationship id="1">
+          <LeftTable name="CustomersTO"/>
+          <RightTable name="OrdersTO"/>
+          <JoinPredicateList>
+            <JoinPredicate type="Equal">
+              <LeftField><Field table="CustomersTO" name="CustomerID"/></LeftField>
+              <RightField><Field table="OrdersTO" name="CustomerFK"/></RightField>
+            </JoinPredicate>
+          </JoinPredicateList>
+        </Relationship>
+      </RelationshipList>
+    </RelationshipGraph>
+    <ValueListCatalog>
+      <ValueList id="1" name="CustomerStatus">
+        <CustomValues>
+          <Text>Active</Text>
+          <Text>Paused</Text>
+          <Text>Closed</Text>
+        </CustomValues>
+      </ValueList>
+      <ValueList id="2" name="CustomerTags">
+        <CustomValues>
+          <Text>VIP</Text>
+          <Text>Enterprise</Text>
+          <Text>Archive</Text>
+        </CustomValues>
+      </ValueList>
+    </ValueListCatalog>
+    <LayoutCatalog>
+      <Layout id="1" name="Customers">
+        <Object type="Field">
+          <FieldObj>
+            <Field table="CustomersTO" name="Status"/>
+            <DisplayType value="PopUpMenu"/>
+            <ValueListRef name="CustomerStatus"/>
+          </FieldObj>
+        </Object>
+        <Object type="Field">
+          <FieldObj>
+            <Field table="CustomersTO" name="Tags"/>
+            <DisplayType value="CheckBoxSet"/>
+            <ValueListRef name="CustomerTags"/>
+          </FieldObj>
+        </Object>
+      </Layout>
+    </LayoutCatalog>
+  </File>
+</FMPREPORT>

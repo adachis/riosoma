@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastRegion, toast, toastQueue } from './Toast';
@@ -168,5 +168,20 @@ describe('Toast', () => {
       for (let i = 0; i < 6; i += 1) toast.show({ title: `Event ${i}`, tone: 'info', timeout: 0 });
     });
     expect(screen.getAllByRole('alertdialog')).toHaveLength(4);
+  });
+
+  it('dismisses only the stack entry whose action was used', async () => {
+    const onPress = vi.fn();
+    render(<ToastRegion />);
+    act(() => {
+      toast.show({ title: 'Query saved', tone: 'success', timeout: 0 });
+      toast.show({ title: 'Query removed', tone: 'info', timeout: 0, action: { label: 'Undo', onPress } });
+    });
+    const removed = screen.getByRole('alertdialog', { name: 'Query removed' });
+    await user.click(within(removed).getByRole('button', { name: 'Undo' }));
+    expect(onPress).toHaveBeenCalledOnce();
+    expect(screen.getAllByRole('alertdialog')).toEqual([
+      screen.getByRole('alertdialog', { name: 'Query saved' }),
+    ]);
   });
 });

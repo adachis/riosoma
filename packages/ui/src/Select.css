@@ -1,22 +1,26 @@
 @layer rio.components {
-  /* The column can narrow past the chosen value, which then ends in an ellipsis instead of widening
-     the form. */
+  /* The column can narrow past the chosen value, which then wraps onto more lines instead of
+     widening the form. */
   .rio-select {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--rio-space-1);
+    /* The label keeps the house minimum of air above its trigger. */
+    gap: var(--rio-space-2);
     color: var(--rio-text);
     font-size: var(--rio-text-md);
   }
 
-  /* The trigger is drawn like a text field, so the two can sit side by side in one form. */
+  /* The trigger is drawn like a text field, so the two can sit side by side in one form.  A value
+     too long for one line wraps, and the trigger grows to hold every line, so a narrow screen never
+     cuts the end off a choice. */
   .rio-select__trigger {
     display: flex;
     align-items: center;
     gap: var(--rio-space-2);
     box-sizing: border-box;
     inline-size: 100%;
-    block-size: var(--rio-control-height);
+    min-block-size: var(--rio-control-height);
+    padding-block: var(--rio-space-1);
     padding-inline: var(--rio-space-3);
     border: 1px solid var(--rio-border);
     border-radius: var(--rio-radius);
@@ -32,12 +36,28 @@
       box-shadow var(--rio-duration-fast) var(--rio-ease-standard);
   }
 
+  /* Lines of a wrapped value keep clear of the trigger's rounded corners. */
+  .rio-select__trigger[data-multiline] {
+    padding-block: var(--rio-space-2);
+  }
+
   .rio-select__value {
     flex: 1 1 auto;
     min-inline-size: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: var(--rio-leading-tight);
+    overflow-wrap: anywhere;
+  }
+
+  /* An option whose label is markup rather than plain text shows its whole row in the trigger, so
+     the trigger keeps only the label.  The check mark, icon, and description belong in the panel,
+     and the label runs inline, so a short choice stays on one line like any other. */
+  .rio-select__value
+    :is(.rio-listbox-item__indicator, .rio-listbox-item__icon, .rio-listbox-item__description) {
+    display: none;
+  }
+
+  .rio-select__value .rio-listbox-item__text {
+    display: contents;
   }
 
   .rio-select__value[data-placeholder] {
@@ -48,6 +68,13 @@
   .rio-select__chevron {
     flex: 0 0 auto;
     color: var(--rio-aa-text-muted);
+  }
+
+  .rio-select__marker {
+    display: none;
+    flex: none;
+    border-inline: 5px solid transparent;
+    border-block-start: 6px solid currentColor;
   }
 
   .rio-select__trigger[data-hovered] {
@@ -73,21 +100,49 @@
     cursor: not-allowed;
   }
 
+  /* A small select sits in toolbars and settings rows, where it keeps to one line and ends a long
+     value in an ellipsis. */
   .rio-select[data-size='sm'] .rio-select__trigger {
     block-size: var(--rio-control-height-sm);
+    min-block-size: 0;
+    padding-block: 0;
     padding-inline: var(--rio-space-2);
     font-size: var(--rio-text-sm);
   }
 
+  .rio-select[data-size='sm'] .rio-select__value {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .rio-select[data-size='lg'] .rio-select__trigger {
-    block-size: var(--rio-control-height-lg);
+    min-block-size: var(--rio-control-height-lg);
     padding-inline: var(--rio-space-4);
     font-size: var(--rio-text-lg);
   }
 
+  /* On phones a select is exactly as tall as a text field, whose frame keeps a fingertip of room
+     inside its border, so the two still line up in one form. */
   @media (max-width: 767px) {
     .rio-select[data-size] .rio-select__trigger {
-      min-block-size: var(--rio-target-primary);
+      min-block-size: max(
+        var(--rio-control-height),
+        calc(var(--rio-target-primary) + max(var(--rio-space-1), var(--rio-c-field-block-edges, 2px)))
+      );
+    }
+
+    .rio-select[data-size='sm'] .rio-select__trigger {
+      min-block-size: calc(
+        var(--rio-target-primary) + max(var(--rio-space-1), var(--rio-c-field-block-edges, 2px))
+      );
+    }
+
+    .rio-select[data-size='lg'] .rio-select__trigger {
+      min-block-size: max(
+        var(--rio-control-height-lg),
+        calc(var(--rio-target-primary) + max(var(--rio-space-1), var(--rio-c-field-block-edges, 2px)))
+      );
     }
   }
 

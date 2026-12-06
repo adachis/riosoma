@@ -102,7 +102,10 @@ describe('declarative app frame extensions', () => {
         ...preset,
         catalog: {
           ...catalog,
-          secret: { ...catalog.secret, name: method === 'basic' ? 'password' : 'apiKey' },
+          secret: {
+            ...catalog.secret,
+            name: method === 'basic' ? ('password' as const) : ('apiKey' as const),
+          },
         },
         target: {
           ...preset.target,
@@ -184,7 +187,7 @@ describe('declarative app frame extensions', () => {
     ...preset,
     catalog: {
       ...catalog,
-      secret: { ...catalog.secret, name: 'clientSecret' },
+      secret: { ...catalog.secret, name: 'clientSecret' as const },
       additionalSecrets:
         grant === 'refresh_token'
           ? [

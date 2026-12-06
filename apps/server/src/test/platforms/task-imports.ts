@@ -283,6 +283,63 @@ export function taskImportSuite(
           });
         },
       );
+
+      it.each(['first', 'second'])(
+        'imports a project without custom fields when their settings require premium access (%s page)',
+        async (page) => {
+          await withRecording(
+            (recording) => {
+              const answer = recording.answers.find(
+                (entry) =>
+                  entry.path.startsWith('/api/1.0/projects/100/custom_field_settings') &&
+                  entry.path.includes('offset=f-next') === (page === 'second'),
+              )!;
+              answer.status = 402;
+              answer.body = JSON.stringify({ errors: [{ message: 'Payment Required' }] });
+            },
+            async (address) => {
+              const imported = await importBase(server, platform, { ...request(), address });
+              expect(imported.schema.tables.map((table) => table.name)).toEqual(['Tasks', 'Partners']);
+              const columns = imported.fields('Tasks').map((field) => field.name);
+              const kept = page === 'second' ? ['text', 'enum', 'multi_enum', 'number'] : [];
+              const lost = Object.keys(types).filter((name) => !kept.includes(name));
+              expect(columns).toEqual(expect.arrayContaining(kept));
+              for (const name of lost) expect(columns, name).not.toContain(name);
+              expect(columns).toEqual(
+                expect.arrayContaining([
+                  'name',
+                  'description',
+                  'completed',
+                  'spent',
+                  'attachments',
+                  'customFields',
+                ]),
+              );
+              expect((await imported.rows('Tasks')).rows).toHaveLength(3);
+              const main = await imported.record('Tasks', 'Main');
+              expect(main.spent).toBe(0);
+              expect(main.attachments).toHaveLength(1);
+              expect(main['dependencies (Partners)']).toHaveLength(1);
+              expect(JSON.parse(String(main.customFields))).toEqual(
+                expect.arrayContaining([expect.objectContaining({ name: 'text', text_value: 'Details' })]),
+              );
+              if (page === 'second') expect(main.number).toBe(0);
+              const premium = imported.job.report!.items.filter(
+                (item) => item.messageKey === 'import.platform.report.customFieldsPremium',
+              );
+              expect(premium).toHaveLength(1);
+              expect(premium[0]).toMatchObject({ status: 'omitted', table: 'Tasks' });
+            },
+          );
+        },
+      );
+      it.each([403, 500])('still fails when custom field settings answer %s', async (status) => {
+        await withRefusal('/api/1.0/projects/100/custom_field_settings', status, async (address) => {
+          await expect(importBase(server, platform, { ...request(), address })).rejects.toThrow(
+            status === 403 ? 'import.platform.baseUnavailable' : 'import.platform.unavailable',
+          );
+        });
+      });
     }
   });
 }

@@ -17,7 +17,7 @@ name: riosoma
 
 services:
   riosoma:
-    image: ${RIOSOMA_IMAGE:-ghcr.io/adachis/riosoma:0.95.0}
+    image: ${RIOSOMA_IMAGE:-ghcr.io/adachis/riosoma:0.96.0-rc.1}
     restart: unless-stopped
     ports:
       - '${RIOSOMA_PUBLISH:-127.0.0.1:8080}:8080'
@@ -105,6 +105,11 @@ services:
       RIOSOMA_FILES_AZURE_ACCOUNT_KEY:
       RIOSOMA_FILES_AZURE_ENDPOINT:
       RIOSOMA_FILES_AZURE_CLIENT_ID:
+      RIOSOMA_FILES_GCS_BUCKET:
+      RIOSOMA_FILES_GCS_PREFIX:
+      RIOSOMA_FILES_GCS_ENDPOINT:
+      RIOSOMA_FILES_GCS_SERVICE_ACCOUNT_JSON:
+      RIOSOMA_FILES_GCS_ANONYMOUS:
       RIOSOMA_FILES_SIGNED_URL_SECONDS:
       RIOSOMA_SOURCE_FILE_MAX_MB:
       RIOSOMA_SOURCE_DUCKDB_ROOTS:
@@ -129,11 +134,16 @@ services:
       RIOSOMA_XERO_CLIENT_SECRET:
       RIOSOMA_QUICKBOOKS_CLIENT_ID:
       RIOSOMA_QUICKBOOKS_CLIENT_SECRET:
+      RIOSOMA_PIPEDRIVE_CLIENT_ID:
+      RIOSOMA_PIPEDRIVE_CLIENT_SECRET:
       RIOSOMA_BOX_CLIENT_ID:
       RIOSOMA_BOX_CLIENT_SECRET:
       RIOSOMA_GOOGLE_OAUTH_CLIENT_ID:
       RIOSOMA_GOOGLE_OAUTH_CLIENT_SECRET:
       RIOSOMA_GOOGLE_PICKER_API_KEY:
+      RIOSOMA_MICROSOFT_ONEDRIVE_TENANT_ID:
+      RIOSOMA_MICROSOFT_ONEDRIVE_CLIENT_ID:
+      RIOSOMA_MICROSOFT_ONEDRIVE_CLIENT_SECRET:
       RIOSOMA_MICROSOFT_TEAMS_TENANT_ID:
       RIOSOMA_MICROSOFT_TEAMS_CLIENT_ID:
       RIOSOMA_MICROSOFT_TEAMS_CLIENT_SECRET:
@@ -170,7 +180,7 @@ services:
   # port.  Riosoma reaches it on the internal connectors network, with the token Riosoma writes on
   # its first start, and it reaches databases the way Riosoma would, from the default network.
   connectors:
-    image: ${RIOSOMA_CONNECTORS_IMAGE:-ghcr.io/adachis/riosoma-connectors:0.95.0}
+    image: ${RIOSOMA_CONNECTORS_IMAGE:-ghcr.io/adachis/riosoma-connectors:0.96.0-rc.1}
     restart: unless-stopped
     environment:
       RIOSOMA_LOG_LEVEL: ${RIOSOMA_LOG_LEVEL:-info}
@@ -315,7 +325,7 @@ services:
   # RIOSOMA_IMAGE in .env, so this folder is mounted.
   updater:
     profiles: [updater]
-    image: ${RIOSOMA_IMAGE:-ghcr.io/adachis/riosoma:0.95.0}
+    image: ${RIOSOMA_IMAGE:-ghcr.io/adachis/riosoma:0.96.0-rc.1}
     restart: unless-stopped
     user: '0:0'
     command: ['/app/updater/updater.mjs']

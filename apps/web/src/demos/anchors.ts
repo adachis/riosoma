@@ -1,3 +1,7 @@
+import { anchorAttributes, SHELL_ANCHORS } from './shell-anchors.ts';
+
+export { preloadAnchor, registerAnchorPreload } from './shell-anchors.ts';
+
 /**
  * Interface anchors: stable names for the controls help explains, set as `data-anchor` on each
  * one.  Help modules name them in their front matter, and "Show me" demos point at them.
@@ -21,20 +25,6 @@ export interface AnchorInfo {
   persists?: true;
   external?: true;
   items?: 'local' | 'persist';
-}
-
-const preloaders = new WeakMap<HTMLElement, () => Promise<unknown>>();
-
-/** A demo waits for the same feature code that hover or keyboard focus requests. */
-export function registerAnchorPreload(element: HTMLElement, preload: () => Promise<unknown>): () => void {
-  preloaders.set(element, preload);
-  return () => {
-    if (preloaders.get(element) === preload) preloaders.delete(element);
-  };
-}
-
-export async function preloadAnchor(element: HTMLElement): Promise<void> {
-  await preloaders.get(element)?.();
 }
 
 export const ANCHORS = {
@@ -142,12 +132,9 @@ export const ANCHORS = {
   'view.export': {},
 
   // The shell around every signed-in page
-  'shell.home': { external: true },
-  'shell.settings': { external: true },
-  'notifications.open': {},
+  ...SHELL_ANCHORS,
   'notifications.list': {},
   'notifications.read': { persists: true },
-  'palette.open': {},
   'palette.query': {},
   // The palette's rows take someone to another screen or run a command, so a demo points at them.
   'palette.results': { external: true, items: 'persist' },
@@ -277,7 +264,6 @@ export const ANCHORS = {
   'archives.snapshot.take': { persists: true },
 
   // Rio
-  'rio.open': {},
   'rio.input': {},
   'rio.send': { persists: true },
 } as const satisfies Record<string, AnchorInfo>;
@@ -296,10 +282,5 @@ export interface AnchorProps {
 
 /** The attributes that name a control for help and mark what pressing it does. */
 export function anchor(id: AnchorId): AnchorProps {
-  const info: AnchorInfo = ANCHORS[id];
-  return {
-    'data-anchor': id,
-    ...(info.persists ? { 'data-persists': '' as const } : {}),
-    ...(info.external ? { 'data-external': '' as const } : {}),
-  };
+  return anchorAttributes(id, ANCHORS[id]);
 }

@@ -56,6 +56,7 @@ export interface ResponsiveToolbarItem {
 }
 
 type Widths = Record<'full' | 'short' | 'icon', number>;
+const sampleModes = ['full', 'short', 'icon'] as const;
 const iconAction = (label: string) =>
   /^(?:add|new|delete|remove|close|rename|edit|duplicate|settings|expand|collapse|more|refresh|copy|download|upload|sign out)(?:\s|$)/i.test(
     label,
@@ -132,9 +133,16 @@ export function ResponsiveToolbar({
   }, []);
   const [modes, setModes] = useState<ToolbarMode[]>([]);
   const [moreOpen, setMoreOpen] = useState(false);
-  // Callbacks may change with editor state, but only text, typography, and touch targets affect widths.
+  // Button variants can change the label padding while callbacks leave widths alone.
   const signature = JSON.stringify(
-    items.map(({ id, label, shortLabel, count, priority }) => [id, label, shortLabel, count, priority]),
+    items.map(({ id, label, shortLabel, count, priority, variant }) => [
+      id,
+      label,
+      shortLabel,
+      count,
+      priority,
+      variant,
+    ]),
   );
   useLayoutEffect(() => {
     const element = root.current;
@@ -152,7 +160,6 @@ export function ResponsiveToolbar({
     let gap = 0;
     let moreWidth = 0;
     let available = element.getBoundingClientRect().width;
-    let disposed = false;
     const update = (sync = false) => {
       if (!available) return;
       const next = fitToolbar(descriptors, widths, available, gap, moreWidth, phone, hasMore);
@@ -164,9 +171,11 @@ export function ResponsiveToolbar({
     const read = () => {
       widths = descriptors.map((_, index) => {
         const row = samples.children[index]!;
-        const width = (mode: string) =>
-          row.querySelector(`[data-fit="${mode}"]`)!.getBoundingClientRect().width;
-        return { full: width('full'), short: width('short'), icon: width('icon') };
+        const icon = row.querySelector('[data-fit="icon"]')!.getBoundingClientRect().width;
+        // Actions that always render as icons have only an icon sample.
+        const width = (mode: 'full' | 'short') =>
+          row.querySelector(`[data-fit="${mode}"]`)?.getBoundingClientRect().width ?? icon;
+        return { full: width('full'), short: width('short'), icon };
       });
       gap = parseFloat(getComputedStyle(samples).columnGap) || 0;
       moreWidth = samples.lastElementChild!.getBoundingClientRect().width;
@@ -187,18 +196,15 @@ export function ResponsiveToolbar({
       update(true);
     });
     observer.observe(element);
-    const fontsChanged = () => {
-      if (!disposed) read();
-    };
-    void document.fonts?.ready.then(fontsChanged);
-    document.fonts?.addEventListener('loadingdone', fontsChanged);
-    const typography = new MutationObserver(fontsChanged);
-    typography.observe(document.documentElement, { attributes: true });
+    // Theme changes can resize the samples without resizing the toolbar.
+    const sampleObserver = new ResizeObserver(read);
+    sampleObserver.observe(samples, { box: 'border-box' });
+    for (const sample of samples.querySelectorAll('[data-fit]')) {
+      sampleObserver.observe(sample, { box: 'border-box' });
+    }
     return () => {
-      disposed = true;
       observer.disconnect();
-      typography.disconnect();
-      document.fonts?.removeEventListener('loadingdone', fontsChanged);
+      sampleObserver.disconnect();
     };
   }, [signature, phone, hasMore]);
 
@@ -222,7 +228,7 @@ export function ResponsiveToolbar({
 
   const content = (item: ResponsiveToolbarItem, mode: ToolbarMode) => (
     <>
-      {mode !== 'icon' && mode !== 'overflow' && !iconAction(item.label) ? (
+      {mode === 'full' || mode === 'short' ? (
         <span className="rio-responsive-toolbar__label">
           {mode === 'short' ? item.shortLabel : item.label}
         </span>
@@ -342,7 +348,7 @@ export function ResponsiveToolbar({
       <div ref={measure} className="rio-responsive-toolbar__measure" aria-hidden="true" inert>
         {items.map((item) => (
           <div key={item.id}>
-            {(['full', 'short', 'icon'] as const).map((mode) => (
+            {(iconAction(item.label) ? (['icon'] as const) : sampleModes).map((mode) => (
               <span
                 key={mode}
                 className="rio-button rio-responsive-toolbar__button"

@@ -1,0 +1,24 @@
+@layer rio.app {
+  @media (forced-colors: none) {
+    :is(.rio-public-form, .rio-shared-view) {
+      & .rio-field[data-disabled] .rio-field__control,
+      & .rio-select__trigger[data-disabled],
+      & .rio-checkbox[data-disabled] .rio-checkbox__control,
+      & .rio-radio[data-disabled] .rio-radio__control,
+      & .rio-button[data-disabled]:not([data-pending]) {
+        color: var(--rio-aa-text-muted);
+        opacity: 1;
+      }
+
+      & .rio-button[data-disabled]:not([data-pending]) {
+        --rio-button-fill: var(--rio-surface);
+        --rio-button-edge-color: var(--rio-aa-border);
+        --rio-button-shadow: none;
+        --rio-button-motif: none;
+
+        border-color: var(--rio-aa-border);
+        background: var(--rio-surface);
+      }
+    }
+  }
+}

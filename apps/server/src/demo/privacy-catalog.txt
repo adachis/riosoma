@@ -1017,6 +1017,7 @@ orgs.retired_database_retention: jsonb
 orgs.second_step_policy: text
 orgs.settings: jsonb
 outbound_sync_rows.external_id: text
+outbound_sync_rows.insert_marker: text
 outbound_sync_rows.record_id: text
 outbound_sync_rows.seen_run: text
 outbound_sync_rows.sent_hash: text
@@ -1056,6 +1057,7 @@ outbound_syncs.queued_by: text
 outbound_syncs.queued_trigger: text
 outbound_syncs.sealed_credential: text
 outbound_syncs.settings: jsonb
+outbound_syncs.sheet_create_pending: boolean
 outbound_syncs.status: jsonb
 outbound_syncs.stopped_because: text
 outbound_syncs.table_id: text
@@ -1557,6 +1559,8 @@ sso_domain_verifications.failed_checks: integer
 sso_domain_verifications.org_id: text
 sso_domain_verifications.provider_id: text
 sso_domain_verifications.verified_at: timestamp with time zone
+sso_identities.apple_org_id: text
+sso_identities.apple_team_id: text
 sso_identities.created_at: timestamp with time zone
 sso_identities.email: text
 sso_identities.issuer: text
@@ -1565,6 +1569,8 @@ sso_identities.provider_id: text
 sso_identities.subject: text
 sso_identities.user_id: text
 sso_providers.allowed_domains: ARRAY
+sso_providers.apple_key_id: text
+sso_providers.apple_team_id: text
 sso_providers.auto_create: boolean
 sso_providers.certificates: ARRAY
 sso_providers.client_id: text

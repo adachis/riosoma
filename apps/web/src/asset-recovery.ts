@@ -1,10 +1,23 @@
-import { markPageOutdated } from './pwa';
 const RETRY_MS = 30_000;
 const RETRY_KEY = 'rio.stale-asset';
 let lastAttempt = 0;
 type RecoveryResult = 'blocked' | 'leaving' | 'reloading';
 let pending: Promise<RecoveryResult> | null = null;
 const reloadFlushes = new Set<() => void>();
+const outdatedListeners = new Set<() => void>();
+let pageOutdated = false;
+
+/** Registers a handler for worker-deferred stale-asset notices without coupling recovery to PWA setup. */
+export function onPageOutdated(listener: () => void): () => void {
+  outdatedListeners.add(listener);
+  if (pageOutdated) listener();
+  return () => outdatedListeners.delete(listener);
+}
+
+function notifyPageOutdated(): void {
+  pageOutdated = true;
+  for (const listener of outdatedListeners) listener();
+}
 let requiredImports = 0;
 let speculativeImports = 0;
 let speculativeFailure = false;
@@ -228,7 +241,7 @@ export function installAssetRecovery(): void {
       return;
     }
     if (!pending && (speculativeImports || speculativeFailure)) {
-      markPageOutdated();
+      notifyPageOutdated();
       event.ports[0]?.postMessage({ deferred: true });
       return;
     }

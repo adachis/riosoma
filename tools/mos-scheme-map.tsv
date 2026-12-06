@@ -1,0 +1,793 @@
+theme	scheme	mode	appearance	palette	selection
+art-deco	lacquer	default	dark	art-deco-lacquer	prototype preserved ID
+art-deco	midnight-gold	default	dark	art-deco-midnight-gold	prototype preserved ID
+art-deco	carnival	default	dark	art-deco-carnival	prototype preserved ID
+art-deco	cabaret	default	dark	art-deco-cabaret	prototype preserved ID
+art-deco	atlantic	default	dark	art-deco-atlantic	prototype preserved ID
+art-deco	boudoir	default	light	art-deco-boudoir	prototype preserved ID
+art-deco	terrace	default	dark	art-deco-terrace	prototype preserved ID
+art-deco	lagoon	default	dark	art-deco-lagoon	prototype preserved ID
+art-deco	conservatory	default	dark	art-deco-conservatory	prototype preserved ID
+art-deco	pastille	default	light	art-deco-pastille	prototype preserved ID
+art-deco	promenade	default	dark	art-deco-promenade	prototype preserved ID
+art-deco	pavilion	default	light	art-deco-pavilion	prototype preserved ID
+art-deco	verdigris	default	light	art-deco-verdigris	prototype preserved ID
+art-nouveau	atelier	default	light	art-nouveau-atelier	exact ID
+art-nouveau	noir	default	dark	art-nouveau-noir	exact ID
+art-nouveau	spectrum	default	light	art-nouveau-spectrum	exact ID
+art-nouveau	midnight-gold	default	dark	art-nouveau-midnight-gold	exact ID
+art-nouveau	violet-vermilion	default	dark	art-nouveau-violet-vermilion	exact ID
+art-nouveau	delft	default	light	art-nouveau-delft	exact ID
+art-nouveau	apricot	default	light	art-nouveau-apricot	exact ID
+art-nouveau	slate-ember	default	dark	art-nouveau-slate-ember	exact ID
+art-nouveau	verdigris	default	light	art-nouveau-verdigris	exact ID
+art-nouveau	absinthe	default	dark	art-nouveau-absinthe	exact ID
+art-nouveau	bonbon	default	light	art-nouveau-bonbon	exact ID
+art-nouveau	lagoon	default	light	art-nouveau-lagoon	exact ID
+art-nouveau	saltire	default	light	art-nouveau-saltire	exact ID
+art-nouveau	sage-stone	default	light	art-nouveau-sage-stone	exact ID
+bauhaus	werkbund	default	light	bauhaus-werkbund	prototype preserved ID
+bauhaus	spectrum	default	light	bauhaus-spectrum	prototype preserved ID
+bauhaus	midnight	default	dark	bauhaus-midnight	prototype preserved ID
+bauhaus	voltage	default	light	bauhaus-voltage	prototype preserved ID
+bauhaus	atelier	default	light	bauhaus-atelier	prototype preserved ID
+bauhaus	terracotta	default	light	bauhaus-werkbund	prototype alias
+bauhaus	harvest	default	light	bauhaus-werkbund	prototype alias
+bauhaus	lagoon	default	light	bauhaus-atelier	prototype alias
+bauhaus	neonmoss	default	dark	bauhaus-midnight	prototype alias
+bauhaus	sorbet	default	light	bauhaus-spectrum	prototype alias
+bauhaus	seafoam	default	light	bauhaus-atelier	prototype alias
+bauhaus	signal	default	light	bauhaus-signal	prototype preserved ID
+bauhaus	sage	default	light	bauhaus-atelier	prototype alias
+bitpixel	midnight	default	dark	bitpixel-midnight	exact ID
+bitpixel	spectrum	default	dark	bitpixel-ember	nearest same-mode swatches
+bitpixel	voltage	default	dark	bitpixel-ember	nearest same-mode swatches
+bitpixel	signal	default	light	bitpixel-signal	exact ID
+bitpixel	apricot	default	light	bitpixel-signal	nearest same-mode swatches
+bitpixel	ember	default	dark	bitpixel-ember	exact ID
+bitpixel	mint	default	dark	bitpixel-matrix	nearest same-mode swatches
+bitpixel	matrix	default	dark	bitpixel-matrix	exact ID
+bitpixel	candy	default	light	bitpixel-signal	nearest same-mode swatches
+bitpixel	lagoon	default	dark	bitpixel-ember	nearest same-mode swatches
+bitpixel	cobalt	default	light	bitpixel-cobalt	exact ID
+bitpixel	sage	default	light	bitpixel-sage	exact ID
+boho	clay	default	light	boho-clay	exact ID
+boho	spectrum	default	light	boho-desert	nearest same-mode swatches
+boho	midnight	default	dark	boho-midnight	exact ID
+boho	electric	default	light	boho-clay	nearest same-mode swatches
+boho	coastal	default	light	boho-eucalyptus	nearest same-mode swatches
+boho	peach	default	light	boho-peach	exact ID
+boho	desert	default	light	boho-desert	exact ID
+boho	lagoon	default	light	boho-desert	nearest same-mode swatches
+boho	fern	default	light	boho-eucalyptus	nearest same-mode swatches
+boho	candy	default	light	boho-peach	nearest same-mode swatches
+boho	reef	default	light	boho-eucalyptus	nearest same-mode swatches
+boho	saffron	default	light	boho-saffron	exact ID
+boho	eucalyptus	default	light	boho-eucalyptus	exact ID
+brutalist	raw	default	light	brutalist-raw	exact ID
+brutalist	spectrum	default	light	brutalist-spectrum	exact ID
+brutalist	navy-flare	default	dark	brutalist-navy-flare	exact ID
+brutalist	violent	default	dark	brutalist-violent	exact ID
+brutalist	civic	default	light	brutalist-civic	exact ID
+brutalist	clay	default	light	brutalist-clay	exact ID
+brutalist	terra	default	dark	brutalist-terra	exact ID
+brutalist	lagoon	default	dark	brutalist-lagoon	exact ID
+brutalist	toxic	default	dark	brutalist-toxic	exact ID
+brutalist	candy	default	light	brutalist-candy	exact ID
+brutalist	signal	default	light	brutalist-signal	exact ID
+brutalist	dossier	default	light	brutalist-dossier	exact ID
+brutalist	concrete	default	dark	brutalist-concrete	exact ID
+brutalist-neo	signal-jade	default	light	brutalist-neo-signal-jade	exact ID
+brutalist-neo	spectrum	default	light	brutalist-neo-spectrum	exact ID
+brutalist-neo	midnight-gold	default	light	brutalist-neo-midnight-gold	exact ID
+brutalist-neo	voltage	default	light	brutalist-neo-voltage	exact ID
+brutalist-neo	coral-slate	default	light	brutalist-neo-coral-slate	exact ID
+brutalist-neo	sherbet	default	light	brutalist-neo-sherbet	exact ID
+brutalist-neo	clay-ember	default	light	brutalist-neo-clay-ember	exact ID
+brutalist-neo	mint-stack	default	light	brutalist-neo-mint-stack	exact ID
+brutalist-neo	bubble-pop	default	light	brutalist-neo-bubble-pop	exact ID
+brutalist-neo	reef-flare	default	light	brutalist-neo-reef-flare	exact ID
+brutalist-neo	harbor-flame	default	light	brutalist-neo-harbor-flame	exact ID
+brutalist-neo	sage-fog	default	light	brutalist-neo-sage-fog	exact ID
+bubble	bubble	default	light	bubble-bubble	exact ID
+bubble	bubble	dark	dark	bubble-bubble-dark	registered opposite-mode pair
+bubble	bubble	light	light	bubble-bubble	exact ID
+bubble	spectrum	default	light	bubble-spectrum	exact ID
+bubble	spectrum	dark	dark	bubble-spectrum-dark	registered opposite-mode pair
+bubble	spectrum	light	light	bubble-spectrum	exact ID
+bubble	midnight	default	light	bubble-midnight	exact ID
+bubble	midnight	dark	dark	bubble-midnight-dark	registered opposite-mode pair
+bubble	midnight	light	light	bubble-midnight	exact ID
+bubble	voltage	default	light	bubble-voltage	exact ID
+bubble	voltage	dark	dark	bubble-voltage-dark	registered opposite-mode pair
+bubble	voltage	light	light	bubble-voltage	exact ID
+bubble	signal	default	light	bubble-signal	exact ID
+bubble	signal	dark	dark	bubble-signal-dark	registered opposite-mode pair
+bubble	signal	light	light	bubble-signal	exact ID
+bubble	blush	default	light	bubble-blush	exact ID
+bubble	blush	dark	dark	bubble-blush-dark	registered opposite-mode pair
+bubble	blush	light	light	bubble-blush	exact ID
+bubble	ember	default	light	bubble-ember	exact ID
+bubble	ember	dark	dark	bubble-ember-dark	registered opposite-mode pair
+bubble	ember	light	light	bubble-ember	exact ID
+bubble	reef	default	light	bubble-reef	exact ID
+bubble	reef	dark	dark	bubble-reef-dark	registered opposite-mode pair
+bubble	reef	light	light	bubble-reef	exact ID
+bubble	moss	default	light	bubble-moss	exact ID
+bubble	moss	dark	dark	bubble-moss-dark	registered opposite-mode pair
+bubble	moss	light	light	bubble-moss	exact ID
+bubble	candy	default	light	bubble-candy	exact ID
+bubble	candy	dark	dark	bubble-candy-dark	registered opposite-mode pair
+bubble	candy	light	light	bubble-candy	exact ID
+bubble	lagoon	default	light	bubble-lagoon	exact ID
+bubble	lagoon	dark	dark	bubble-lagoon-dark	registered opposite-mode pair
+bubble	lagoon	light	light	bubble-lagoon	exact ID
+bubble	flare	default	light	bubble-flare	exact ID
+bubble	flare	dark	dark	bubble-flare-dark	registered opposite-mode pair
+bubble	flare	light	light	bubble-flare	exact ID
+bubble	fern	default	light	bubble-fern	exact ID
+bubble	fern	dark	dark	bubble-fern-dark	registered opposite-mode pair
+bubble	fern	light	light	bubble-fern	exact ID
+chillhop	loft	default	light	chillhop-loft	exact ID
+chillhop	loft	dark	dark	chillhop-night	registered opposite-mode pair
+chillhop	loft	light	light	chillhop-loft	exact ID
+chillhop	night	default	dark	chillhop-night	exact ID
+chillhop	night	dark	dark	chillhop-night	exact ID
+chillhop	night	light	light	chillhop-loft	registered opposite-mode pair
+chillhop	boardwalk	default	light	chillhop-campfire	nearest same-mode swatches
+chillhop	boardwalk	dark	dark	chillhop-night	nearest same-mode swatches
+chillhop	boardwalk	light	light	chillhop-campfire	nearest same-mode swatches
+chillhop	midnight-gold	default	dark	chillhop-night	nearest same-mode swatches
+chillhop	midnight-gold	dark	dark	chillhop-night	nearest same-mode swatches
+chillhop	midnight-gold	light	light	chillhop-soft-serve	nearest same-mode swatches
+chillhop	neon-dusk	default	dark	chillhop-night	nearest same-mode swatches
+chillhop	neon-dusk	dark	dark	chillhop-night	nearest same-mode swatches
+chillhop	neon-dusk	light	light	chillhop-soft-serve	nearest same-mode swatches
+chillhop	harbor	default	light	chillhop-harbor	exact ID
+chillhop	harbor	dark	dark	chillhop-night	registered opposite-mode pair
+chillhop	harbor	light	light	chillhop-harbor	exact ID
+chillhop	soft-serve	default	light	chillhop-soft-serve	exact ID
+chillhop	soft-serve	dark	dark	chillhop-night	registered opposite-mode pair
+chillhop	soft-serve	light	light	chillhop-soft-serve	exact ID
+chillhop	campfire	default	light	chillhop-campfire	exact ID
+chillhop	campfire	dark	dark	chillhop-night	registered opposite-mode pair
+chillhop	campfire	light	light	chillhop-campfire	exact ID
+chillhop	tide-pool	default	light	chillhop-campfire	nearest same-mode swatches
+chillhop	tide-pool	dark	dark	chillhop-night	nearest same-mode swatches
+chillhop	tide-pool	light	light	chillhop-campfire	nearest same-mode swatches
+chillhop	fern-flare	default	dark	chillhop-fern-flare	exact ID
+chillhop	fern-flare	dark	dark	chillhop-fern-flare	exact ID
+chillhop	fern-flare	light	light	chillhop-loft	registered opposite-mode pair
+chillhop	bubblegum	default	light	chillhop-harbor	nearest same-mode swatches
+chillhop	bubblegum	dark	dark	chillhop-night	nearest same-mode swatches
+chillhop	bubblegum	light	light	chillhop-harbor	nearest same-mode swatches
+chillhop	sea-glass	default	light	chillhop-harbor	nearest same-mode swatches
+chillhop	sea-glass	dark	dark	chillhop-night	nearest same-mode swatches
+chillhop	sea-glass	light	light	chillhop-harbor	nearest same-mode swatches
+chillhop	sunset-deck	default	light	chillhop-soft-serve	nearest same-mode swatches
+chillhop	sunset-deck	dark	dark	chillhop-night	nearest same-mode swatches
+chillhop	sunset-deck	light	light	chillhop-soft-serve	nearest same-mode swatches
+chillhop	sage	default	light	chillhop-campfire	nearest same-mode swatches
+chillhop	sage	dark	dark	chillhop-night	nearest same-mode swatches
+chillhop	sage	light	light	chillhop-campfire	nearest same-mode swatches
+destiny	destiny	default	dark	destiny	exact ID
+diagram	drafting	default	light	diagram-drafting	exact ID
+diagram	spectrum	default	light	diagram-lagoon	nearest same-mode swatches
+diagram	midnight	default	dark	diagram-midnight	exact ID
+diagram	voltage	default	light	diagram-drafting	nearest same-mode swatches
+diagram	bisque	default	light	diagram-lagoon	nearest same-mode swatches
+diagram	field	default	light	diagram-lagoon	nearest same-mode swatches
+diagram	lagoon	default	light	diagram-lagoon	exact ID
+diagram	reactor	default	dark	diagram-reactor	exact ID
+diagram	bubblegum	default	light	diagram-drafting	nearest same-mode swatches
+diagram	tidewater	default	light	diagram-lagoon	nearest same-mode swatches
+diagram	archive	default	light	diagram-lagoon	nearest same-mode swatches
+diagram	sagebrush	default	light	diagram-drafting	nearest same-mode swatches
+document	mono	default	light	document-mono-light	exact ID with mode suffix
+document	spectrum	default	light	document-lagoon-light	nearest same-mode swatches
+document	midnight	default	light	document-archive-light	nearest same-mode swatches
+document	electric	default	light	document-electric-light	exact ID with mode suffix
+document	archive	default	light	document-archive-light	exact ID with mode suffix
+document	apricot	default	light	document-field-light	nearest same-mode swatches
+document	field	default	light	document-field-light	exact ID with mode suffix
+document	lagoon	default	light	document-lagoon-light	exact ID with mode suffix
+document	signal	default	light	document-lagoon-light	nearest same-mode swatches
+document	candy	default	light	document-electric-light	nearest same-mode swatches
+document	reef	default	light	document-lagoon-light	nearest same-mode swatches
+document	press	default	light	document-press-light	exact ID with mode suffix
+document	sage	default	light	document-lagoon-light	nearest same-mode swatches
+fashion	salt	default	light	fashion-salt	exact ID
+fashion	spectrum	default	light	fashion-sage	nearest same-mode swatches
+fashion	midnight	default	dark	fashion-midnight	exact ID
+fashion	voltage	default	light	fashion-sage	nearest same-mode swatches
+fashion	blush	default	light	fashion-blush	exact ID
+fashion	terracotta	default	light	fashion-sage	nearest same-mode swatches
+fashion	mint	default	light	fashion-sage	nearest same-mode swatches
+fashion	neon	default	dark	fashion-noir	nearest same-mode swatches
+fashion	candy	default	light	fashion-sage	nearest same-mode swatches
+fashion	lagoon	default	light	fashion-sage	nearest same-mode swatches
+fashion	cobalt	default	light	fashion-sage	nearest same-mode swatches
+fashion	sage	default	light	fashion-sage	exact ID
+filigree	gilt	default	dark	filigree-gilt	exact ID
+filigree	spectrum	default	dark	filigree-midnight-gilt	nearest same-mode swatches
+filigree	midnight-gilt	default	dark	filigree-midnight-gilt	exact ID
+filigree	nocturne	default	dark	filigree-gilt	nearest same-mode swatches
+filigree	porcelain	default	light	filigree-porcelain	exact ID
+filigree	apricot	default	light	filigree-porcelain	nearest same-mode swatches
+filigree	foundry	default	dark	filigree-midnight-gilt	nearest same-mode swatches
+filigree	verdigris	default	dark	filigree-gilt	nearest same-mode swatches
+filigree	absinthe	default	dark	filigree-gilt	nearest same-mode swatches
+filigree	confetti	default	light	filigree-porcelain	nearest same-mode swatches
+filigree	lagoon	default	dark	filigree-gilt	nearest same-mode swatches
+filigree	ephemera	default	light	filigree-porcelain	nearest same-mode swatches
+filigree	sagewood	default	light	filigree-sagewood	exact ID
+funos	house	default	light	funos-house	exact ID
+funos	spectrum	default	light	funos-flag	nearest same-mode swatches
+funos	midnight	default	dark	funos-midnight	exact ID
+funos	voltage	default	light	funos-voltage	exact ID
+funos	flag	default	light	funos-flag	exact ID
+funos	peach	default	light	funos-navy	nearest same-mode swatches
+funos	field	default	light	funos-navy	nearest same-mode swatches
+funos	mint	default	light	funos-flag	nearest same-mode swatches
+funos	neon	default	dark	funos-neon	exact ID
+funos	candy	default	light	funos-flag	nearest same-mode swatches
+funos	lagoon	default	light	funos-voltage	nearest same-mode swatches
+funos	navy	default	light	funos-navy	exact ID
+funos	sage	default	light	funos-navy	nearest same-mode swatches
+gamer	core	default	dark	gamer-core	exact ID
+gamer	spectrum	default	dark	gamer-vaporwave	nearest same-mode swatches
+gamer	midnight-gold	default	dark	gamer-midnight-gold	exact ID
+gamer	neon-riot	default	dark	gamer-neon-riot	exact ID
+gamer	cobalt-flare	default	dark	gamer-neon-riot	nearest same-mode swatches
+gamer	soft-arcade	default	light	gamer-vaporwave	nearest swatches (mode unavailable)
+gamer	ember-grove	default	dark	gamer-vaporwave	nearest same-mode swatches
+gamer	hydra	default	dark	gamer-hydra	exact ID
+gamer	toxic-bloom	default	dark	gamer-toxic-bloom	exact ID
+gamer	vaporwave	default	dark	gamer-vaporwave	exact ID
+gamer	lagoon	default	dark	gamer-neon-riot	nearest same-mode swatches
+gamer	sunset-cup	default	dark	gamer-vaporwave	nearest same-mode swatches
+gamer	moss	default	light	gamer-hydra	nearest swatches (mode unavailable)
+glitch	signal	default	dark	glitch-signal	exact ID
+glitch	signal	dark	dark	glitch-signal	exact ID
+glitch	signal	light	light	glitch-bulletin	registered opposite-mode pair
+glitch	spectrum	default	dark	glitch-signal	nearest same-mode swatches
+glitch	spectrum	dark	dark	glitch-signal	nearest same-mode swatches
+glitch	spectrum	light	light	glitch-kiosk	nearest same-mode swatches
+glitch	nightwatch	default	dark	glitch-signal	nearest same-mode swatches
+glitch	nightwatch	dark	dark	glitch-signal	nearest same-mode swatches
+glitch	nightwatch	light	light	glitch-kiosk	nearest same-mode swatches
+glitch	overdrive	default	dark	glitch-signal	nearest same-mode swatches
+glitch	overdrive	dark	dark	glitch-signal	nearest same-mode swatches
+glitch	overdrive	light	light	glitch-kiosk	nearest same-mode swatches
+glitch	bulletin	default	dark	glitch-signal	registered opposite-mode pair
+glitch	bulletin	dark	dark	glitch-signal	registered opposite-mode pair
+glitch	bulletin	light	light	glitch-bulletin	exact ID
+glitch	faded	default	dark	glitch-signal	nearest same-mode swatches
+glitch	faded	dark	dark	glitch-signal	nearest same-mode swatches
+glitch	faded	light	light	glitch-beacon	nearest same-mode swatches
+glitch	campfire	default	dark	glitch-signal	nearest same-mode swatches
+glitch	campfire	dark	dark	glitch-signal	nearest same-mode swatches
+glitch	campfire	light	light	glitch-kiosk	nearest same-mode swatches
+glitch	coolant	default	dark	glitch-coolant	exact ID
+glitch	coolant	dark	dark	glitch-coolant	exact ID
+glitch	coolant	light	light	glitch-bulletin	registered opposite-mode pair
+glitch	vhs	default	dark	glitch-vhs	exact ID
+glitch	vhs	dark	dark	glitch-vhs	exact ID
+glitch	vhs	light	light	glitch-bulletin	registered opposite-mode pair
+glitch	candy	default	dark	glitch-signal	nearest same-mode swatches
+glitch	candy	dark	dark	glitch-signal	nearest same-mode swatches
+glitch	candy	light	light	glitch-kiosk	nearest same-mode swatches
+glitch	beacon	default	dark	glitch-signal	registered opposite-mode pair
+glitch	beacon	dark	dark	glitch-signal	registered opposite-mode pair
+glitch	beacon	light	light	glitch-beacon	exact ID
+glitch	kiosk	default	dark	glitch-signal	registered opposite-mode pair
+glitch	kiosk	dark	dark	glitch-signal	registered opposite-mode pair
+glitch	kiosk	light	light	glitch-kiosk	exact ID
+glitch	moss	default	dark	glitch-vhs	nearest same-mode swatches
+glitch	moss	dark	dark	glitch-vhs	nearest same-mode swatches
+glitch	moss	light	light	glitch-kiosk	nearest same-mode swatches
+graffiti	riot	default	dark	graffiti-riot-dark	registered opposite-mode pair
+graffiti	spectrum	default	dark	graffiti-spectrum-dark	registered opposite-mode pair
+graffiti	midnight	default	dark	graffiti-midnight-dark	registered opposite-mode pair
+graffiti	alarm	default	dark	graffiti-alarm-dark	registered opposite-mode pair
+graffiti	peach	default	dark	graffiti-peach-dark	registered opposite-mode pair
+graffiti	slate	default	dark	graffiti-slate-dark	registered opposite-mode pair
+graffiti	mint	default	dark	graffiti-mint-dark	registered opposite-mode pair
+graffiti	neon	default	dark	graffiti-neon-dark	registered opposite-mode pair
+graffiti	bubble	default	dark	graffiti-bubble-dark	registered opposite-mode pair
+graffiti	lagoon	default	dark	graffiti-lagoon-dark	registered opposite-mode pair
+graffiti	cobalt	default	dark	graffiti-cobalt-dark	registered opposite-mode pair
+graffiti	sage	default	dark	graffiti-sage-dark	registered opposite-mode pair
+groovy	sunburst	default	light	groovy-sunburst	exact ID
+groovy	midnight-lounge	default	dark	groovy-midnight-lounge	exact ID
+groovy	discotheque	default	light	groovy-discotheque	exact ID
+groovy	roller-rink	default	light	groovy-roller-rink	exact ID
+groovy	peach-parlor	default	light	groovy-peach-parlor	exact ID
+groovy	harvest-table	default	light	groovy-harvest-table	exact ID
+groovy	lagoon	default	light	groovy-lagoon	exact ID
+groovy	neon-cactus	default	dark	groovy-neon-cactus	exact ID
+groovy	bubblegum	default	light	groovy-bubblegum	exact ID
+groovy	seafoam	default	light	groovy-seafoam	exact ID
+groovy	denim-marigold	default	light	groovy-denim-marigold	exact ID
+groovy	avocado-kitchen	default	light	groovy-avocado-kitchen	exact ID
+holographic	spectral	default	dark	holographic-spectral-dark	registered opposite-mode pair
+holographic	spectral	dark	dark	holographic-spectral-dark	registered opposite-mode pair
+holographic	spectral	light	light	holographic-spectral	exact ID
+holographic	midnight	default	dark	holographic-midnight-dark	registered opposite-mode pair
+holographic	midnight	dark	dark	holographic-midnight-dark	registered opposite-mode pair
+holographic	midnight	light	light	holographic-midnight	exact ID
+holographic	ultraviolet	default	dark	holographic-ultraviolet-dark	registered opposite-mode pair
+holographic	ultraviolet	dark	dark	holographic-ultraviolet-dark	registered opposite-mode pair
+holographic	ultraviolet	light	light	holographic-ultraviolet	exact ID
+holographic	signal	default	dark	holographic-signal-dark	registered opposite-mode pair
+holographic	signal	dark	dark	holographic-signal-dark	registered opposite-mode pair
+holographic	signal	light	light	holographic-signal	exact ID
+holographic	apricot	default	dark	holographic-apricot-dark	registered opposite-mode pair
+holographic	apricot	dark	dark	holographic-apricot-dark	registered opposite-mode pair
+holographic	apricot	light	light	holographic-apricot	exact ID
+holographic	terracotta	default	dark	holographic-terracotta-dark	registered opposite-mode pair
+holographic	terracotta	dark	dark	holographic-terracotta-dark	registered opposite-mode pair
+holographic	terracotta	light	light	holographic-terracotta	exact ID
+holographic	lagoon	default	dark	holographic-lagoon-dark	registered opposite-mode pair
+holographic	lagoon	dark	dark	holographic-lagoon-dark	registered opposite-mode pair
+holographic	lagoon	light	light	holographic-lagoon	exact ID
+holographic	foliage	default	dark	holographic-foliage-dark	registered opposite-mode pair
+holographic	foliage	dark	dark	holographic-foliage-dark	registered opposite-mode pair
+holographic	foliage	light	light	holographic-foliage	exact ID
+holographic	bubblegum	default	dark	holographic-bubblegum-dark	registered opposite-mode pair
+holographic	bubblegum	dark	dark	holographic-bubblegum-dark	registered opposite-mode pair
+holographic	bubblegum	light	light	holographic-bubblegum	exact ID
+holographic	reef	default	dark	holographic-reef-dark	registered opposite-mode pair
+holographic	reef	dark	dark	holographic-reef-dark	registered opposite-mode pair
+holographic	reef	light	light	holographic-reef	exact ID
+holographic	sandstone	default	dark	holographic-sandstone-dark	registered opposite-mode pair
+holographic	sandstone	dark	dark	holographic-sandstone-dark	registered opposite-mode pair
+holographic	sandstone	light	light	holographic-sandstone	exact ID
+holographic	sage	default	dark	holographic-sage-dark	registered opposite-mode pair
+holographic	sage	dark	dark	holographic-sage-dark	registered opposite-mode pair
+holographic	sage	light	light	holographic-sage	exact ID
+industrial	red	default	light	industrial-red	exact ID
+industrial	cyan	default	light	industrial-cyan	exact ID
+industrial	cobalt	default	light	industrial-cobalt	exact ID
+industrial	lime	default	light	industrial-lime	exact ID
+industrial	magenta	default	light	industrial-magenta	exact ID
+industrial	green	default	light	industrial-green	exact ID
+industrial	yellow	default	light	industrial-yellow	exact ID
+industrial	violet	default	light	industrial-violet	exact ID
+industrial	orange	default	light	industrial-orange	exact ID
+japandi	sumi	default	light	japandi-sumi	exact ID
+japandi	kiln	default	light	japandi-setouchi	nearest same-mode swatches
+japandi	yozora	default	dark	japandi-yozora	exact ID
+japandi	kabuki	default	light	japandi-momiji	nearest same-mode swatches
+japandi	setouchi	default	light	japandi-setouchi	exact ID
+japandi	sakura	default	light	japandi-sakura	exact ID
+japandi	momiji	default	light	japandi-momiji	exact ID
+japandi	shinrin	default	light	japandi-sakura	nearest same-mode swatches
+japandi	kokedama	default	dark	japandi-yozora	nearest same-mode swatches
+japandi	amezaiku	default	light	japandi-momiji	nearest same-mode swatches
+japandi	nagisa	default	light	japandi-setouchi	nearest same-mode swatches
+japandi	kitsune	default	light	japandi-momiji	nearest same-mode swatches
+japandi	sugi	default	light	japandi-sugi	exact ID
+jmds	hinomaru	default	light	jmds-hinomaru	exact ID
+jmds	sumi	default	light	jmds-sumi	exact ID
+jmds	tanaka	default	light	jmds-hinomaru	nearest same-mode swatches
+jmds	yokoo	default	dark	jmds-yokoo	exact ID
+jmds	riso	default	light	jmds-hinomaru	nearest same-mode swatches
+jmds	yozora	default	dark	jmds-yozora	exact ID
+jmds	showa	default	light	jmds-hinomaru	nearest same-mode swatches
+jmds	sakura	default	light	jmds-hinomaru	nearest same-mode swatches
+kawaii	peachy	default	light	kawaii-peachy	exact ID
+kawaii	bubblegum	default	light	kawaii-bubblegum	exact ID
+kawaii	sherbet	default	light	kawaii-sherbet	exact ID
+kawaii	midnight	default	dark	kawaii-midnight	exact ID
+kawaii	arcade	default	dark	kawaii-arcade	exact ID
+kawaii	poppy	default	light	kawaii-bubblegum	nearest same-mode swatches
+kawaii	harvest	default	light	kawaii-bubblegum	nearest same-mode swatches
+kawaii	mint	default	light	kawaii-mint	exact ID
+kawaii	neonmoss	default	dark	kawaii-midnight	nearest same-mode swatches
+kawaii	lagoon	default	light	kawaii-bubblegum	nearest same-mode swatches
+kawaii	sunbake	default	light	kawaii-bubblegum	nearest same-mode swatches
+kawaii	sage	default	light	kawaii-bubblegum	nearest same-mode swatches
+london	signal	default	light	london-signal	exact ID
+london	spectral	default	light	london-signal	nearest same-mode swatches
+london	nightbus	default	dark	london-night-bus	nearest same-mode swatches
+london	neon	default	light	london-signal	nearest same-mode swatches
+london	terracotta	default	light	london-ledger	nearest same-mode swatches
+london	depot	default	light	london-ledger	nearest same-mode swatches
+london	verdant	default	light	london-signal	nearest same-mode swatches
+london	mintpunch	default	dark	london-mint-punch	nearest same-mode swatches
+london	sherbet	default	light	london-signal	nearest same-mode swatches
+london	lagoon	default	light	london-signal	nearest same-mode swatches
+london	ledger	default	light	london-ledger	exact ID
+london	sage	default	light	london-signal	nearest same-mode swatches
+magazine	press	default	light	magazine-press	exact ID
+magazine	press	dark	dark	magazine-midnight	registered opposite-mode pair
+magazine	press	light	light	magazine-press	exact ID
+magazine	spectrum	default	light	magazine-broadsheet	nearest same-mode swatches
+magazine	spectrum	dark	dark	magazine-midnight	nearest same-mode swatches
+magazine	spectrum	light	light	magazine-broadsheet	nearest same-mode swatches
+magazine	midnight	default	dark	magazine-midnight	exact ID
+magazine	midnight	dark	dark	magazine-midnight	exact ID
+magazine	midnight	light	light	magazine-press	registered opposite-mode pair
+magazine	voltage	default	dark	magazine-midnight	nearest same-mode swatches
+magazine	voltage	dark	dark	magazine-midnight	nearest same-mode swatches
+magazine	voltage	light	light	magazine-broadsheet	nearest same-mode swatches
+magazine	broadsheet	default	light	magazine-broadsheet	exact ID
+magazine	broadsheet	dark	dark	magazine-neonpine	registered opposite-mode pair
+magazine	broadsheet	light	light	magazine-broadsheet	exact ID
+magazine	apricot	default	light	magazine-broadsheet	nearest same-mode swatches
+magazine	apricot	dark	dark	magazine-midnight	nearest same-mode swatches
+magazine	apricot	light	light	magazine-broadsheet	nearest same-mode swatches
+magazine	almanac	default	light	magazine-broadsheet	nearest same-mode swatches
+magazine	almanac	dark	dark	magazine-midnight	nearest same-mode swatches
+magazine	almanac	light	light	magazine-broadsheet	nearest same-mode swatches
+magazine	verdigris	default	light	magazine-broadsheet	nearest same-mode swatches
+magazine	verdigris	dark	dark	magazine-neonpine	nearest same-mode swatches
+magazine	verdigris	light	light	magazine-broadsheet	nearest same-mode swatches
+magazine	neonpine	default	dark	magazine-neonpine	exact ID
+magazine	neonpine	dark	dark	magazine-neonpine	exact ID
+magazine	neonpine	light	light	magazine-broadsheet	registered opposite-mode pair
+magazine	sherbet	default	light	magazine-broadsheet	nearest same-mode swatches
+magazine	sherbet	dark	dark	magazine-midnight	nearest same-mode swatches
+magazine	sherbet	light	light	magazine-broadsheet	nearest same-mode swatches
+magazine	lagoon	default	light	magazine-broadsheet	nearest same-mode swatches
+magazine	lagoon	dark	dark	magazine-midnight	nearest same-mode swatches
+magazine	lagoon	light	light	magazine-broadsheet	nearest same-mode swatches
+magazine	signal	default	light	magazine-broadsheet	nearest same-mode swatches
+magazine	signal	dark	dark	magazine-midnight	nearest same-mode swatches
+magazine	signal	light	light	magazine-broadsheet	nearest same-mode swatches
+magazine	sage	default	light	magazine-broadsheet	nearest same-mode swatches
+magazine	sage	dark	dark	magazine-neonpine	nearest same-mode swatches
+magazine	sage	light	light	magazine-broadsheet	nearest same-mode swatches
+maximalist	oi-prime	default	light	maximalist-prime	style default
+maximalist	oi-noir	default	dark	maximalist-noir	nearest same-mode swatches
+maximalist	violet-shock	default	light	maximalist-violet-shock	exact ID
+maximalist	lime-siren	default	light	maximalist-prime	nearest same-mode swatches
+maximalist	cyan-blast	default	light	maximalist-violet-shock	nearest same-mode swatches
+maximalist	amber-alarm	default	light	maximalist-violet-shock	nearest same-mode swatches
+maximalist	geo-riot	default	light	maximalist-geo-riot	exact ID
+maximalist	geo-slate	default	dark	maximalist-geo-slate	exact ID
+maximalist	bubble-mint	default	light	maximalist-violet-shock	nearest same-mode swatches
+maximalist	sport-strip	default	light	maximalist-violet-shock	nearest same-mode swatches
+maximalist	sport-dark	default	dark	maximalist-sport-dark	exact ID
+maximalist	mist-clash	default	light	maximalist-violet-shock	nearest same-mode swatches
+midcentury	atomic	default	light	midcentury-atomic-day	style default
+midcentury	nightfall	default	dark	midcentury-nightfall	exact ID
+midcentury	neon-noir	default	dark	midcentury-nightfall	nearest same-mode swatches
+midcentury	harbor	default	light	midcentury-cabin	nearest same-mode swatches
+midcentury	apricot	default	light	midcentury-cabin	nearest same-mode swatches
+midcentury	cabin	default	light	midcentury-cabin	exact ID
+midcentury	lagoon	default	light	midcentury-lagoon	exact ID
+midcentury	jukebox	default	dark	midcentury-jukebox	exact ID
+midcentury	candy	default	light	midcentury-cabin	nearest same-mode swatches
+midcentury	poolside	default	light	midcentury-cabin	nearest same-mode swatches
+midcentury	spectrum	default	light	midcentury-cabin	nearest same-mode swatches
+midcentury	sage	default	light	midcentury-cabin	nearest same-mode swatches
+mos	dark	default	dark	mos-dark	exact ID
+mos	light	default	light	mos-light	exact ID
+museo	gallery	default	light	museo-gallery-light	exact ID with mode suffix
+museo	spectrum	default	light	museo-gallery-light	nearest same-mode swatches
+museo	midnight	default	dark	museo-midnight	exact ID
+museo	voltage	default	light	museo-gallery-light	nearest same-mode swatches
+museo	archive	default	light	museo-archive	exact ID
+museo	terracotta	default	light	museo-gallery-light	nearest same-mode swatches
+museo	depot	default	light	museo-archive	nearest same-mode swatches
+museo	verdigris	default	light	museo-archive	nearest same-mode swatches
+museo	nocturne	default	dark	museo-midnight	nearest same-mode swatches
+museo	playbill	default	light	museo-archive	nearest same-mode swatches
+museo	lagoon	default	light	museo-archive	nearest same-mode swatches
+museo	bauhaus	default	light	museo-archive	nearest same-mode swatches
+museo	sage	default	light	museo-archive	nearest same-mode swatches
+nature	grove	default	light	grove	exact ID
+nature	spectrum	default	light	spectrum	exact ID
+nature	midnight-gold	default	light	midnight-gold	exact ID
+nature	neon-bloom	default	light	neon-bloom	exact ID
+nature	field-red	default	light	field-red	exact ID
+nature	blush-sage	default	light	blush-sage	exact ID
+nature	harvest	default	light	harvest	exact ID
+nature	lagoon	default	light	lagoon	exact ID
+nature	fern-coral	default	light	fern-coral	exact ID
+nature	sorbet	default	light	sorbet	exact ID
+nature	reef	default	light	reef	exact ID
+nature	ochre	default	light	ochre	exact ID
+nature	stone-mint	default	light	stone-mint	exact ID
+nature	night-grove	default	dark	night-grove	exact ID
+nature	night-lagoon	default	dark	night-lagoon	exact ID
+nature	ember-night	default	dark	ember-night	exact ID
+nature	moonlit-moss	default	dark	moonlit-moss	exact ID
+neumorph	slate	default	light	neumorph-slate	exact ID
+neumorph	spectrum	default	light	neumorph-spectrum	exact ID
+neumorph	midnight	default	dark	neumorph-midnight	exact ID
+neumorph	voltage	default	dark	neumorph-voltage	exact ID
+neumorph	harbor	default	light	neumorph-harbor	exact ID
+neumorph	apricot	default	light	neumorph-apricot	exact ID
+neumorph	ember	default	dark	neumorph-ember	exact ID
+neumorph	lagoon	default	light	neumorph-lagoon	exact ID
+neumorph	mossneon	default	dark	neumorph-mossneon	exact ID
+neumorph	candy	default	light	neumorph-candy	exact ID
+neumorph	meadow	default	light	neumorph-meadow	exact ID
+neumorph	marigold	default	light	neumorph-marigold	exact ID
+neumorph	sage	default	light	neumorph-sage	exact ID
+optical-illusion	ink-signal	default	light	optical-illusion-monochrome	style default
+optical-illusion	spectrum-wheel	default	light	optical-illusion-spectrum-wheel	exact ID
+optical-illusion	midnight-gold	default	dark	optical-illusion-midnight-gold	exact ID
+optical-illusion	electric-violet	default	light	optical-illusion-electric-violet	exact ID
+optical-illusion	signal-flag	default	light	optical-illusion-spectrum-wheel	nearest same-mode swatches
+optical-illusion	warm-clay	default	light	optical-illusion-spectrum-wheel	nearest same-mode swatches
+optical-illusion	field-slate	default	light	optical-illusion-spectrum-wheel	nearest same-mode swatches
+optical-illusion	deep-mint	default	light	optical-illusion-spectrum-wheel	nearest same-mode swatches
+optical-illusion	cyan-ember	default	dark	optical-illusion-cyan-ember	exact ID
+optical-illusion	candy-pop	default	light	optical-illusion-spectrum-wheel	nearest same-mode swatches
+optical-illusion	teal-punch	default	light	optical-illusion-spectrum-wheel	nearest same-mode swatches
+optical-illusion	cobalt-cream	default	light	optical-illusion-spectrum-wheel	nearest same-mode swatches
+optical-illusion	sage-fog	default	light	optical-illusion-spectrum-wheel	nearest same-mode swatches
+palette	house	default	light	palette-spectrum-light	style default
+palette	house	dark	dark	palette-spectrum-dark	nearest same-mode swatches
+palette	house	light	light	palette-spectrum-light	nearest same-mode swatches
+palette	spectrum	default	light	palette-spectrum-light	exact ID with mode suffix
+palette	spectrum	dark	dark	palette-spectrum-dark	exact ID with mode suffix
+palette	spectrum	light	light	palette-spectrum-light	exact ID with mode suffix
+palette	midnight	default	dark	palette-spectrum-dark	nearest same-mode swatches
+palette	midnight	dark	dark	palette-spectrum-dark	nearest same-mode swatches
+palette	midnight	light	light	palette-spectrum-light	nearest same-mode swatches
+palette	voltage	default	light	palette-cadet-light	nearest same-mode swatches
+palette	voltage	dark	dark	palette-cadet-dark	nearest same-mode swatches
+palette	voltage	light	light	palette-cadet-light	nearest same-mode swatches
+palette	cadet	default	light	palette-cadet-light	exact ID with mode suffix
+palette	cadet	dark	dark	palette-cadet-dark	exact ID with mode suffix
+palette	cadet	light	light	palette-cadet-light	exact ID with mode suffix
+palette	blush	default	light	palette-spectrum-light	nearest same-mode swatches
+palette	blush	dark	dark	palette-spectrum-dark	nearest same-mode swatches
+palette	blush	light	light	palette-spectrum-light	nearest same-mode swatches
+palette	timber	default	light	palette-spectrum-light	nearest same-mode swatches
+palette	timber	dark	dark	palette-spectrum-dark	nearest same-mode swatches
+palette	timber	light	light	palette-spectrum-light	nearest same-mode swatches
+palette	seafoam	default	light	palette-spectrum-light	nearest same-mode swatches
+palette	seafoam	dark	dark	palette-spectrum-dark	nearest same-mode swatches
+palette	seafoam	light	light	palette-spectrum-light	nearest same-mode swatches
+palette	fathom	default	dark	palette-spectrum-dark	nearest same-mode swatches
+palette	fathom	dark	dark	palette-spectrum-dark	nearest same-mode swatches
+palette	fathom	light	light	palette-spectrum-light	nearest same-mode swatches
+palette	sherbet	default	light	palette-cadet-light	nearest same-mode swatches
+palette	sherbet	dark	dark	palette-cadet-dark	nearest same-mode swatches
+palette	sherbet	light	light	palette-cadet-light	nearest same-mode swatches
+palette	lagoon	default	light	palette-cadet-light	nearest same-mode swatches
+palette	lagoon	dark	dark	palette-cadet-dark	nearest same-mode swatches
+palette	lagoon	light	light	palette-cadet-light	nearest same-mode swatches
+palette	ember	default	light	palette-cadet-light	nearest same-mode swatches
+palette	ember	dark	dark	palette-cadet-dark	nearest same-mode swatches
+palette	ember	light	light	palette-cadet-light	nearest same-mode swatches
+palette	fieldstone	default	light	palette-spectrum-light	nearest same-mode swatches
+palette	fieldstone	dark	dark	palette-cadet-dark	nearest same-mode swatches
+palette	fieldstone	light	light	palette-spectrum-light	nearest same-mode swatches
+panic-play	signal	default	light	panic-play-signal	exact ID
+panic-play	spectrum	default	light	panic-play-spectrum	exact ID
+panic-play	midnight	default	dark	panic-play-midnight-dark	exact ID with mode suffix
+panic-play	arcade	default	light	panic-play-arcade	exact ID
+panic-play	ledger	default	light	panic-play-ledger	exact ID
+panic-play	peachfuzz	default	light	panic-play-peachfuzz	exact ID
+panic-play	campfire	default	light	panic-play-campfire	exact ID
+panic-play	lagoon	default	light	panic-play-lagoon	exact ID
+panic-play	moss	default	light	panic-play-moss	exact ID
+panic-play	bubblegum	default	light	panic-play-bubblegum	exact ID
+panic-play	seaglass	default	light	panic-play-seaglass	exact ID
+panic-play	ember	default	light	panic-play-ember	exact ID
+panic-play	fern	default	light	panic-play-fern	exact ID
+persona	ink	default	light	persona-ink	exact ID
+persona	spectrum	default	light	persona-spectrum	exact ID
+persona	midnight	default	light	persona-midnight	exact ID
+persona	riot	default	light	persona-riot	exact ID
+persona	signal	default	light	persona-signal	exact ID
+persona	sherbet	default	light	persona-spectrum	nearest same-mode swatches
+persona	campfire	default	light	persona-spectrum	nearest same-mode swatches
+persona	verdant	default	light	persona-ember	nearest same-mode swatches
+persona	mintshock	default	light	persona-spectrum	nearest same-mode swatches
+persona	bubblegum	default	light	persona-spectrum	nearest same-mode swatches
+persona	lagoon	default	light	persona-spectrum	nearest same-mode swatches
+persona	ember	default	light	persona-ember	exact ID
+persona	sage	default	light	persona-spectrum	nearest same-mode swatches
+pop-art	signature	default	light	pop-art-newsprint	style default
+pop-art	spectrum	default	light	pop-art-voltage	nearest same-mode swatches
+pop-art	midnight	default	dark	pop-art-midnight	exact ID
+pop-art	voltage	default	light	pop-art-voltage	exact ID
+pop-art	newsprint	default	light	pop-art-newsprint	exact ID
+pop-art	sherbet	default	light	pop-art-bubblegum	nearest same-mode swatches
+pop-art	dockside	default	light	pop-art-bubblegum	nearest same-mode swatches
+pop-art	mint	default	light	pop-art-bubblegum	nearest same-mode swatches
+pop-art	jungle	default	dark	pop-art-jungle	exact ID
+pop-art	bubblegum	default	light	pop-art-bubblegum	exact ID
+pop-art	lagoon	default	light	pop-art-voltage	nearest same-mode swatches
+pop-art	pressroom	default	light	pop-art-voltage	nearest same-mode swatches
+pop-art	sage	default	light	pop-art-bubblegum	nearest same-mode swatches
+psone	core	default	dark	psone-core	exact ID
+psone	spectra	default	dark	psone-spectra	exact ID
+psone	midnight	default	dark	psone-midnight	exact ID
+psone	hyperdrive	default	dark	psone-hyperdrive	exact ID
+psone	coolant	default	dark	psone-coolant	exact ID
+psone	sunbleach	default	dark	psone-sunbleach	exact ID
+psone	cartridge	default	dark	psone-cartridge	exact ID
+psone	aquifer	default	dark	psone-aquifer	exact ID
+psone	biohazard	default	dark	psone-biohazard	exact ID
+psone	bubblegum	default	dark	psone-bubblegum	exact ID
+psone	arcade	default	dark	psone-arcade	exact ID
+psone	mission	default	dark	psone-mission	exact ID
+psone	static	default	dark	psone-static	exact ID
+retro-90s	arcade	default	light	retro-90s-memphis	style default
+retro-90s	spectrum	default	light	retro-90s-voltage	nearest same-mode swatches
+retro-90s	midnight	default	dark	retro-90s-midnight	exact ID
+retro-90s	voltage	default	light	retro-90s-voltage	exact ID
+retro-90s	sandlot	default	light	retro-90s-voltage	nearest same-mode swatches
+retro-90s	peach	default	light	retro-90s-memphis	nearest same-mode swatches
+retro-90s	campfire	default	light	retro-90s-voltage	nearest same-mode swatches
+retro-90s	mintwave	default	light	retro-90s-memphis	nearest same-mode swatches
+retro-90s	neonfern	default	light	retro-90s-voltage	nearest same-mode swatches
+retro-90s	bubblegum	default	light	retro-90s-memphis	nearest same-mode swatches
+retro-90s	poolside	default	light	retro-90s-voltage	nearest same-mode swatches
+retro-90s	playbill	default	light	retro-90s-voltage	nearest same-mode swatches
+retro-90s	sagebrush	default	light	retro-90s-memphis	nearest same-mode swatches
+retro-game-manual	booklet	default	light	retro-game-manual-booklet	exact ID
+retro-game-manual	booklet	dark	dark	retro-game-manual-midnight	registered opposite-mode pair
+retro-game-manual	booklet	light	light	retro-game-manual-booklet	exact ID
+retro-game-manual	newsprint	default	light	retro-game-manual-newsprint-light	exact ID with mode suffix
+retro-game-manual	newsprint	dark	dark	retro-game-manual-newsprint-dark	exact ID with mode suffix
+retro-game-manual	newsprint	light	light	retro-game-manual-newsprint-light	exact ID with mode suffix
+retro-game-manual	spectrum	default	light	retro-game-manual-newsprint-light	nearest same-mode swatches
+retro-game-manual	spectrum	dark	dark	retro-game-manual-field-guide-dark	nearest same-mode swatches
+retro-game-manual	spectrum	light	light	retro-game-manual-newsprint-light	nearest same-mode swatches
+retro-game-manual	midnight	default	dark	retro-game-manual-midnight	exact ID
+retro-game-manual	midnight	dark	dark	retro-game-manual-midnight	exact ID
+retro-game-manual	midnight	light	light	retro-game-manual-booklet	registered opposite-mode pair
+retro-game-manual	neon	default	light	retro-game-manual-newsprint-light	nearest same-mode swatches
+retro-game-manual	neon	dark	dark	retro-game-manual-midnight	nearest same-mode swatches
+retro-game-manual	neon	light	light	retro-game-manual-newsprint-light	nearest same-mode swatches
+retro-game-manual	issue	default	light	retro-game-manual-field-guide-light	nearest same-mode swatches
+retro-game-manual	issue	dark	dark	retro-game-manual-field-guide-dark	nearest same-mode swatches
+retro-game-manual	issue	light	light	retro-game-manual-field-guide-light	nearest same-mode swatches
+retro-game-manual	sunbleached	default	light	retro-game-manual-newsprint-light	nearest same-mode swatches
+retro-game-manual	sunbleached	dark	dark	retro-game-manual-field-guide-dark	nearest same-mode swatches
+retro-game-manual	sunbleached	light	light	retro-game-manual-newsprint-light	nearest same-mode swatches
+retro-game-manual	fieldguide	default	light	retro-game-manual-newsprint-light	nearest same-mode swatches
+retro-game-manual	fieldguide	dark	dark	retro-game-manual-field-guide-dark	nearest same-mode swatches
+retro-game-manual	fieldguide	light	light	retro-game-manual-newsprint-light	nearest same-mode swatches
+retro-game-manual	aqua	default	light	retro-game-manual-newsprint-light	nearest same-mode swatches
+retro-game-manual	aqua	dark	dark	retro-game-manual-newsprint-dark	nearest same-mode swatches
+retro-game-manual	aqua	light	light	retro-game-manual-newsprint-light	nearest same-mode swatches
+retro-game-manual	circuit	default	light	retro-game-manual-newsprint-light	nearest same-mode swatches
+retro-game-manual	circuit	dark	dark	retro-game-manual-field-guide-dark	nearest same-mode swatches
+retro-game-manual	circuit	light	light	retro-game-manual-newsprint-light	nearest same-mode swatches
+retro-game-manual	bubblegum	default	light	retro-game-manual-newsprint-light	nearest same-mode swatches
+retro-game-manual	bubblegum	dark	dark	retro-game-manual-field-guide-dark	nearest same-mode swatches
+retro-game-manual	bubblegum	light	light	retro-game-manual-newsprint-light	nearest same-mode swatches
+retro-game-manual	signal	default	light	retro-game-manual-field-guide-light	nearest same-mode swatches
+retro-game-manual	signal	dark	dark	retro-game-manual-field-guide-dark	nearest same-mode swatches
+retro-game-manual	signal	light	light	retro-game-manual-field-guide-light	nearest same-mode swatches
+retro-game-manual	letterpress	default	light	retro-game-manual-newsprint-light	nearest same-mode swatches
+retro-game-manual	letterpress	dark	dark	retro-game-manual-midnight	nearest same-mode swatches
+retro-game-manual	letterpress	light	light	retro-game-manual-newsprint-light	nearest same-mode swatches
+retro-game-manual	sage	default	light	retro-game-manual-newsprint-light	nearest same-mode swatches
+retro-game-manual	sage	dark	dark	retro-game-manual-field-guide-dark	nearest same-mode swatches
+retro-game-manual	sage	light	light	retro-game-manual-newsprint-light	nearest same-mode swatches
+retro-neon-future	platinum-amber	default	light	retro-neon-future-platinum-amber	exact ID
+retro-neon-future	platinum-amber	crt	light	retro-neon-future-phosphor-crt	explicit CRT palette
+retro-neon-future	platinum-amber	dark	dark	retro-neon-future-phosphor-crt	registered opposite-mode pair
+retro-neon-future	platinum-amber	light	light	retro-neon-future-platinum-amber	exact ID
+retro-neon-future	spectrum	default	light	retro-neon-future-cadet-light	nearest same-mode swatches
+retro-neon-future	spectrum	crt	light	retro-neon-future-phosphor-crt	explicit CRT palette
+retro-neon-future	spectrum	dark	dark	retro-neon-future-phosphor-crt	nearest same-mode swatches
+retro-neon-future	spectrum	light	light	retro-neon-future-cadet-light	nearest same-mode swatches
+retro-neon-future	arcade	default	light	retro-neon-future-cadet-light	nearest same-mode swatches
+retro-neon-future	arcade	crt	light	retro-neon-future-phosphor-crt	explicit CRT palette
+retro-neon-future	arcade	dark	dark	retro-neon-future-cadet-dark	nearest same-mode swatches
+retro-neon-future	arcade	light	light	retro-neon-future-cadet-light	nearest same-mode swatches
+retro-neon-future	cadet	default	light	retro-neon-future-cadet-light	exact ID with mode suffix
+retro-neon-future	cadet	crt	light	retro-neon-future-phosphor-crt	explicit CRT palette
+retro-neon-future	cadet	dark	dark	retro-neon-future-cadet-dark	exact ID with mode suffix
+retro-neon-future	cadet	light	light	retro-neon-future-cadet-light	exact ID with mode suffix
+retro-neon-future	sorbet	default	light	retro-neon-future-cadet-light	nearest same-mode swatches
+retro-neon-future	sorbet	crt	light	retro-neon-future-phosphor-crt	explicit CRT palette
+retro-neon-future	sorbet	dark	dark	retro-neon-future-cadet-dark	nearest same-mode swatches
+retro-neon-future	sorbet	light	light	retro-neon-future-cadet-light	nearest same-mode swatches
+retro-neon-future	ember	default	light	retro-neon-future-cadet-light	nearest same-mode swatches
+retro-neon-future	ember	crt	light	retro-neon-future-phosphor-crt	explicit CRT palette
+retro-neon-future	ember	dark	dark	retro-neon-future-phosphor-crt	nearest same-mode swatches
+retro-neon-future	ember	light	light	retro-neon-future-cadet-light	nearest same-mode swatches
+retro-neon-future	coolant	default	light	retro-neon-future-coolant-light	exact ID with mode suffix
+retro-neon-future	coolant	crt	light	retro-neon-future-phosphor-crt	explicit CRT palette
+retro-neon-future	coolant	dark	dark	retro-neon-future-coolant-dark	exact ID with mode suffix
+retro-neon-future	coolant	light	light	retro-neon-future-coolant-light	exact ID with mode suffix
+retro-neon-future	cathode	default	light	retro-neon-future-coolant-light	nearest same-mode swatches
+retro-neon-future	cathode	crt	light	retro-neon-future-phosphor-crt	explicit CRT palette
+retro-neon-future	cathode	dark	dark	retro-neon-future-coolant-dark	nearest same-mode swatches
+retro-neon-future	cathode	light	light	retro-neon-future-coolant-light	nearest same-mode swatches
+retro-neon-future	bubblegum	default	light	retro-neon-future-cadet-light	nearest same-mode swatches
+retro-neon-future	bubblegum	crt	light	retro-neon-future-phosphor-crt	explicit CRT palette
+retro-neon-future	bubblegum	dark	dark	retro-neon-future-cadet-dark	nearest same-mode swatches
+retro-neon-future	bubblegum	light	light	retro-neon-future-cadet-light	nearest same-mode swatches
+retro-neon-future	seasignal	default	light	retro-neon-future-cadet-light	nearest same-mode swatches
+retro-neon-future	seasignal	crt	light	retro-neon-future-phosphor-crt	explicit CRT palette
+retro-neon-future	seasignal	dark	dark	retro-neon-future-cadet-dark	nearest same-mode swatches
+retro-neon-future	seasignal	light	light	retro-neon-future-cadet-light	nearest same-mode swatches
+retro-neon-future	kiosk	default	light	retro-neon-future-platinum-amber	nearest same-mode swatches
+retro-neon-future	kiosk	crt	light	retro-neon-future-phosphor-crt	explicit CRT palette
+retro-neon-future	kiosk	dark	dark	retro-neon-future-phosphor-crt	nearest same-mode swatches
+retro-neon-future	kiosk	light	light	retro-neon-future-platinum-amber	nearest same-mode swatches
+retro-neon-future	fatigue	default	light	retro-neon-future-coolant-light	nearest same-mode swatches
+retro-neon-future	fatigue	crt	light	retro-neon-future-phosphor-crt	explicit CRT palette
+retro-neon-future	fatigue	dark	dark	retro-neon-future-phosphor-crt	nearest same-mode swatches
+retro-neon-future	fatigue	light	light	retro-neon-future-coolant-light	nearest same-mode swatches
+sketch	field-notes	default	light	sketch-field-notes	exact ID
+sketch	crayon-box	default	light	sketch-crayon-box	exact ID
+sketch	midnight-gold	default	light	sketch-midnight-gold	exact ID
+sketch	neon-marker	default	light	sketch-neon-marker	exact ID
+sketch	blueprint	default	light	sketch-blueprint	exact ID
+sketch	pastel-chalk	default	light	sketch-pastel-chalk	exact ID
+sketch	sea-glass	default	light	sketch-sea-glass	exact ID
+sketch	moss-neon	default	light	sketch-moss-neon	exact ID
+sketch	bubblegum	default	light	sketch-bubblegum	exact ID
+sketch	poster-paint	default	light	sketch-poster-paint	exact ID
+sketch	cardstock	default	light	sketch-cardstock	exact ID
+sketch	slate-mint	default	light	sketch-slate-mint	exact ID
+steampunk	brass-and-soot	default	light	steampunk-brass-and-soot	exact ID
+steampunk	ember-signal	default	light	steampunk-ember-signal	exact ID
+steampunk	midnight-brass	default	light	steampunk-midnight-brass	exact ID
+steampunk	voltaic	default	light	steampunk-voltaic	exact ID
+steampunk	naval-signal	default	light	steampunk-naval-signal	exact ID
+steampunk	parlour-rose	default	light	steampunk-parlor-rose	nearest same-mode swatches
+steampunk	foundry-dusk	default	light	steampunk-foundry-dusk	exact ID
+steampunk	verdigris-tide	default	light	steampunk-verdigris-tide	exact ID
+steampunk	aether-green	default	light	steampunk-aether-green	exact ID
+steampunk	carnival-pneumatic	default	light	steampunk-carnival-pneumatic	exact ID
+steampunk	cartograph	default	light	steampunk-cartograph	exact ID
+steampunk	ledger-blue	default	light	steampunk-ledger-blue	exact ID
+steampunk	moss-iron	default	light	steampunk-moss-iron	exact ID
+synthwave	synthwave	default	dark	synthwave-synthwave	exact ID
+synthwave	spectrum	default	dark	synthwave-ember	nearest same-mode swatches
+synthwave	midnight	default	dark	synthwave-midnight-gold	nearest same-mode swatches
+synthwave	voltage	default	dark	synthwave-voltage	exact ID
+synthwave	signal	default	dark	synthwave-ember	nearest same-mode swatches
+synthwave	peach	default	dark	synthwave-ember	nearest same-mode swatches
+synthwave	dune	default	dark	synthwave-ember	nearest same-mode swatches
+synthwave	lagoon	default	dark	synthwave-lagoon	exact ID
+synthwave	mint	default	dark	synthwave-mint-circuit	nearest same-mode swatches
+synthwave	bubblegum	default	dark	synthwave-ember	nearest same-mode swatches
+synthwave	reef	default	dark	synthwave-ember	nearest same-mode swatches
+synthwave	ember	default	dark	synthwave-ember	exact ID
+synthwave	sage	default	dark	synthwave-mint-circuit	nearest same-mode swatches
+system-7	one-bit	default	light	system-7-one-bit	prototype preserved ID
+system-7	spectrum	default	dark	system-7-spectrum-dark	prototype preserved ID
+system-7	midnight	default	dark	system-7-midnight-dark	prototype preserved ID
+system-7	voltage	default	dark	system-7-voltage-dark	prototype preserved ID
+system-7	signal	default	dark	system-7-signal-dark	prototype preserved ID
+system-7	apricot	default	light	system-7-apricot	prototype preserved ID
+system-7	harvest	default	light	system-7-harvest	prototype preserved ID
+system-7	lagoon	default	light	system-7-lagoon	prototype preserved ID
+system-7	reactor	default	dark	system-7-reactor-dark	prototype preserved ID
+system-7	bubblegum	default	light	system-7-bubblegum	prototype preserved ID
+system-7	seafoam	default	light	system-7-seafoam	prototype preserved ID
+system-7	ledger	default	dark	system-7-ledger-dark	prototype preserved ID
+system-7	slate	default	light	system-7-slate	prototype preserved ID
+victorian	parlour	default	light	victorian-parlor	style default
+victorian	pantomime	default	light	victorian-pantomime	exact ID
+victorian	gaslight	default	dark	victorian-menagerie	nearest swatches (mode unavailable)
+victorian	aniline	default	light	victorian-aniline	exact ID
+victorian	almanack	default	light	victorian-pantomime	nearest same-mode swatches
+victorian	tearoom	default	light	victorian-pantomime	nearest same-mode swatches
+victorian	menagerie	default	light	victorian-menagerie	exact ID
+victorian	conservatory	default	light	victorian-conservatory	exact ID
+victorian	absinthe	default	dark	victorian-pantomime	nearest swatches (mode unavailable)
+victorian	confectionery	default	light	victorian-menagerie	nearest same-mode swatches
+victorian	seabathing	default	light	victorian-pantomime	nearest same-mode swatches
+victorian	broadside	default	light	victorian-broadside	exact ID
+victorian	fernery	default	light	victorian-pantomime	nearest same-mode swatches
+y2k	rave	default	light	y2k-rave	exact ID
+y2k	millennium	default	dark	y2k-millennium	exact ID
+y2k	spectrum	default	light	y2k-bubblegum	nearest same-mode swatches
+y2k	siren	default	light	y2k-bubblegum	nearest same-mode swatches
+y2k	sherbet	default	light	y2k-bubblegum	nearest same-mode swatches
+y2k	arcade	default	light	y2k-bubblegum	nearest same-mode swatches
+y2k	aqua	default	light	y2k-aqua	exact ID
+y2k	mint	default	dark	y2k-mint	exact ID
+y2k	bubblegum	default	light	y2k-bubblegum	exact ID
+y2k	lagoon	default	light	y2k-bubblegum	nearest same-mode swatches
+y2k	varsity	default	light	y2k-varsity	exact ID
+y2k	sage	default	light	y2k-aqua	nearest same-mode swatches

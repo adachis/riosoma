@@ -28,10 +28,9 @@ import type {
   SourceTable,
   SourceView,
 } from '../model.js';
+import { SmartsheetId as Id } from './api.js';
 import { smartsheetFormula } from './formulas.js';
 
-/** Numeric API IDs stay strings internally.  Unsafe integers are refused before they can collide. */
-const Id = z.number().int().positive().refine(Number.isSafeInteger).transform(String);
 const PAGE = 200;
 const unreadable = () => new AppError('unavailable', 'import.platform.unreadable');
 const Item = z.object({ id: Id, name: z.string(), accessLevel: z.string().optional() });

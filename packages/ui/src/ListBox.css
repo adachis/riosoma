@@ -10,13 +10,13 @@
     box-sizing: border-box;
     min-block-size: 0;
     margin: 0;
-    padding-block: var(--rio-space-1);
-    overflow-y: auto;
-    border: 1px solid var(--rio-border);
-    border-radius: var(--rio-radius);
-    background-color: var(--rio-surface);
-    color: var(--rio-text);
-    font-size: var(--rio-text-md);
+    padding: var(--rio-space-1);
+    border: var(--rio-c-overlay-popover-edge, 1px solid var(--rio-aa-border));
+    border-radius: var(--rio-c-overlay-popover-radius, var(--rio-radius));
+    background-color: var(--rio-c-overlay-popover-fill, var(--rio-surface));
+    color: var(--rio-c-overlay-popover-ink, var(--rio-aa-text, var(--rio-text)));
+    font-family: var(--rio-c-type-body-font, var(--rio-font-body));
+    font-size: var(--rio-text-lg);
     line-height: var(--rio-leading-normal);
     outline: none;
   }
@@ -32,35 +32,37 @@
   .rio-listbox-section + .rio-listbox-section {
     margin-block-start: var(--rio-space-2);
     padding-block-start: var(--rio-space-2);
-    border-block-start: 1px solid var(--rio-border);
+    border-block-start: var(--rio-c-overlay-menu-separator, 1px solid var(--rio-aa-border));
   }
 
   .rio-listbox-section__header {
     padding-block: var(--rio-space-1);
     padding-inline: var(--rio-space-3);
     color: var(--rio-aa-text-muted);
-    font-size: var(--rio-text-xs);
-    font-weight: var(--rio-weight-bold);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    font-family: var(--rio-c-overlay-rail-title-plate-type-font, inherit);
+    font-size: var(--rio-c-overlay-rail-title-plate-type-size, var(--rio-text-xs));
+    font-weight: var(--rio-c-overlay-rail-title-plate-type-weight, var(--rio-weight-bold));
+    letter-spacing: var(--rio-c-overlay-rail-title-plate-type-tracking, 0.04em);
+    text-transform: var(--rio-c-overlay-rail-title-plate-type-case, none);
+    overflow-wrap: anywhere;
   }
 
-  /* As in a menu, each option is a fingertip tall on phones. */
+  /* As in a menu, each option is a fingertip tall on phones.  Options keep their full height in a list
+     whose height is capped, so the list scrolls instead of squeezing wrapped labels over each other. */
   .rio-listbox-item {
     display: flex;
+    flex: none;
     align-items: center;
     gap: var(--rio-space-2);
     box-sizing: border-box;
     min-block-size: var(--rio-target-primary);
-    padding-block: var(--rio-space-2);
-    padding-inline: var(--rio-space-3);
-    color: var(--rio-text);
+    padding-block: max(var(--rio-space-1), var(--rio-skin-space-2, var(--rio-space-2)));
+    padding-inline: max(var(--rio-space-2), var(--rio-skin-space-3, var(--rio-space-3)));
+    border-radius: var(--rio-c-overlay-menu-item-radius, 0);
+    color: inherit;
     cursor: default;
     outline: none;
     user-select: none;
-    transition:
-      background-color var(--rio-duration-instant) var(--rio-ease-standard),
-      color var(--rio-duration-instant) var(--rio-ease-standard);
   }
 
   .rio-listbox-item__text {
@@ -70,7 +72,7 @@
   }
 
   .rio-listbox-item__label {
-    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
   }
 
   .rio-listbox-item__description {
@@ -95,7 +97,7 @@
     block-size: var(--rio-icon-size);
     border: 1px solid transparent;
     border-radius: calc(var(--rio-radius) / 2);
-    color: var(--rio-accent);
+    color: currentColor;
   }
 
   .rio-listbox-item__check {
@@ -108,46 +110,71 @@
 
   /* Multiple selection reads as a set of boxes rather than a single check mark. */
   .rio-listbox-item[data-selection-mode='multiple'] .rio-listbox-item__indicator {
-    border-color: var(--rio-border);
+    border-color: var(--rio-aa-border);
   }
 
   .rio-listbox-item[data-selection-mode='multiple'][data-selected] .rio-listbox-item__indicator {
-    border-color: var(--rio-accent);
     background-color: var(--rio-accent);
-    color: var(--rio-on-accent);
+    color: var(--rio-aa-on-accent);
   }
 
   .rio-listbox-item[data-selected] {
     background-color: var(--rio-selected);
+    box-shadow: inset 0 0 0 1px var(--rio-aa-border);
   }
 
-  /* Hover and keyboard focus tint the option on top of the selection, so both stay visible. */
-  .rio-listbox-item[data-hovered],
-  .rio-listbox-item[data-focused] {
-    background-image: linear-gradient(var(--rio-hover), var(--rio-hover));
+  @media (forced-colors: none) {
+    .rio-listbox-item[data-selected]:not([data-disabled]) {
+      background-color: var(--rio-c-listbox-selected-fill, var(--rio-selected));
+      color: var(--rio-c-listbox-selected-ink, inherit);
+    }
+
+    .rio-listbox-item[data-selected]:not([data-disabled])
+      :is(.rio-listbox-item__icon, .rio-listbox-item__description) {
+      color: var(--rio-c-listbox-selected-ink, var(--rio-aa-text-muted));
+    }
+  }
+
+  .rio-listbox-item:not([data-selected], [data-disabled]):is([data-hovered], [data-focused], [data-pressed]) {
+    color: var(--rio-c-overlay-menu-item-ink-hover, var(--rio-aa-text, var(--rio-text)));
+    background-color: var(--rio-c-overlay-menu-item-fill-hover, var(--rio-surface-sunken));
+  }
+
+  .rio-listbox-item:not([data-selected]):is([data-hovered], [data-focused], [data-pressed])
+    :is(.rio-listbox-item__icon, .rio-listbox-item__description) {
+    color: inherit;
+  }
+
+  .rio-listbox-item[data-selected][data-hovered] {
+    box-shadow: inset 0 0 0 1px currentColor;
   }
 
   .rio-listbox-item[data-pressed] {
-    background-image: linear-gradient(var(--rio-pressed), var(--rio-pressed));
+    box-shadow: inset 0 0 0 2px currentColor;
   }
 
   .rio-listbox-item[data-focus-visible] {
-    box-shadow: inset 0 0 0 2px var(--rio-focus);
+    outline: var(--rio-c-overlay-menu-item-focus-outline, 2px solid var(--rio-aa-focus));
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 5px var(--rio-surface);
   }
 
   .rio-listbox-item[data-disabled] {
-    opacity: 0.5;
+    color: var(--rio-aa-text-muted);
     cursor: not-allowed;
   }
 
   .rio-listbox[data-size='sm'] .rio-listbox-item {
     padding-block: var(--rio-space-1);
-    font-size: var(--rio-text-sm);
   }
 
   .rio-listbox[data-size='lg'] .rio-listbox-item {
     padding-block: var(--rio-space-3);
-    font-size: var(--rio-text-lg);
+  }
+
+  .rio-listbox:focus-visible {
+    outline: 2px solid var(--rio-aa-focus);
+    outline-offset: -3px;
   }
 
   @media (forced-colors: active) {
@@ -163,10 +190,28 @@
       outline-offset: -2px;
     }
 
-    .rio-listbox-item[data-selected] {
+    .rio-listbox-item:not([data-disabled]):is(
+        [data-hovered],
+        [data-focused],
+        [data-selected],
+        [data-pressed]
+      ) {
       background-color: Highlight;
       color: HighlightText;
       forced-color-adjust: none;
+    }
+
+    .rio-listbox-item[data-focus-visible]:not([data-disabled]) {
+      outline-color: HighlightText;
+    }
+
+    .rio-listbox-item[data-disabled] {
+      color: GrayText;
+    }
+
+    .rio-listbox-item:is([data-hovered], [data-focused], [data-selected], [data-pressed])
+      :is(.rio-listbox-item__indicator, .rio-listbox-item__icon, .rio-listbox-item__description) {
+      color: inherit;
     }
 
     .rio-listbox-item__indicator {

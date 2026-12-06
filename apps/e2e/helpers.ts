@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import type { SessionInfo } from '../../packages/contracts/src/auth.js';
 import {
   expect,
   request,
@@ -10,6 +11,7 @@ import {
 import { base } from './base';
 import { SETUP_TOKEN } from './stack';
 import { documentIdentity } from './accessibility';
+import { rows } from './sql';
 
 /**
  * What the feature specs share: the owner's account, signing in, and databases made through the
@@ -180,6 +182,21 @@ export async function asOwner<T>(
   });
   expect(response.ok(), `${method} ${path}: ${await response.text()}`).toBe(true);
   return (response.status() === 204 ? undefined : await response.json()) as T;
+}
+
+/** Keeps a shared owner's theme choice intact, including preferences that were unset. */
+export async function captureOwnerTheme(page: Page): Promise<() => Promise<void>> {
+  const {
+    user: { id },
+    preferences: { theme, scheme, mode },
+  } = await asOwner<SessionInfo>(page, 'GET', '/api/auth/session');
+  return async () => {
+    // The preferences endpoint can set these keys but cannot clear them.
+    await rows(
+      "UPDATE rio_app.users SET preferences = (preferences - ARRAY['theme', 'scheme', 'mode']) || $2::jsonb WHERE id = $1",
+      [id, JSON.stringify({ theme, scheme, mode })],
+    );
+  };
 }
 
 /** Runs database commands as one action, the way the app sends a person's changes. */

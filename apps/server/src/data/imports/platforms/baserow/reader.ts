@@ -830,7 +830,9 @@ export const baserowReader: ReaderFactory = (context) => {
       ? { token: context.credential.token }
       : context.credential.kind === 'refresh'
         ? { refresh: context.credential.refresh }
-        : { email: context.credential.email, password: context.credential.password };
+        : context.credential.kind === 'password'
+          ? { email: context.credential.email, password: context.credential.password }
+          : { token: '' };
   const auth = new Auth(way);
   const client = context.client({
     credentials: () => auth.credentials(),

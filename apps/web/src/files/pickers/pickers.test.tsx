@@ -35,15 +35,22 @@ const CONNECTED = {
 };
 
 function view(
-  providers: Partial<Record<'dropbox' | 'box' | 'google', Partial<ProviderConnection>>>,
+  providers: Partial<
+    Record<
+      'dropbox' | 'box' | 'google' | 'microsoft-onedrive' | 'microsoft-calendar',
+      Partial<ProviderConnection>
+    >
+  >,
 ): ConnectionsView {
   return {
-    providers: (['dropbox', 'box', 'google'] as const).map((provider) => ({
-      provider,
-      available: false,
-      account: null,
-      ...providers[provider],
-    })),
+    providers: (['dropbox', 'box', 'google', 'microsoft-onedrive', 'microsoft-calendar'] as const).map(
+      (provider) => ({
+        provider,
+        available: false,
+        account: null,
+        ...providers[provider],
+      }),
+    ),
   };
 }
 
@@ -320,7 +327,14 @@ describe('the Google Drive picker', () => {
 
 describe('the ways to add', () => {
   it('offers only the drives an admin set up and left on, and the camera and screen where the browser has them', async () => {
-    serve(view({ dropbox: { available: true }, box: { available: false }, google: { available: true } }));
+    serve(
+      view({
+        dropbox: { available: true },
+        box: { available: false },
+        google: { available: true },
+        'microsoft-onedrive': { available: true },
+      }),
+    );
     vi.stubGlobal('navigator', {
       ...navigator,
       mediaDevices: { getUserMedia: vi.fn(), getDisplayMedia: vi.fn() },
@@ -333,6 +347,7 @@ describe('the ways to add', () => {
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
       'From Dropbox',
       'From Google Drive',
+      'From OneDrive and SharePoint',
       'Take photo',
       'Capture screen',
     ]);
@@ -619,5 +634,144 @@ describe('a picker opened from a grid cell', () => {
     expect(done).toHaveBeenCalledExactlyOnceWith('none');
     anchor.remove();
     session.close();
+  });
+});
+
+describe('the OneDrive and SharePoint picker', () => {
+  const MS_ROOT: DriveListing = {
+    entries: [
+      { id: 'drive:d1', name: 'OneDrive', kind: 'folder', size: null, modifiedAt: null, thumbnail: false },
+      { id: 'site:s1', name: 'Engineering', kind: 'folder', size: null, modifiedAt: null, thumbnail: false },
+      { id: 'site:lost', name: 'Restricted', kind: 'folder', size: null, modifiedAt: null, thumbnail: false },
+    ],
+    cursor: null,
+  };
+  const MS_LIBS: DriveListing = {
+    entries: [
+      { id: 'drive:lib1', name: 'Documents', kind: 'folder', size: null, modifiedAt: null, thumbnail: false },
+    ],
+    cursor: null,
+  };
+  const MS_FILES: DriveListing = {
+    entries: [
+      {
+        id: 'item:lib1:f1',
+        name: 'Café_日本語.pdf',
+        kind: 'file',
+        size: 1024,
+        modifiedAt: null,
+        thumbnail: false,
+      },
+    ],
+    cursor: null,
+  };
+
+  function serveMicrosoft(
+    connections: ConnectionsView,
+    allowReuse = false,
+    searchPage: (cursor: string | null) => DriveListing = () => MS_FILES,
+  ) {
+    const asked: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        asked.push(url);
+        if (url === '/api/connections') return json(connections);
+        if (url.startsWith('/api/connections/microsoft-onedrive/files')) {
+          if (
+            !allowReuse &&
+            !connections.providers.find((p) => p.provider === 'microsoft-onedrive')?.account
+          ) {
+            return failure('drives.notConnected', 403);
+          }
+          const params = new URL(url, 'http://localhost').searchParams;
+          const folder = params.get('folder') ?? '';
+          const query = params.get('query') ?? '';
+          if (query) return json(searchPage(params.get('cursor')));
+          if (folder === 'site:lost') return failure('drives.fileMissing', 404);
+          if (folder === 'site:s1') return json(MS_LIBS);
+          if (folder === 'drive:lib1') return json(MS_FILES);
+          return json(MS_ROOT);
+        }
+        return failure('errors.notFound', 404);
+      }),
+    );
+    return asked;
+  }
+
+  it('browses SharePoint sites and document libraries, handles lost access, searches, and picks unicode files', async () => {
+    serveMicrosoft(view({ 'microsoft-onedrive': { available: true, account: CONNECTED } }));
+    const onPick = vi.fn();
+    const user = userEvent.setup();
+    renderSharing(
+      <DrivePicker provider="microsoft-onedrive" locale="en-US" onPick={onPick} onClose={() => {}} />,
+    );
+    const rootGrid = await screen.findByRole('grid', { name: 'OneDrive and SharePoint' });
+    await user.click(await within(rootGrid).findByRole('row', { name: /Restricted/ }));
+    expect(await screen.findByText(/That file isn’t there anymore, or you can’t open it/)).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'OneDrive and SharePoint' }));
+    const backGrid = await screen.findByRole('grid', { name: 'OneDrive and SharePoint' });
+    await user.click(await within(backGrid).findByRole('row', { name: /Engineering/ }));
+    const siteGrid = await screen.findByRole('grid', { name: 'Engineering' });
+    await user.click(await within(siteGrid).findByRole('row', { name: /Documents/ }));
+    const libGrid = await screen.findByRole('grid', { name: 'Documents' });
+    await user.click(await within(libGrid).findByRole('row', { name: /Café_日本語\.pdf/ }));
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    expect(onPick).toHaveBeenCalledWith([
+      { provider: 'microsoft-onedrive', fileId: 'item:lib1:f1', name: 'Café_日本語.pdf', size: 1024 },
+    ]);
+  });
+
+  it('shows a file once when OneDrive and SharePoint return it on different search pages', async () => {
+    const report = { ...MS_FILES.entries[0]!, name: 'Project report.pdf' };
+    const other = { ...report, id: 'item:lib2:f2', name: 'Project notes.pdf' };
+    const asked = serveMicrosoft(
+      view({ 'microsoft-onedrive': { available: true, account: CONNECTED } }),
+      false,
+      (cursor) =>
+        cursor ? { entries: [report, other], cursor: null } : { entries: [report], cursor: 'continuation' },
+    );
+    const user = userEvent.setup();
+    renderSharing(
+      <DrivePicker provider="microsoft-onedrive" locale="en-US" onPick={() => {}} onClose={() => {}} />,
+    );
+    const search = await screen.findByRole('searchbox', { name: 'Search OneDrive and SharePoint' });
+    await user.type(search, 'Project{Enter}');
+    await user.click(await screen.findByRole('button', { name: 'Show more' }));
+    const results = await screen.findByRole('grid', { name: 'Search results' });
+    expect(await within(results).findByRole('row', { name: /Project notes/ })).toBeTruthy();
+    expect(within(results).getAllByRole('row', { name: /Project report/ })).toHaveLength(1);
+    expect(asked.some((url) => url.includes('cursor=continuation'))).toBe(true);
+  });
+
+  it('reuses a connected Microsoft account when it has file scopes, and prompts to connect otherwise', async () => {
+    serveMicrosoft(
+      view({
+        'microsoft-onedrive': { available: true },
+        'microsoft-calendar': { available: true, account: CONNECTED },
+      }),
+      true,
+    );
+    renderSharing(
+      <DrivePicker provider="microsoft-onedrive" locale="en-US" onPick={() => {}} onClose={() => {}} />,
+    );
+    expect(await screen.findByRole('grid', { name: 'OneDrive and SharePoint' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Connect OneDrive and SharePoint' })).toBeNull();
+
+    cleanup();
+    connectionStore.reset();
+    serveMicrosoft(
+      view({
+        'microsoft-onedrive': { available: true },
+        'microsoft-calendar': { available: true, account: CONNECTED },
+      }),
+      false,
+    );
+    renderSharing(
+      <DrivePicker provider="microsoft-onedrive" locale="en-US" onPick={() => {}} onClose={() => {}} />,
+    );
+    expect(await screen.findByRole('button', { name: 'Connect OneDrive and SharePoint' })).toBeTruthy();
   });
 });

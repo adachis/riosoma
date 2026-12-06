@@ -1,4 +1,12 @@
 @layer rio.components {
+  .rio-menu-popover {
+    --rio-list-popover-edge: var(--rio-c-overlay-menu-edge);
+    --rio-list-popover-radius: var(--rio-c-overlay-menu-radius);
+    --rio-list-popover-fill: var(--rio-c-overlay-menu-fill);
+    --rio-list-popover-ink: var(--rio-c-overlay-menu-ink);
+    --rio-list-popover-shadow: var(--rio-c-overlay-menu-shadow);
+  }
+
   .rio-menu {
     max-block-size: calc(
       100dvb - var(--rio-space-12) - env(safe-area-inset-top) - env(safe-area-inset-bottom)
@@ -11,9 +19,13 @@
     min-block-size: 0;
     margin: 0;
     padding: 0;
-    overflow-y: auto;
     outline: none;
     list-style: none;
+  }
+
+  .rio-menu:focus-visible {
+    outline: 2px solid var(--rio-aa-focus);
+    outline-offset: -2px;
   }
 
   /* A menu's rows are its choices, so they are primary actions: a fingertip tall on phones. */
@@ -23,17 +35,17 @@
     gap: var(--rio-space-2);
     box-sizing: border-box;
     min-block-size: var(--rio-target-primary);
-    padding-block: var(--rio-space-2);
-    padding-inline: var(--rio-space-3);
-    color: var(--rio-text);
-    font-size: var(--rio-text-md);
+    padding-block: max(var(--rio-space-1), var(--rio-skin-space-2, var(--rio-space-2)));
+    padding-inline: max(var(--rio-space-2), var(--rio-skin-space-3, var(--rio-space-3)));
+    border-radius: var(--rio-c-overlay-menu-item-radius, 0);
+    color: var(--rio-c-overlay-menu-item-ink, var(--rio-aa-text, var(--rio-text)));
+    font-size: var(--rio-text-lg);
     line-height: var(--rio-leading-normal);
     cursor: default;
     outline: none;
     user-select: none;
-    transition:
-      background-color var(--rio-duration-instant) var(--rio-ease-standard),
-      color var(--rio-duration-instant) var(--rio-ease-standard);
+    transition: box-shadow var(--rio-c-motion-press-duration, var(--rio-duration-instant))
+      var(--rio-c-motion-press-easing, var(--rio-ease-standard));
   }
 
   .rio-menu-item__text {
@@ -43,7 +55,7 @@
   }
 
   .rio-menu-item__label {
-    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
   }
 
   .rio-menu-item__description {
@@ -72,7 +84,7 @@
   }
 
   /* The chevron points the way the submenu opens, so it mirrors in right-to-left. */
-  [dir='rtl'] .rio-menu-item__chevron {
+  .rio-menu-item__chevron:dir(rtl) {
     transform: scaleX(-1);
   }
 
@@ -85,44 +97,60 @@
     color: inherit;
   }
 
-  /* Hover and keyboard focus share one tint; menus move focus without a pointer. */
-  .rio-menu-item[data-hovered],
-  .rio-menu-item[data-focused],
-  .rio-menu-item[data-open] {
-    background-image: linear-gradient(var(--rio-hover), var(--rio-hover));
-  }
-
-  .rio-menu-item[data-pressed] {
-    background-image: linear-gradient(var(--rio-pressed), var(--rio-pressed));
-  }
-
   .rio-menu-item[data-selected] {
+    box-shadow: inset 0 0 0 1px var(--rio-aa-border);
     background-color: var(--rio-selected);
   }
 
+  .rio-menu-item:not([data-disabled]):is([data-hovered], [data-focused], [data-open], [data-pressed]) {
+    background-color: var(--rio-c-overlay-menu-item-fill-hover, var(--rio-surface-sunken));
+    color: var(--rio-c-overlay-menu-item-ink-hover, var(--rio-aa-text, var(--rio-text)));
+  }
+
+  .rio-menu-item:is([data-hovered], [data-focused], [data-open], [data-pressed])
+    :is(
+      .rio-menu-item__icon,
+      .rio-menu-item__description,
+      .rio-menu-item__shortcut,
+      .rio-menu-item__chevron
+    ) {
+    color: inherit;
+  }
+
+  .rio-menu-item[data-pressed] {
+    box-shadow: inset 0 0 0 2px currentColor;
+  }
+
   .rio-menu-item[data-focus-visible] {
-    box-shadow: inset 0 0 0 2px var(--rio-focus);
+    outline: var(--rio-c-overlay-menu-item-focus-outline, 2px solid var(--rio-aa-focus));
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 5px var(--rio-surface);
   }
 
   .rio-menu-item[data-disabled] {
-    opacity: 0.5;
+    color: var(--rio-aa-text-muted);
     cursor: not-allowed;
   }
 
   .rio-menu-section + .rio-menu-section,
   .rio-menu-section + .rio-menu-separator,
   .rio-menu-separator + .rio-menu-section {
-    margin-block-start: var(--rio-space-1);
+    margin-block-start: var(--rio-space-2);
   }
 
   .rio-menu-section__header {
     padding-block: var(--rio-space-1);
     padding-inline: var(--rio-space-3);
-    color: var(--rio-aa-text-muted);
-    font-size: var(--rio-text-xs);
-    font-weight: var(--rio-weight-bold);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    border-block-end: var(--rio-c-overlay-rail-edge-block-end, 0);
+    border-radius: var(--rio-c-overlay-menu-item-radius, 0);
+    background-color: var(--rio-c-overlay-rail-title-plate-fill, var(--rio-c-overlay-rail-fill, transparent));
+    color: var(--rio-aa-text, var(--rio-text));
+    font-family: var(--rio-c-overlay-rail-title-plate-type-font, inherit);
+    font-size: var(--rio-c-overlay-rail-title-plate-type-size, var(--rio-text-xs));
+    font-weight: var(--rio-c-overlay-rail-title-plate-type-weight, var(--rio-weight-bold));
+    letter-spacing: var(--rio-c-overlay-rail-title-plate-type-tracking, 0.04em);
+    text-transform: var(--rio-c-overlay-rail-title-plate-type-case, none);
+    overflow-wrap: anywhere;
   }
 
   .rio-menu-separator {
@@ -130,39 +158,29 @@
     block-size: 0;
     margin-block: var(--rio-space-1);
     border: 0;
-    border-block-start: 1px solid var(--rio-border);
+    border-block-start: var(--rio-c-overlay-menu-separator, 1px solid var(--rio-aa-border));
   }
 
   @media (forced-colors: active) {
-    .rio-menu-item[data-focus-visible] {
-      outline: 2px solid Highlight;
-      outline-offset: -2px;
-    }
-
-    .rio-menu-item[data-hovered],
-    .rio-menu-item[data-focused],
-    .rio-menu-item[data-open],
-    .rio-menu-item[data-selected] {
+    .rio-menu-item:not([data-disabled]):is(
+        [data-hovered],
+        [data-focused],
+        [data-open],
+        [data-selected],
+        [data-pressed]
+      ) {
       background-color: Highlight;
       color: HighlightText;
       forced-color-adjust: none;
     }
 
-    .rio-menu-item[data-hovered] .rio-menu-item__icon,
-    .rio-menu-item[data-focused] .rio-menu-item__icon,
-    .rio-menu-item[data-hovered] .rio-menu-item__description,
-    .rio-menu-item[data-focused] .rio-menu-item__description,
-    .rio-menu-item[data-hovered] .rio-menu-item__shortcut,
-    .rio-menu-item[data-focused] .rio-menu-item__shortcut {
-      color: HighlightText;
+    .rio-menu-item[data-focus-visible] {
+      outline: 2px solid HighlightText;
     }
 
-    .rio-menu-section__header {
-      color: CanvasText;
-    }
-
-    .rio-menu-separator {
-      border-block-start-color: CanvasText;
+    .rio-menu-item[data-disabled] {
+      color: GrayText;
+      opacity: 1;
     }
   }
 }

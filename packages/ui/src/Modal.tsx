@@ -6,6 +6,7 @@ import {
 } from 'react-aria-components';
 import type { ReactNode } from 'react';
 import { cx } from './cx';
+import { useOverlayScope } from './overlay-scope';
 import './Modal.css';
 
 /** Where the panel sits: in the middle of the viewport, or as a sheet against the inline end. */
@@ -45,22 +46,27 @@ export function Modal({
   children,
   ...rest
 }: ModalProps) {
+  const { scope, scopeRef } = useOverlayScope();
   return (
-    <AriaModalOverlay
-      {...rest}
-      data-variant={variant}
-      data-side={variant === 'drawer' ? side : undefined}
-      className={cx('rio-modal-overlay', overlayClassName)}
-    >
-      <AriaModal
+    <>
+      <span hidden ref={scopeRef} />
+      <AriaModalOverlay
+        {...scope}
+        {...rest}
         data-variant={variant}
         data-side={variant === 'drawer' ? side : undefined}
-        // The drawer takes its inline size from the dock token, so no size is advertised for it.
-        data-size={variant === 'drawer' ? undefined : size}
-        className={cx('rio-modal', className)}
+        className={cx('rio-modal-overlay', overlayClassName)}
       >
-        {children}
-      </AriaModal>
-    </AriaModalOverlay>
+        <AriaModal
+          data-variant={variant}
+          data-side={variant === 'drawer' ? side : undefined}
+          // The drawer takes its inline size from the dock token, so no size is advertised for it.
+          data-size={variant === 'drawer' ? undefined : size}
+          className={cx('rio-modal', className)}
+        >
+          {children}
+        </AriaModal>
+      </AriaModalOverlay>
+    </>
   );
 }

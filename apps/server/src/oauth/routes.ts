@@ -37,30 +37,39 @@ import { dropbox, dropboxDrive } from './dropbox.js';
 import { oauthFlowRoutes } from './flow.js';
 import { google, googleDrive, projectNumber } from './google.js';
 import { googleCalendar, microsoftCalendar } from './calendars.js';
+import { googleAds, googleAnalytics } from './google-reports.js';
 import { github } from './github.js';
 import { xero } from './xero.js';
 import { quickbooks } from './quickbooks.js';
+import { microsoftOnedrive, microsoftOnedriveDrive } from './microsoft-onedrive.js';
+import { pipedrive } from './pipedrive.js';
 import { microsoftTeams } from './microsoft-teams.js';
 import { registerOAuthProvider } from './providers.js';
 
 registerOAuthProvider(github);
 registerOAuthProvider(xero);
 registerOAuthProvider(quickbooks);
+registerOAuthProvider(pipedrive);
 registerOAuthProvider(dropbox);
 registerOAuthProvider(box);
 registerOAuthProvider(google);
+registerOAuthProvider(microsoftOnedrive);
 registerOAuthProvider(googleCalendar);
+registerOAuthProvider(googleAnalytics);
+registerOAuthProvider(googleAds);
 registerOAuthProvider(microsoftCalendar);
 registerOAuthProvider(microsoftTeams);
 
 const BROWSABLE: Record<(typeof BROWSED_PROVIDERS)[number], BrowsableDrive> = {
   dropbox: dropboxDrive,
   box: boxDrive,
+  'microsoft-onedrive': microsoftOnedriveDrive,
 };
 const IMPORTABLE: Record<CloudProvider, ImportableDrive> = {
   dropbox: dropboxDrive,
   box: boxDrive,
   google: googleDrive,
+  'microsoft-onedrive': microsoftOnedriveDrive,
 };
 
 const ListQuery = z.object({

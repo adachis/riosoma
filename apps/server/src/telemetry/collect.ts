@@ -160,7 +160,8 @@ export async function collectPayload(
     aiProviders: Boolean(features.aiProviders) || Object.values(config.providerApiKeys ?? {}).some(Boolean),
     email: Boolean(config.mail) || Boolean(config.smtpUrl && config.mailFrom),
     maps: config.mapStyleUrl !== null,
-    objectStorage: config.filesStorage === 's3' || config.filesStorage === 'azure-blob',
+    objectStorage:
+      config.filesStorage === 's3' || config.filesStorage === 'azure-blob' || config.filesStorage === 'gcs',
     updater: Boolean(config.updater),
     virusScanning: Boolean(config.clamavUrl),
   } as Record<TelemetryFeature, boolean>;

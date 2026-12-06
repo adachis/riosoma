@@ -153,7 +153,10 @@ test('popover arrows remain outside the scrolling surface', async ({ page }, inf
       scroller.bottom - control.bottom,
     );
   });
-  expect(clearance).toBeGreaterThanOrEqual(4);
+  // Scrolling can leave the boxes on fractional pixels, so the subtraction can land a hair under the real
+  // clearance.  Rounding to a 64th of a pixel removes that error and still fails clearance that is short by
+  // one layout unit.
+  expect(Math.round(clearance * 64) / 64).toBeGreaterThanOrEqual(4);
   await expect(popover.getByRole('button', { name: 'Apply', exact: true })).toBeInViewport();
   await expect(popover.locator('.rio-popover__arrow svg')).toBeInViewport();
   await info.attach('popover-arrow', { body: await page.screenshot(), contentType: 'image/png' });

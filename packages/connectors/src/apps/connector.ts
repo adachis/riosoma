@@ -1,6 +1,9 @@
 import {
+  AppError,
+  appAddressProblem,
   appConnectionSchema,
   appDeniedMessage,
+  appUsesConnection,
   GraphQlConnection,
   isAppAddress,
   LIMITS,
@@ -20,15 +23,17 @@ import {
   type RestConnectorContext,
   type RestConnectorOptions,
 } from '../rest/connector.js';
-import { isRecordObject, parseJson, valueAt } from '../rest/records.js';
+import { isRecordObject, parseJson, textAt, valueAt } from '../rest/records.js';
 import { ConnectorError, type Connector, type ConnectorContext } from '../types.js';
 import { APP_PRESETS } from './index.js';
 import { mergePropertyPages, propertyNames, propertyRequests } from './properties.js';
-import { checkResponse, recordProjection } from './records.js';
+import { checkResponse, emptyRecordList, recordProjection } from './records.js';
 import type { AppDiscovery, AppObject, AppPreset } from './types.js';
-import { fieldLabels, projectValues } from './values.js';
+import { customFieldProjection, fieldLabels, projectValues } from './values.js';
 import { errorDiagnostic } from '../rest/errors.js';
 import { fieldEndpoints } from './field-selection.js';
+import { createReportConnector } from './reports/connector.js';
+import { REPORT_APPS } from './reports/index.js';
 
 const MESSAGE_KEYS: Record<string, string> = {
   'sources.rest.https': 'sources.app.https',
@@ -110,6 +115,25 @@ function isPermissionRefusal(key: string | undefined, preset: AppPreset): boolea
   );
 }
 
+/**
+ * A definition endpoint the account may not see leaves the records' own columns readable.  Only
+ * a permission or plan refusal at these statuses means "no definitions"; a credential denial
+ * applies to the whole connection, and a throttle or any other failure still fails.
+ */
+function isDefinitionRefusal(error: unknown, preset: AppPreset): boolean {
+  if (!(error instanceof ConnectorError)) return false;
+  if (
+    error.status !== 401 &&
+    error.status !== 402 &&
+    error.status !== 403 &&
+    error.status !== 404 &&
+    error.status !== 415
+  )
+    return false;
+  if (error.messageKey === appDeniedMessage(preset.catalog)) return false;
+  return isPermissionRefusal(error.messageKey, preset) || error.messageKey === 'sources.app.objectMissing';
+}
+
 function documentOf(body: Buffer): unknown {
   try {
     return parseJson(body.toString('utf8'));
@@ -128,10 +152,19 @@ export function createAppConnector(
   presets: readonly AppPreset[] = APP_PRESETS,
 ): Connector {
   const schema = appConnectionSchema(presets.map((preset) => preset.catalog));
+  const reportConnectors = new Map(
+    REPORT_APPS.map((app) => [app.catalog.id, createReportConnector(app, options)]),
+  );
+  const reports = (ctx: ConnectorContext) =>
+    ctx.connection.kind === 'app' ? reportConnectors.get(ctx.connection.app) : undefined;
   const deadlineMs = options.deadlineMs ?? APP_INSPECTION_TIMEOUT_MS;
 
   function operationContext(ctx: ConnectorContext): RestConnectorContext {
-    return { ...ctx, deadlineAt: Date.now() + deadlineMs };
+    return {
+      ...ctx,
+      deadlineAt: Date.now() + deadlineMs,
+      ...(ctx.onTokenRenew ? { bearer: {} } : {}),
+    };
   }
 
   function inspectionContext(ctx: ConnectorContext): RestConnectorContext {
@@ -142,6 +175,7 @@ export function createAppConnector(
   }
 
   function apiOptions(
+    ctx: RestConnectorContext,
     preset: AppPreset,
     object?: AppObject,
     testing = false,
@@ -149,8 +183,27 @@ export function createAppConnector(
     values: Record<string, string> = {},
   ): RestConnectorOptions {
     const identity = testing && object && 'endpoint' in object && object.endpoint.records === '';
+    // A connected account's refusal asks its owner to reconnect; a key's refusal names the key page.
+    const connected = appUsesConnection(preset.catalog, settings);
+    const deniedMessage = connected ? 'sources.app.connectionRefused' : appDeniedMessage(preset.catalog);
+    const renew = connected ? ctx.onTokenRenew : undefined;
     return {
       ...options,
+      ...(renew
+        ? {
+            async renewToken(failedToken: string) {
+              const { accessToken, accountValues } = await renew.call(ctx, failedToken);
+              return {
+                accessToken,
+                ...(preset.connected
+                  ? {
+                      baseUrl: connectedAddress(preset.connected.address, accountValues ?? ctx.accountValues),
+                    }
+                  : {}),
+              };
+            },
+          }
+        : {}),
       headers: Object.fromEntries(
         Object.entries(preset.target.headers ?? {}).map(([name, template]) => {
           const value = fillValues(template, settings, values);
@@ -189,6 +242,29 @@ export function createAppConnector(
             { status },
           );
         const responseCode = preset.response ? valueAt(document, preset.response.code) : undefined;
+        const envelopeStatus =
+          typeof responseCode === 'number' && preset.response?.denied.includes(responseCode)
+            ? responseCode
+            : undefined;
+        const denied = preset.permissionDenied;
+        const code = denied?.code ? valueAt(document, denied.code.path) : undefined;
+        const declaredPermission = denied?.code?.values.includes(String(code)) === true;
+        const recognizedPermission = typeof code === 'string' && declaredPermission;
+        const unavailable = preset.objectUnavailable;
+        const unavailableCode = unavailable ? valueAt(document, unavailable.path) : undefined;
+        const objectUnavailable =
+          typeof unavailableCode === 'string' &&
+          (unavailable?.values?.includes(unavailableCode) === true ||
+            unavailable?.statuses?.includes(status) === true);
+        const missingPermission =
+          status === 403 ||
+          // A 402 means the account's plan does not include this object; the credentials still work.
+          status === 402 ||
+          denied?.statuses?.includes(status) ||
+          envelopeStatus === 403 ||
+          declaredPermission ||
+          objectUnavailable;
+        if (canRenewToken && !missingPermission) return undefined;
         const fault = preset.fault;
         const errors = fault ? valueAt(document, fault.errors) : undefined;
         if (fault && Array.isArray(errors) && errors.length) {
@@ -196,7 +272,7 @@ export function createAppConnector(
             status === 401 ||
             fault.reconnect.values.includes(String(valueAt(document, fault.reconnect.path)))
           )
-            return new ConnectorError(appDeniedMessage(preset.catalog));
+            return new ConnectorError(deniedMessage);
           const reason = errors
             .map((error) => valueAt(error, fault.message))
             .filter((value) => typeof value === 'string')
@@ -214,23 +290,6 @@ export function createAppConnector(
               .join(', '),
           });
         }
-        const envelopeStatus =
-          typeof responseCode === 'number' && preset.response?.denied.includes(responseCode)
-            ? responseCode
-            : undefined;
-        const denied = preset.permissionDenied;
-        const code = denied?.code ? valueAt(document, denied.code.path) : undefined;
-        const declaredPermission = denied?.code?.values.includes(String(code)) === true;
-        const recognizedPermission = typeof code === 'string' && declaredPermission;
-        const unavailable = preset.objectUnavailable;
-        const unavailableCode = unavailable ? valueAt(document, unavailable.path) : undefined;
-        const objectUnavailable =
-          typeof unavailableCode === 'string' &&
-          (unavailable?.values?.includes(unavailableCode) === true ||
-            unavailable?.statuses?.includes(status) === true);
-        const missingPermission =
-          status === 403 || envelopeStatus === 403 || declaredPermission || objectUnavailable;
-        if (canRenewToken && !missingPermission) return undefined;
         if (
           (status === 401 && !(declaredPermission && denied?.reportTest)) ||
           envelopeStatus === 401 ||
@@ -241,7 +300,7 @@ export function createAppConnector(
             !object?.permission) ||
           (!object && missingPermission)
         )
-          return new ConnectorError(appDeniedMessage(preset.catalog), undefined, {
+          return new ConnectorError(deniedMessage, undefined, {
             status: envelopeStatus ?? status,
           });
         if (missingPermission && object) {
@@ -284,6 +343,7 @@ export function createAppConnector(
               ? { objectMessageId: object.labelMessageId, parent: object.labelParams?.parent ?? '' }
               : {}),
             permission,
+            ...(object.permissionMessageId && { permissionMessageId: object.permissionMessageId }),
             hasPermission: permission.length > 0,
           });
         }
@@ -313,12 +373,8 @@ export function createAppConnector(
               const projected = options.document
                 ? await options.document(ctx, url, document, request)
                 : document;
-              if (object?.emptyRecords && 'endpoint' in object) {
-                const parts = object.endpoint.records.split('.');
-                const member = parts.pop()!;
-                const parent = valueAt(projected, parts.join('.'));
-                if (isRecordObject(parent) && !Object.hasOwn(parent, member)) parent[member] = [];
-              }
+              if (object?.emptyRecords && 'endpoint' in object)
+                emptyRecordList(projected, object.endpoint.records);
               // Credential endpoints can return one identity instead of a list of readable objects.
               return object?.singleRecord || (identity && isRecordObject(projected))
                 ? [projected]
@@ -383,6 +439,18 @@ export function createAppConnector(
     };
   }
 
+  /** The company's host comes from account values, which a renewal can replace. */
+  function connectedAddress(
+    address: NonNullable<AppPreset['connected']>['address'],
+    accountValues: ConnectorContext['accountValues'],
+  ): string {
+    const origin = accountValues?.[address.accountValue];
+    if (typeof origin !== 'string' || !origin) throw new ConnectorError('sources.app.accountValues');
+    if (appAddressProblem(origin, address.domain, true) !== null)
+      throw new ConnectorError('sources.app.address');
+    return new URL(origin).origin;
+  }
+
   function resolve(ctx: ConnectorContext) {
     const parsed = schema.safeParse(ctx.connection);
     if (!parsed.success) {
@@ -403,9 +471,12 @@ export function createAppConnector(
       if (setting.type === 'address' && typeof value === 'string' && value)
         settings[setting.key] = new URL(value).origin;
     }
-    for (const secret of preset.catalog.secret
-      ? [preset.catalog.secret, ...(preset.catalog.additionalSecrets ?? [])]
-      : [{ name: 'token' as const }])
+    const connected = appUsesConnection(preset.catalog, settings);
+    for (const secret of connected
+      ? [{ name: 'token' as const }]
+      : preset.catalog.secret
+        ? [preset.catalog.secret, ...(preset.catalog.additionalSecrets ?? [])]
+        : [{ name: 'token' as const }])
       if (!ctx.secrets[secret.name])
         throw new ConnectorError(
           'sources.app.secretMissing',
@@ -415,7 +486,9 @@ export function createAppConnector(
 
     const target = preset.target.address;
     let address: unknown;
-    if (typeof target === 'string') address = target;
+    if (connected && preset.connected)
+      address = connectedAddress(preset.connected.address, ctx.accountValues);
+    else if (typeof target === 'string') address = target;
     else if ('secret' in target) {
       const secret = ctx.secrets[target.secret];
       const separator = secret?.lastIndexOf(target.separator) ?? -1;
@@ -451,6 +524,9 @@ export function createAppConnector(
 
   /** Only validated settings fill sign-in values, and dynamic token hosts stay on the API's origin. */
   function authFor(preset: AppPreset, settings: Record<string, unknown>, address: string): RestAuth {
+    // A connected account signs in with its bearer token, whatever the key target uses.
+    if (preset.connected && appUsesConnection(preset.catalog, settings))
+      return RestAuth.parse({ method: 'bearer' });
     const auth = preset.target.auth;
     if (auth.method === 'basic') return RestAuth.parse({ ...auth, user: fillSetting(auth.user, settings) });
     if (auth.method !== 'oauth-client') return RestAuth.parse(auth);
@@ -505,7 +581,16 @@ export function createAppConnector(
     );
   }
 
+  /** The company host serves some path prefixes elsewhere; every declared path keeps its shape. */
+  function connectedPath(preset: AppPreset, settings: Record<string, unknown>, path: string): string {
+    if (!preset.connected?.paths || !appUsesConnection(preset.catalog, settings)) return path;
+    for (const { from, to } of preset.connected.paths)
+      if (path.startsWith(from)) return `${to}${path.slice(from.length)}`;
+    return path;
+  }
+
   function endpointWithValues(
+    preset: AppPreset,
     endpoint: RestEndpoint,
     settings: Record<string, unknown>,
     values: Record<string, string> = {},
@@ -513,7 +598,7 @@ export function createAppConnector(
     const fill = (template: string, path: boolean) => fillValues(template, settings, values, path);
     return RestEndpoint.parse({
       ...endpoint,
-      path: fill(endpoint.path, true),
+      path: connectedPath(preset, settings, fill(endpoint.path, true)),
       query: endpoint.query.map((param) => ({ ...param, value: fill(param.value, false) })),
     });
   }
@@ -540,6 +625,9 @@ export function createAppConnector(
 
   /** Presets name their key for the form, while each API auth method has a fixed secret slot. */
   function authSecrets(ctx: ConnectorContext, preset: AppPreset): ConnectorContext['secrets'] {
+    // A connected account's token already sits in the bearer slot the server filled.
+    if (ctx.connection.kind === 'app' && appUsesConnection(preset.catalog, ctx.connection.settings))
+      return ctx.secrets;
     const method = preset.target.auth.method;
     const slot =
       method === 'bearer'
@@ -560,10 +648,10 @@ export function createAppConnector(
     const { preset, address, settings } = resolved;
     const values: Record<string, string> = { ...ctx.accountValues };
     if (preset.bootstrap) {
-      const endpoint = endpointWithValues(preset.bootstrap.endpoint, settings, values);
+      const endpoint = endpointWithValues(preset, preset.bootstrap.endpoint, settings, values);
       const context = restContext(ctx, address, preset, endpoint, settings);
       const document = documentOf(
-        await createRestConnector(apiOptions(preset, undefined, false, settings, values)).request(
+        await createRestConnector(apiOptions(ctx, preset, undefined, false, settings, values)).request(
           context,
           endpointUrl(address, endpoint),
         ),
@@ -608,6 +696,7 @@ export function createAppConnector(
           return encodeURIComponent(id);
         });
       const endpoint = endpointWithValues(
+        preset,
         {
           ...discovery.endpoint,
           path: pathWithIds(discovery.endpoint.path, ancestors, ancestors.object),
@@ -626,6 +715,7 @@ export function createAppConnector(
         };
         const api = createRestConnector(
           apiOptions(
+            ctx,
             preset,
             discovery.reportDenied || discovery.permission ? discoveryObject : undefined,
             false,
@@ -785,9 +875,17 @@ export function createAppConnector(
   async function setup(
     ctx: RestConnectorContext,
     select: SourceSelect,
-    testing = false,
-    selected?: AppObject,
-    prepared?: Awaited<ReturnType<typeof prepare>>,
+    {
+      testing = false,
+      selected,
+      prepared,
+      requestedColumns,
+    }: {
+      testing?: boolean;
+      selected?: AppObject;
+      prepared?: Awaited<ReturnType<typeof prepare>>;
+      requestedColumns?: ReadonlySet<string>;
+    } = {},
   ) {
     const { preset, address, settings, values } = prepared ?? (await prepare(ctx));
     if (select.kind !== 'object') throw new ConnectorError('sources.app.noQueries');
@@ -800,8 +898,9 @@ export function createAppConnector(
         ));
     if (!object || select.object.schema !== null) throw new ConnectorError('sources.app.objectMissing');
     const objectOptions = {
-      ...apiOptions(preset, object, testing, settings, values),
+      ...apiOptions(ctx, preset, object, testing, settings, values),
       ...recordOptions(object),
+      ...(object.drop ? { drop: object.drop } : {}),
     };
     if ('graphql' in object) {
       const context: ConnectorContext = {
@@ -826,11 +925,54 @@ export function createAppConnector(
         object,
       };
     }
-    const endpoint = endpointWithValues({ ...object.endpoint, name: object.name }, settings, values);
+    const endpoint = endpointWithValues(preset, { ...object.endpoint, name: object.name }, settings, values);
     const context = restContext(ctx, address, preset, endpoint, settings);
+    if (object.parents) {
+      const parents = object.parents;
+      const link = parents.link;
+      return {
+        connector: createRestConnector({
+          ...objectOptions,
+          columnNames: () => [
+            object.key,
+            ...(link ? [link.column, ...(link.keyParts ?? [])] : []),
+            ...Object.keys(object.fields ?? {}),
+            ...(parents.columns ?? []),
+          ],
+          parentLists: {
+            ...parents,
+            endpoints: parents.endpoints.map((parent) => ({
+              ...parent,
+              path: connectedPath(preset, settings, parent.path),
+            })),
+            document: (document, parent) =>
+              emptyRecordList(checkResponse(document, preset.response), parent.records),
+            isUnavailable: (error) =>
+              (error.status === 402 || error.status === 403) && isPermissionRefusal(error.messageKey, preset),
+            ...(parents.distinct ? { distinctKey: object.key } : {}),
+            ...(link && {
+              record(record: unknown, parent: string) {
+                if (!isRecordObject(record)) throw new ConnectorError('sources.app.records');
+                const linked = { ...record, [link.column]: parent };
+                if (link.keyParts) {
+                  const parts = link.keyParts.map((path) => textAt(record, path));
+                  if (parts.some((part) => part === null)) throw new ConnectorError('sources.app.records');
+                  linked[object.key] = JSON.stringify([parent, ...parts]);
+                }
+                return linked;
+              },
+            }),
+          },
+        }),
+        context,
+        select,
+        object,
+      };
+    }
     if (!testing && preset.fieldSelection) {
       const rule = preset.fieldSelection;
       const metadata = endpointWithValues(
+        preset,
         {
           ...rule.endpoint,
           path: pathFor(rule.endpoint.path, object.name),
@@ -865,6 +1007,47 @@ export function createAppConnector(
       };
     }
     const valueRules = object.values;
+    const customFields = valueRules?.customFields;
+    if (customFields) {
+      let project: ReturnType<typeof customFieldProjection> | undefined;
+      return {
+        connector: createRestConnector({
+          ...objectOptions,
+          async prepare(_ctx, read) {
+            const definitions: unknown[] = [];
+            try {
+              for await (const page of read(
+                {
+                  ...customFields.endpoint,
+                  path: connectedPath(preset, settings, customFields.endpoint.path),
+                },
+                (document) =>
+                  emptyRecordList(checkResponse(document, preset.response), customFields.endpoint.records),
+              ))
+                definitions.push(...page);
+            } catch (error) {
+              // A refused definition endpoint leaves no custom columns, not a failed record read.
+              if (!isDefinitionRefusal(error, preset)) throw error;
+              definitions.length = 0;
+            }
+            project = customFieldProjection(valueRules.member, customFields, definitions, requestedColumns);
+          },
+          columnNames: () => project?.columns ?? [],
+          columnLabels: () => project?.labels ?? new Map(),
+          secondaryColumns: {
+            includes: (name) => project?.isCustomColumn(name) ?? false,
+            warningMessageKey: 'sources.app.pipedrive.customColumnsDropped',
+          },
+          record(record) {
+            const value = objectOptions.record ? objectOptions.record(record) : record;
+            return project!(value);
+          },
+        }),
+        context,
+        select,
+        object,
+      };
+    }
     if (valueRules) {
       let labels: Map<string, string> | undefined;
       return {
@@ -875,7 +1058,14 @@ export function createAppConnector(
             if (!labels)
               labels = valueRules.labels
                 ? fieldLabels(
-                    documentOf(await request(endpointUrl(address, valueRules.labels.endpoint))),
+                    documentOf(
+                      await request(
+                        endpointUrl(address, {
+                          ...valueRules.labels.endpoint,
+                          path: connectedPath(preset, settings, valueRules.labels.endpoint.path),
+                        }),
+                      ),
+                    ),
                     valueRules,
                   )
                 : new Map();
@@ -903,6 +1093,7 @@ export function createAppConnector(
             ? {
                 async prepare(_ctx, read) {
                   const definitions = endpointWithValues(
+                    preset,
                     RestEndpoint.parse({
                       name: 'definitions',
                       path: pathFor(projection.definitions.path, object.name),
@@ -924,6 +1115,7 @@ export function createAppConnector(
                   project = recordProjection(projection, endpoint, document);
                 },
                 columnNames: () => project?.columns ?? [],
+                columnLabels: () => project?.labels ?? new Map(),
               }
             : {}),
           ...(projection
@@ -933,7 +1125,11 @@ export function createAppConnector(
                   if (!project) {
                     const definitions = RestEndpoint.parse({
                       name: 'definitions',
-                      path: pathFor(projection.definitions.path, object.name),
+                      path: connectedPath(
+                        preset,
+                        settings,
+                        pathFor(projection.definitions.path, object.name),
+                      ),
                       records: projection.definitions.records,
                     });
                     // Fetch once per operation through the active call's guarded, paced request.
@@ -955,6 +1151,7 @@ export function createAppConnector(
       };
     }
     const propertyEndpoint = endpointWithValues(
+      preset,
       RestEndpoint.parse({
         name: 'properties',
         path: pathFor(properties.path, object.name),
@@ -994,19 +1191,62 @@ export function createAppConnector(
     const allowed: SourceObject[] = [];
     const discovered = await objects(ctx, preset, address, settings, values);
     const skipped: SourceTestResult['steps'] = [...discovered.skipped];
+    // Scopes refused on one object stay refused for children that share them.  A plan or feature
+    // gate (permissionMessageId) does not deny the scope itself, so it never feeds this set.
+    const refused = new Set<string>();
+    const noteRefusal = (params: Record<string, unknown> | undefined) => {
+      if (params?.permissionMessageId !== undefined) return;
+      for (const scope of String(params?.permission ?? '').split(',')) {
+        const name = scope.trim();
+        if (name) refused.add(name);
+      }
+    };
+    for (const step of discovered.skipped) noteRefusal(step.params);
     for (const object of discovered.result) {
       const start = Date.now();
       try {
         const built = await setup(
           ctx,
           { kind: 'object', object: { schema: null, name: object.name } },
-          false,
-          object,
-          account,
+          { selected: object, prepared: account },
         );
         // One page proves access to both the properties and columns, including empty objects.
-        if (isRestConnector(built.connector)) await built.connector.firstPage(built.context, built.select, 1);
-        else await built.connector.preview(built.context, built.select, 1);
+        const page = isRestConnector(built.connector)
+          ? await built.connector.firstPage(built.context, built.select, 1)
+          : await built.connector.preview(built.context, built.select, 1);
+        if (page.childUnproven && 'endpoint' in object && object.parents) {
+          // Empty parents never exercised the child endpoint, so a stricter scope or a plan gate
+          // no parent shares stays unproven and the child is left out rather than claimed readable.
+          const parentLists = object.parents;
+          const scopes = (object.permission ?? '')
+            .split(',')
+            .map((scope) => scope.trim())
+            .filter(Boolean);
+          const denied = scopes.filter((scope) => refused.has(scope));
+          const parents = discovered.result.filter(
+            (parent) =>
+              'endpoint' in parent && parentLists.endpoints.some(({ name }) => name === parent.endpoint.name),
+          );
+          const gateUnproven =
+            object.permissionMessageId !== undefined &&
+            !parents.some((parent) => parent.permissionMessageId === object.permissionMessageId);
+          if (denied.length || gateUnproven) {
+            // This skip is inferred, not an API refusal of the scope, so it must not feed `refused`.
+            skipped.push({
+              step: 'rows',
+              status: 'skipped',
+              ms: Date.now() - start,
+              messageKey: 'sources.app.objectNotAllowed',
+              params: {
+                object: object.name,
+                permission: (denied.length ? denied : scopes).join(', '),
+                ...(object.permissionMessageId ? { permissionMessageId: object.permissionMessageId } : {}),
+                hasPermission: true,
+              },
+            });
+            continue;
+          }
+        }
         allowed.push({
           schema: null,
           name: object.name,
@@ -1024,6 +1264,7 @@ export function createAppConnector(
             error.messageKey !== 'sources.app.objectNoFields')
         )
           throw error;
+        noteRefusal(error.params);
         skipped.push({
           step: 'rows',
           status: 'skipped',
@@ -1036,10 +1277,11 @@ export function createAppConnector(
     return { allowed, skipped };
   }
 
-  async function run<T>(ctx: ConnectorContext, action: () => Promise<T>): Promise<T> {
+  async function run<T>(ctx: RestConnectorContext, action: () => Promise<T>): Promise<T> {
     try {
       return await action();
     } catch (error) {
+      if (error instanceof AppError) throw error;
       const connection = ctx.connection;
       const entry =
         connection.kind === 'app'
@@ -1047,15 +1289,17 @@ export function createAppConnector(
           : undefined;
       const problem = failure(error, entry, options.onUnexpectedError);
       if (problem.messageKey === 'sources.app.connectionRefused' && ctx.onAuthRefused)
-        return ctx.onAuthRefused();
+        return ctx.onAuthRefused(ctx.bearer?.renewed?.accessToken ?? ctx.secrets.token);
       throw problem;
     }
   }
 
   return {
     kind: 'app',
-    async test(ctx) {
-      ctx = inspectionContext(ctx);
+    async test(input) {
+      const report = reports(input);
+      if (report) return report.test(input);
+      const ctx = inspectionContext(input);
       const steps: SourceTestResult['steps'] = [];
       try {
         const prepared = await prepare(ctx);
@@ -1063,9 +1307,7 @@ export function createAppConnector(
         const built = await setup(
           ctx,
           { kind: 'object', object: { schema: null, name: preset.test.name } },
-          true,
-          undefined,
-          prepared,
+          { testing: true, prepared },
         );
         const result = await built.connector.test(built.context);
         const failed = result.steps.filter((step) => step.status === 'failed');
@@ -1093,7 +1335,7 @@ export function createAppConnector(
         );
         if (!result.ok && !skipTestObject) {
           if (steps.some((step) => step.messageKey === 'sources.app.connectionRefused') && ctx.onAuthRefused)
-            await ctx.onAuthRefused();
+            await ctx.onAuthRefused(ctx.bearer?.renewed?.accessToken ?? ctx.secrets.token);
           return { ok: false, steps };
         }
         const { allowed, skipped } = await accessibleObjects(ctx, prepared);
@@ -1110,7 +1352,9 @@ export function createAppConnector(
         );
         if (!allowed.length && !preset.allowNoObjects) {
           // An organization's permissions do not establish that the shared account's credentials were refused.
-          const refusal = preset.catalog.connect
+          const connected =
+            ctx.connection.kind === 'app' && appUsesConnection(preset.catalog, ctx.connection.settings);
+          const refusal = connected
             ? skipped.find((step) => isPermissionRefusal(step.messageKey, preset))
             : undefined;
           if (refusal?.messageKey) throw new ConnectorError(refusal.messageKey, undefined, refusal.params);
@@ -1121,7 +1365,9 @@ export function createAppConnector(
           steps,
         };
       } catch (error) {
-        const problem = await run(ctx, () => Promise.reject(error)).catch((thrown: ConnectorError) => thrown);
+        const problem = await run(ctx, () => Promise.reject(error)).catch(
+          (thrown: ConnectorError | AppError) => thrown,
+        );
         return {
           ok: false,
           steps: [
@@ -1139,31 +1385,57 @@ export function createAppConnector(
         };
       }
     },
+    async reportSetup(ctx, action) {
+      const report = reports(ctx);
+      if (!report?.reportSetup) throw new ConnectorError('sources.report.missing');
+      return report.reportSetup(ctx, action);
+    },
     listObjects: (ctx) => {
+      const report = reports(ctx);
+      if (report) return report.listObjects(ctx);
       const context = inspectionContext(ctx);
       return run(context, async () => (await accessibleObjects(context)).allowed);
     },
-    describe: (ctx, select) =>
-      run(ctx, async () => {
-        const built = await setup(operationContext(ctx), select);
+    describe(ctx, select) {
+      const report = reports(ctx);
+      if (report) return report.describe(ctx, select);
+      const context = operationContext(ctx);
+      return run(context, async () => {
+        const built = await setup(context, select);
         return built.connector.describe(built.context, built.select);
-      }),
-    preview: (ctx, select, limit) =>
-      run(ctx, async () => {
-        const built = await setup(operationContext(ctx), select);
+      });
+    },
+    preview(ctx, select, limit) {
+      const report = reports(ctx);
+      if (report) return report.preview(ctx, select, limit);
+      const context = operationContext(ctx);
+      return run(context, async () => {
+        const built = await setup(context, select);
         return built.connector.preview(built.context, built.select, limit);
-      }),
-    keyCandidates: (ctx, object) =>
-      run(ctx, async () => {
-        const built = await setup(operationContext(ctx), { kind: 'object', object });
+      });
+    },
+    keyCandidates(ctx, object) {
+      const report = reports(ctx);
+      if (report) return report.keyCandidates(ctx, object);
+      const context = operationContext(ctx);
+      return run(context, async () => {
+        const built = await setup(context, { kind: 'object', object });
         return built.connector.keyCandidates(built.context, built.select.object);
-      }),
+      });
+    },
     async *read(ctx, select, readOptions) {
-      const built = await run(ctx, () => setup(operationContext(ctx), select));
+      const report = reports(ctx);
+      if (report) {
+        yield* report.read(ctx, select, readOptions);
+        return;
+      }
+      const requestedColumns = new Set([...readOptions.columns, ...readOptions.keyColumns]);
+      const context = operationContext(ctx);
+      const built = await run(context, () => setup(context, select, { requestedColumns }));
       try {
         yield* built.connector.read(built.context, built.select, readOptions);
       } catch (error) {
-        await run(ctx, () => Promise.reject(error));
+        await run(context, () => Promise.reject(error));
       }
     },
   };

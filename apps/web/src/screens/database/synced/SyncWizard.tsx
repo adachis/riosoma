@@ -147,7 +147,8 @@ function aligned(columns: readonly SourceColumn[], drafts: readonly ColumnDraft[
     (column) =>
       drafts.find((draft) => draft.column === column.name) ?? {
         column: column.name,
-        name: column.name,
+        // A column known by an ID starts its field with the name people know it by.
+        name: column.label ?? column.name,
         type: column.suggested?.type ?? '',
         suggested: column.suggested?.type ?? null,
         // Row numbers and record IDs are there to key records by, so they start out left out.
@@ -920,7 +921,7 @@ export function SyncWizard({
                       <tr>
                         {shown.columns.map((column) => (
                           <th key={column.name} scope="col">
-                            <span className="rio-synced-preview__cell">{column.name}</span>
+                            <span className="rio-synced-preview__cell">{column.label ?? column.name}</span>
                           </th>
                         ))}
                       </tr>
@@ -1003,19 +1004,21 @@ export function SyncWizard({
                     };
                     const includeLabel = (column: string) =>
                       t({ id: 'synced.wizard.include', message: `Include ${column}` });
+                    // The picker shows what people call the column; the mapping keeps its ID.
+                    const shownName = column.label ?? column.name;
                     return (
                       <div
                         key={column.name}
                         className="rio-synced-column"
                         role="group"
-                        aria-label={column.name}
+                        aria-label={shownName}
                       >
                         <Checkbox
                           isDisabled={unsupported}
                           isSelected={draft.include}
                           onChange={(include) => change({ include })}
                         >
-                          {includeLabel(column.name)}
+                          {includeLabel(shownName)}
                         </Checkbox>
                         {unsupported ? (
                           <p>
@@ -1099,6 +1102,10 @@ export function SyncWizard({
                           'Optional.  A post whose key matches a record updates it.  Without a key, every post adds records.'
                         }
                       </Trans>
+                    ) : shown.fixedKey ? (
+                      <Trans id="sources.report.keyHelp">
+                        The report date and dimensions identify each row.
+                      </Trans>
                     ) : (
                       <Trans id="synced.wizard.keyHelp">
                         Values that identify each record from one sync to the next.
@@ -1115,14 +1122,18 @@ export function SyncWizard({
                       <Checkbox
                         key={column.name}
                         isSelected={keys.includes(column.name)}
-                        isDisabled={!column.suggested || (!keys.includes(column.name) && keys.length >= 8)}
+                        isDisabled={
+                          shown.fixedKey ||
+                          !column.suggested ||
+                          (!keys.includes(column.name) && keys.length >= 8)
+                        }
                         onChange={(checked) =>
                           setKeys(
                             checked ? [...keys, column.name] : keys.filter((key) => key !== column.name),
                           )
                         }
                       >
-                        {column.name}
+                        {column.label ?? column.name}
                       </Checkbox>
                     ))}
                   </div>

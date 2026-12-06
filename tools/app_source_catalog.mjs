@@ -43,15 +43,15 @@ export async function appBrandsSource(presets) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { APP_PRESETS } = await import('../packages/connectors/dist/apps/index.js');
+  const { APP_CATALOG_PRESETS } = await import('../packages/connectors/dist/apps/index.js');
   const outputs = [
     [
       new URL('../packages/contracts/src/app-catalog.generated.ts', import.meta.url),
-      await catalogSource(APP_PRESETS),
+      await catalogSource(APP_CATALOG_PRESETS),
     ],
     [
       new URL('../packages/icons/src/app-brands.generated.ts', import.meta.url),
-      await appBrandsSource(APP_PRESETS),
+      await appBrandsSource(APP_CATALOG_PRESETS),
     ],
   ];
   for (const [destination, source] of outputs) {

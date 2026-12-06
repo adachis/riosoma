@@ -122,7 +122,7 @@ export function PivotTable({
           </div>
         ) : (
           <div
-            className="rio-pivot__scroll"
+            className="rio-data-table rio-pivot__scroll"
             role="region"
             aria-label={label}
             aria-busy={refreshing || undefined}

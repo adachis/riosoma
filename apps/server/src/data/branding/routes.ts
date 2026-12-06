@@ -16,7 +16,7 @@ export async function brandingRoutes(app: FastifyInstance) {
   const send = (branding: OrganizationBranding | null, key: string, reply: FastifyReply) => {
     const asset = [branding?.logo?.main, branding?.logo?.compact].find((asset) => asset?.key === key);
     if (!asset) throw new AppError('not_found', 'errors.notFound');
-    if (asset.storage === 's3' || asset.storage === 'azure-blob') refuseDemo();
+    if (asset.storage === 's3' || asset.storage === 'azure-blob' || asset.storage === 'gcs') refuseDemo();
     const { pool, schemas } = dataStore(app.ctx);
     reply
       .type(asset.type)

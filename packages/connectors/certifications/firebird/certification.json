@@ -1,7 +1,7 @@
 {
   "connector": "firebird",
-  "version": "0.95.0",
-  "date": "2026-11-26T03:17:21.736Z",
+  "version": "0.96.0-rc.1",
+  "date": "2026-12-05T19:41:34.295Z",
   "serverVersionTested": "Firebird 5.0.4",
   "capabilitiesPassed": [
     "describe",

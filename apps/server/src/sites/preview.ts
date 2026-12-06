@@ -1,6 +1,4 @@
 import { createHmac, randomBytes } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { AppError, InterfaceId, SiteSettings, type InterfacePage } from '@riosoma/contracts';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -12,6 +10,7 @@ import { dataStore } from '../data/context.js';
 import { loadInterface } from '../data/interfaces/store.js';
 import { parse } from '../http/validate.js';
 import { requirePolicy } from '../org-units/policy.js';
+import { knownScheme, themeManifest } from '../themes/catalog.js';
 import { serveImage } from './media.js';
 import { sitePolicy } from './headers.js';
 import { invalid, readPage, SITE_LIMITS } from './reads.js';
@@ -77,19 +76,8 @@ export async function sitePreviewRoutes(app: FastifyInstance): Promise<void> {
     );
     const actor = requireActor(request);
     const { live, pool, schemas } = await load(interfaceId, actor.userId, settings, null, request);
-    const themeRoot = themesRoot(app.ctx.config);
-    if (!themeRoot) invalid();
-    const manifest = await readFile(join(themeRoot, settings.theme.id, 'theme.json'), 'utf8').catch(
-      () => null,
-    );
-    if (
-      !manifest ||
-      !z
-        .object({ schemes: z.array(z.object({ id: z.string() })) })
-        .parse(JSON.parse(manifest))
-        .schemes.some((scheme) => scheme.id === settings.theme.scheme)
-    )
-      invalid();
+    const manifest = await themeManifest(app.ctx.config, settings.theme.id);
+    if (!manifest || !knownScheme(manifest, settings.theme.scheme)) invalid();
     const pageSettings = settings.pages.find((page) => page.pageId === pageId) ?? unavailable();
     const page = live.pages.find((item) => item.id === pageId) ?? unavailable();
     const content = await withTransaction(pool, async (db) => {

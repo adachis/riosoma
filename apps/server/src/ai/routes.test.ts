@@ -670,6 +670,41 @@ describe('conversations and tools', () => {
     expect(requests.at(-1)!.messages.at(-1)!.content).toContain('errors.notFound');
     expect(requests.at(-1)!.messages.at(-1)!.content).not.toContain(d.databaseId);
   });
+  it('shows a streamed refusal as the reply text, never as an empty reply', async () => {
+    replies.push([
+      { type: 'text', delta: 'I cannot help ' },
+      { type: 'text', delta: 'with that request.' },
+      { type: 'usage', inputTokens: 10, outputTokens: 7 },
+      { type: 'done', stop: 'filtered' },
+    ]);
+    const c = await conversation();
+    const stream = await ask(c.id);
+    expect(
+      stream
+        .filter((e) => e.type === 'text')
+        .map((e) => (e as Extract<RioEvent, { type: 'text' }>).delta)
+        .join(''),
+    ).toBe('I cannot help with that request.');
+    expect(stream.at(-1)).toEqual({ type: 'done' });
+    const saved = (await send('GET', `/api/rio/conversations/${c.id}`)).json<{
+      messages: RioMessage[];
+    }>();
+    expect(saved.messages[1]?.blocks).toEqual([{ kind: 'text', text: 'I cannot help with that request.' }]);
+  });
+  it('shows the filtered message when a refusal arrives without any text', async () => {
+    replies.push([
+      { type: 'usage', inputTokens: 10, outputTokens: 7 },
+      { type: 'done', stop: 'filtered' },
+    ]);
+    const c = await conversation();
+    const stream = await ask(c.id);
+    expect(stream.some((e) => e.type === 'text')).toBe(false);
+    expect(stream.at(-1)).toEqual({ type: 'error', messageKey: 'ai.provider.filtered' });
+    const saved = (await send('GET', `/api/rio/conversations/${c.id}`)).json<{
+      messages: RioMessage[];
+    }>();
+    expect(saved.messages[1]?.blocks).toEqual([{ kind: 'error', messageKey: 'ai.provider.filtered' }]);
+  });
   it('stops after eight rounds and returns only message keys on tool and provider errors', async () => {
     for (let i = 0; i < 8; i++) replies.push(call('list_databases', {}));
     const stream = await ask((await conversation()).id);

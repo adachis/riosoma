@@ -11,11 +11,15 @@ export function useProviderNames(): Record<ConnectedProvider, string> {
   return {
     github: t({ id: 'drives.name.github', message: 'GitHub' }),
     xero: t({ id: 'drives.name.xero', message: 'Xero' }),
+    'google-analytics': t({ id: 'drives.name.googleAnalytics', message: 'Google Analytics 4' }),
+    'google-ads': t({ id: 'drives.name.googleAds', message: 'Google Ads' }),
     quickbooks: t({ id: 'drives.name.quickbooks', message: 'QuickBooks Online' }),
+    pipedrive: t({ id: 'drives.name.pipedrive', message: 'Pipedrive' }),
     dropbox: t({ id: 'drives.name.dropbox', message: 'Dropbox' }),
     box: t({ id: 'drives.name.box', message: 'Box' }),
     'google-calendar': t({ id: 'connections.googleCalendar', message: 'Google Calendar' }),
     'microsoft-calendar': t({ id: 'connections.microsoftCalendar', message: 'Microsoft 365 Calendar' }),
+    'microsoft-onedrive': t({ id: 'drives.name.microsoftOnedrive', message: 'OneDrive and SharePoint' }),
     google: t({ id: 'drives.name.google', message: 'Google Drive' }),
   };
 }

@@ -60,8 +60,15 @@ overrides:
   postcss>source-map-js: 1.2.2
   follow-redirects: 1.16.2
   exceljs>unzipper: 0.12.5
-  glob: 14.0.2
-  minimatch: 11.0.1
+  glob: 14.0.6
+  # GHSA-cf2h-pxjq-68xw and GHSA-c859-jr93-m5j4 are fixed in 11.0.8.
+  minimatch: 11.0.8
+  # GHSA-ghv9-86vm-4v8m: remove once @modelcontextprotocol/sdk and ESLint require cross-spawn 7.1.0 or later.
+  cross-spawn: 7.1.2
+  # GHSA-37g9-w4hg-h9qr: remove once thrift requires ws 5.2.8 or later.
+  ws@5: 5.2.8
+  # GHSA-37g9-w4hg-h9qr: remove once @fastify/websocket and happy-dom require ws 8.23.0 or later.
+  ws@8: 8.23.0
   body-parser: 2.4.0
   ip-address: 10.7.4
   qs: 6.16.1

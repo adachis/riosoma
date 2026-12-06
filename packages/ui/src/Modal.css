@@ -15,9 +15,9 @@
     box-sizing: border-box;
     block-size: 100dvb;
     padding-block: var(--rio-modal-top) var(--rio-modal-bottom);
-    padding-inline: max(var(--rio-modal-gap), env(safe-area-inset-left))
-      max(var(--rio-modal-gap), env(safe-area-inset-right));
-    background-color: var(--rio-scrim);
+    padding-left: max(var(--rio-modal-gap), env(safe-area-inset-left));
+    padding-right: max(var(--rio-modal-gap), env(safe-area-inset-right));
+    background-color: var(--rio-c-overlay-scrim-fill, var(--rio-scrim));
   }
 
   .rio-modal {
@@ -30,11 +30,13 @@
     min-block-size: 0;
     max-block-size: calc(100dvb - var(--rio-modal-top) - var(--rio-modal-bottom));
     overflow: hidden;
-    border: 1px solid var(--rio-border);
-    border-radius: var(--rio-radius);
-    background-color: var(--rio-surface);
-    color: var(--rio-text);
-    box-shadow: var(--rio-shadow-3);
+    --rio-modal-edge: var(--rio-c-overlay-dialog-edge, 1px solid var(--rio-aa-border));
+    --rio-modal-radius: var(--rio-c-overlay-dialog-radius, var(--rio-radius));
+    border: var(--rio-modal-edge);
+    border-radius: var(--rio-modal-radius);
+    background-color: var(--rio-c-overlay-dialog-fill, var(--rio-surface));
+    color: var(--rio-c-overlay-dialog-ink, var(--rio-aa-text, var(--rio-text)));
+    box-shadow: var(--rio-c-overlay-dialog-shadow, var(--rio-shadow-3));
   }
 
   @media (max-width: 600px) {
@@ -54,19 +56,25 @@
   /* Entering takes the slower curve and exiting the faster one, so closing never feels laggy.
      Both directions travel the same distance, which keeps the panel under the pointer. */
   .rio-modal-overlay[data-entering] {
-    animation: rio-modal-overlay-in var(--rio-duration-normal) var(--rio-ease-enter);
+    animation: rio-modal-overlay-in
+      min(220ms, var(--rio-c-motion-dialog-enter-duration, var(--rio-duration-normal)))
+      var(--rio-c-motion-dialog-enter-easing, var(--rio-ease-enter));
   }
 
   .rio-modal-overlay[data-exiting] {
-    animation: rio-modal-overlay-out var(--rio-duration-fast) var(--rio-ease-exit);
+    animation: rio-modal-overlay-out
+      min(160ms, var(--rio-c-motion-dialog-exit-duration, var(--rio-duration-fast)))
+      var(--rio-c-motion-dialog-exit-easing, var(--rio-ease-exit));
   }
 
   .rio-modal[data-entering] {
-    animation: rio-modal-in var(--rio-duration-normal) var(--rio-ease-enter);
+    animation: rio-modal-in min(220ms, var(--rio-c-motion-dialog-enter-duration, var(--rio-duration-normal)))
+      var(--rio-c-motion-dialog-enter-easing, var(--rio-ease-enter));
   }
 
   .rio-modal[data-exiting] {
-    animation: rio-modal-out var(--rio-duration-fast) var(--rio-ease-exit);
+    animation: rio-modal-out min(160ms, var(--rio-c-motion-dialog-exit-duration, var(--rio-duration-fast)))
+      var(--rio-c-motion-dialog-exit-easing, var(--rio-ease-exit));
   }
 
   @media (forced-colors: active) {

@@ -605,6 +605,7 @@ describe('published sites', () => {
       '/robots.txt',
       '/assets/site.js',
       '/assets/site.css',
+      '/assets/theme.css',
       `/forms/${pageId}/button01`,
       '/media/missing',
     ]) {
@@ -612,6 +613,11 @@ describe('published sites', () => {
       expect(response.statusCode, response.body).toBe(path === '/media/missing' ? 404 : 200);
       expect(response.headers['set-cookie']).toBeUndefined();
       expect(response.headers['content-security-policy']).not.toContain('unsafe-inline');
+      if (path === '/assets/site.css') {
+        expect(response.body).toContain('--rio-c-card-radius');
+        expect(response.headers['content-security-policy']).toContain("style-src 'self'");
+        expect(response.headers['content-security-policy']).toContain("frame-ancestors 'none'");
+      }
       expect(response.headers['strict-transport-security']).toBeUndefined();
       for (const method of ['GET', 'HEAD'] as const) {
         const secure = await server.app.inject({

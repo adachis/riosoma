@@ -381,7 +381,8 @@ test('filled search, rating, and date editors fit phone and laptop layouts', asy
     await expect(page.getByRole('region', { name: longName, exact: true })).toBeVisible();
     await expect(page.locator('.rio-record-card__position')).toHaveText('1 of 1');
     await recordLayoutAudit(page, info, `record-page-${width}`);
-    await visit(page, `${base()}/settings/appearance`);
+    // A phone keeps the search on the section list; wider screens show it beside the section.
+    await visit(page, `${base()}${width < 768 ? '/settings' : '/settings/appearance'}`);
     await page.getByRole('combobox', { name: 'Search settings', exact: true }).fill('theme');
     await recordLayoutAudit(page, info, `filled-search-${width}`);
     await page.keyboard.press('Escape');

@@ -192,6 +192,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   clearRecent();
   localStorage.clear();
 });
@@ -266,6 +267,8 @@ describe('what it shows', () => {
       'cmd:importNotion',
       'cmd:importMonday',
       'cmd:importSmartsheet',
+      'cmd:importAccess',
+      'cmd:importFilemaker',
       'cmd:trash',
       'cmd:appearance',
       'cmd:language',
@@ -593,4 +596,37 @@ it('includes a command shortcut and a place description in their accessible name
   const item = screen.getByRole('option', { name: `Tasks ${shortcutKeys('palette.open')} Projects` });
   expect(item.textContent).toContain(shortcutKeys('palette.open'));
   expect(item.textContent).toContain('Projects');
+});
+
+describe('placeholder', () => {
+  function phoneWidth(phone: boolean) {
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query) =>
+        ({
+          matches: phone && query === '(max-width: 767px)',
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList,
+    );
+  }
+
+  it('keeps the full placeholder on desktop', async () => {
+    phoneWidth(false);
+    const { user } = setup();
+    await open(user);
+    expect(field().getAttribute('placeholder')).toBe('Search databases, tables, views, and commands');
+    expect(field().getAttribute('aria-describedby')).toBeNull();
+  });
+
+  it('shortens the placeholder on a phone without repeating its name as a description', async () => {
+    phoneWidth(true);
+    const { user } = setup();
+    await open(user);
+    const input = field();
+    expect(input.getAttribute('placeholder')).toBe('Search or run a command');
+    // The full sentence is the field's accessible name; a description saying the same thing would
+    // be announced twice, so there is none.
+    expect(input.getAttribute('aria-label')).toBe('Search databases, tables, views, and commands');
+    expect(input.getAttribute('aria-describedby')).toBeNull();
+  });
 });

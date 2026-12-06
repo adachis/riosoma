@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { json, renderSharing } from '../screens/database/share/testing';
 import { NotificationBell } from '../features/notifications/NotificationBell';
 import { HeaderOverflow } from './HeaderOverflow';
-import { CompactHeaderStatus } from './CompactHeaderStatus';
+import { UpdateNotice } from '../features/updates/UpdateNotice';
 import { updatesQuery } from '../features/updates/query';
 
 afterEach(() => {
@@ -15,7 +15,7 @@ afterEach(() => {
 it('keeps an empty status overflow out of the header and shows it when an update arrives', async () => {
   const fetcher = vi.fn(async (_url: string) => json({ available: [] }));
   vi.stubGlobal('fetch', fetcher);
-  const rendered = renderSharing(<CompactHeaderStatus />);
+  const rendered = renderSharing(<UpdateNotice compact />);
   await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
   // AI spending is shown in Rio's panel, so the header never asks for it.
   expect(fetcher.mock.calls.map(([url]) => url)).toEqual(['/api/admin/updates']);

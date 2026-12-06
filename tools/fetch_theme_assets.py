@@ -39,6 +39,9 @@ def fetch_remote(wanted, record_hashes=False):
             approved[font['sourceUrl']] = font
     jobs = {}
     sizes_by_theme = {}
+    local = {}
+    for path in Path(THEMES).glob('*/assets/fonts/remote/*.woff2'):
+        local.setdefault(path.name, []).append(path)
     for manifest in sorted(Path(THEMES).glob('*/theme.json')):
         theme = json.loads(manifest.read_text(encoding='utf-8'))
         if wanted and theme['id'] not in wanted:
@@ -62,7 +65,16 @@ def fetch_remote(wanted, record_hashes=False):
 
     def download(item):
         url, destinations = item
-        data = remote_fonts.fetch(url)
+        expected = fingerprints.get(url)
+        data = None
+        if expected:
+            for path in local.get(destinations[0][0].name, []):
+                candidate = path.read_bytes()
+                if sha256(candidate).hexdigest() == expected:
+                    data = candidate
+                    break
+        if data is None:
+            data = remote_fonts.fetch(url)
         if data[:4] != b'wOF2':
             raise ValueError(f'Expected a WOFF2 font: {url}')
         fingerprint = sha256(data).hexdigest()

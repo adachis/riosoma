@@ -138,13 +138,9 @@ export function SyncOutEdit({
           isSelected={removeMissing}
           isDisabled={saving}
           onChange={setRemoveMissing}
-          description={t({
-            id: 'syncOut.form.removeMissing.help',
-            message:
-              'When a record is deleted or stops matching the view’s filters, its row is removed there too.',
-          })}
+          description={words.removalHelp(sync.destination.kind)}
         >
-          {t({ id: 'syncOut.form.removeMissing', message: 'Remove rows that leave the view' })}
+          {words.removalLabel(sync.destination.kind)}
         </Checkbox>
       </DialogBody>
       <DialogFooter>

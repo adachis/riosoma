@@ -7,6 +7,8 @@ import {
   SESSION_IDLE_DAYS_FLOOR,
   SESSION_MAX_DAYS_FLOOR,
   UNIT_POLICY_RULES,
+  dedupeAllowedThemes,
+  resolveThemeId,
   type UnitPolicyKey,
   type UnitPolicyValues,
 } from '@riosoma/contracts';
@@ -17,6 +19,7 @@ import { LEVEL_NAMES } from '../../../levels/words';
 import { themes } from '../../../preferences';
 import { unitSettings, sharingSettings } from './labels';
 import { SettingItem } from '../Setting';
+import './units.css';
 
 function DomainField({
   label,
@@ -293,7 +296,7 @@ export function PolicyField<K extends UnitPolicyKey>({
           <Select
             label={label}
             description={description}
-            selectedKey={typeof value === 'string' ? value : 'server'}
+            selectedKey={typeof value === 'string' ? resolveThemeId(value) : 'server'}
             isDisabled={isDisabled || !index.data}
             onSelectionChange={(key) => set(key === 'server' ? null : String(key))}
           >
@@ -311,7 +314,7 @@ export function PolicyField<K extends UnitPolicyKey>({
     );
   }
   // The themes people can choose: none checked means no limit.
-  const chosen = Array.isArray(value) ? value : [];
+  const chosen = Array.isArray(value) ? dedupeAllowedThemes(value) : [];
   return (
     <SettingItem definition={unitSettings[setting]}>
       {

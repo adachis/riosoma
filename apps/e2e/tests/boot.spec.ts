@@ -1,12 +1,13 @@
 import { execFile, spawn } from 'node:child_process';
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { base } from '../base';
 import { freePort, lastLines, waitForHealth } from '../stack';
 import { assertAccessible, expect, test, type Page, type Request } from '../accessibility';
-import { visit } from '../helpers';
+import { signIn, visit } from '../helpers';
+import { testWebDirectory } from '../web-build';
 
 const scanned = new WeakMap<Page, Set<string>>();
 const run = promisify(execFile);
@@ -91,6 +92,27 @@ test('the security policy allows nothing from other origins', async ({ request }
   expect(csp).toContain("default-src 'self'");
   expect(csp).toContain("script-src 'self'");
   expect(csp).not.toContain('unsafe-inline');
+});
+
+test('serves the budgeted gzip shell and preserves CSP and identity fallback', async ({ request }) => {
+  for (const [path, file] of [
+    ['/', 'index.html'],
+    ['/boot.js', 'boot.js'],
+  ] as const) {
+    const built = join(testWebDirectory(), file);
+    const gzip = await request.get(`${base()}${path}`, { headers: { 'accept-encoding': 'gzip' } });
+    const identity = await request.get(`${base()}${path}`, { headers: { 'accept-encoding': 'gzip;q=0' } });
+    expect(gzip.ok()).toBe(true);
+    expect(identity.ok()).toBe(true);
+    expect(gzip.headers()['content-encoding']).toBe('gzip');
+    expect(gzip.headers()['content-length']).toBe(String(statSync(`${built}.gz`).size));
+    expect(gzip.headers()['vary']?.toLowerCase()).toContain('accept-encoding');
+    expect(identity.headers()['content-encoding']).toBeUndefined();
+    expect(identity.headers()['content-security-policy']).toBe(gzip.headers()['content-security-policy']);
+    const original = readFileSync(built);
+    expect((await gzip.body()).equals(original)).toBe(true);
+    expect((await identity.body()).equals(original)).toBe(true);
+  }
 });
 
 test.describe('startup recovery without another script request', () => {
@@ -206,6 +228,133 @@ test.describe('app content accessibility', () => {
       await visit(page, `${base()}/setup`);
     }
   });
+});
+
+test.describe('saved theme at startup', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('a legacy theme paints through its CSS alias and is saved with the canonical palette', async ({
+    page,
+  }) => {
+    await visit(page, `${base()}/setup`);
+    const saved = { theme: 'retro-neo-future', scheme: 'spectrum', mode: 'crt' };
+    await page.evaluate((choice) => localStorage.setItem('rio.theme', JSON.stringify(choice)), saved);
+    let releaseManifest!: () => void;
+    const manifest = new Promise<void>((resolve) => {
+      releaseManifest = resolve;
+    });
+    await page.route('**/themes/retro-neon-future/theme.json', async (route) => {
+      await manifest;
+      await route.continue();
+    });
+    const requested = page.waitForRequest('**/themes/retro-neon-future/theme.json');
+    await page.evaluate(() => location.reload());
+    const root = page.locator('html');
+    try {
+      await requested;
+      await expect(root).toHaveAttribute('data-theme', 'retro-neon-future');
+      await expect(root).toHaveAttribute('data-scheme', 'spectrum');
+      await expect(root).toHaveAttribute('data-mode', 'crt');
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const nested = document.body.appendChild(document.createElement('div'));
+            nested.dataset.scheme = 'phosphor-crt';
+            const color = (node: HTMLElement) => getComputedStyle(node).getPropertyValue('--rio-bg').trim();
+            const results = [color(document.documentElement), color(nested)];
+            nested.remove();
+            return results[0] !== '' && results[0] === results[1];
+          }),
+        )
+        .toBe(true);
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rio.theme')!))).toEqual(saved);
+    } finally {
+      releaseManifest();
+    }
+    await expect(root).toHaveAttribute('data-scheme', 'phosphor-crt');
+    await expect(root).not.toHaveAttribute('data-mode');
+    await expect
+      .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('rio.theme')!)))
+      .toEqual({
+        theme: 'retro-neon-future',
+        scheme: 'phosphor-crt',
+      });
+  });
+
+  test('a saved mode alone paints its palette while an RTL locale starts', async ({ page }) => {
+    await visit(page, `${base()}/setup`);
+    await page.evaluate(() => {
+      localStorage.setItem('rio.theme', JSON.stringify({ theme: 'bubble', mode: 'dark' }));
+      localStorage.setItem('rio.locale', 'en-XB');
+    });
+    let releaseManifest!: () => void;
+    const manifest = new Promise<void>((resolve) => (releaseManifest = resolve));
+    await page.route('**/themes/bubble/theme.json', async (route) => {
+      await manifest;
+      await route.continue();
+    });
+    const requested = page.waitForRequest('**/themes/bubble/theme.json');
+    await page.evaluate(() => location.reload());
+    const root = page.locator('html');
+    try {
+      await requested;
+      await expect(root).toHaveAttribute('lang', 'en-XB');
+      await expect(root).toHaveAttribute('dir', 'rtl');
+      await expect(root).not.toHaveAttribute('data-scheme');
+      await expect(root).toHaveAttribute('data-mode', 'dark');
+      await expect(root).toHaveCSS('color-scheme', 'dark');
+    } finally {
+      releaseManifest();
+    }
+    await expect(root).toHaveAttribute('data-scheme', 'bubble-dark');
+    await expect(root).not.toHaveAttribute('data-mode');
+  });
+
+  test('a hanging theme manifest does not trigger the startup error before mounting', async ({ page }) => {
+    await visit(page, `${base()}/setup`);
+    await page.evaluate(() =>
+      localStorage.setItem('rio.theme', JSON.stringify({ theme: 'nature', scheme: 'grove' })),
+    );
+    let releaseManifest!: () => void;
+    const manifest = new Promise<void>((resolve) => (releaseManifest = resolve));
+    await page.route('**/themes/nature/theme.json', async (route) => {
+      await manifest;
+      await route.continue();
+    });
+    const requested = page.waitForRequest('**/themes/nature/theme.json');
+    await page.addInitScript(() => {
+      window.addEventListener('rio:app-ready', () => {
+        Reflect.set(window, '__rioReady', true);
+      });
+    });
+    await page.evaluate(() => location.reload());
+    try {
+      await requested;
+      await expect.poll(() => page.evaluate(() => Boolean(Reflect.get(window, '__rioReady')))).toBe(true);
+      await expect(page.locator('#rio-startup-error')).toBeHidden();
+    } finally {
+      releaseManifest();
+    }
+    await expect(page.locator('html')).toHaveAttribute('data-theme-skin', 'mos');
+  });
+});
+
+test('gallery links resolve retired themes and legacy modes', async ({ page }) => {
+  await signIn(page);
+  const root = page.locator('html');
+  const scheme = page.getByRole('combobox', { name: 'Color scheme', exact: true });
+  await visit(page, `${base()}/gallery?theme=kicks&scheme=riot&mode=dark`);
+  await expect(root).toHaveAttribute('data-theme', 'brutalist-neo');
+  await expect(scheme).toHaveValue('signal-jade');
+
+  await visit(page, `${base()}/gallery?theme=retro-neo-future&scheme=spectrum&mode=crt`);
+  await expect(root).toHaveAttribute('data-theme', 'retro-neon-future');
+  await expect(root).toHaveAttribute('data-scheme', 'phosphor-crt');
+  await expect(scheme).toHaveValue('phosphor-crt');
+
+  await visit(page, `${base()}/gallery?theme=bubble&scheme=&mode=dark`);
+  await expect(root).toHaveAttribute('data-theme', 'bubble');
+  await expect(scheme).toHaveValue('bubble-dark');
 });
 
 test('a theme with its own element styles cannot restyle the app', async ({ page }) => {

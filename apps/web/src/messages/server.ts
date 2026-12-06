@@ -967,6 +967,10 @@ export const SERVER_MESSAGES: Record<string, MessageDescriptor> = {
     id: 'drives.connect.failed',
     message: 'The cloud drive didn’t finish connecting.  Try again.',
   }),
+  'drives.connect.domain': msg({
+    id: 'drives.connect.domain',
+    message: 'The provider named a company address Riosoma can’t use.  Try connecting again.',
+  }),
   'drives.test.ok': msg({
     id: 'drives.test.ok',
     message: 'The provider accepted the app.',
@@ -1564,6 +1568,11 @@ export const SERVER_MESSAGES: Record<string, MessageDescriptor> = {
     id: 'sources.test.authenticate',
     message:
       'The server refused the sign-in.  Check the user and secret, and that this user may connect from Riosoma’s address.',
+  }),
+  'sources.test.mysqlPublicKey': msg({
+    id: 'sources.test.mysqlPublicKey',
+    message:
+      'This MySQL server needs its public key to check the password, and Riosoma won’t fetch it over a connection without TLS.  Turn on TLS, or allow public key retrieval in this source’s settings.',
   }),
   'sources.test.databaseMissing': msg({
     id: 'sources.test.databaseMissing',
@@ -4270,6 +4279,37 @@ export const SERVER_MESSAGES: Record<string, MessageDescriptor> = {
   'import.platform.noTables': msg({
     id: 'import.platform.noTables',
     message: 'That base has no tables to import.',
+  }),
+  'import.platform.passwordProtected': msg({
+    id: 'import.platform.passwordProtected',
+    message:
+      'That file is password-protected or encrypted.  Remove the password or export an unencrypted copy, then try again.',
+  }),
+  'import.platform.malformedFile': msg({
+    id: 'import.platform.malformedFile',
+    message: 'Riosoma couldn’t read that file.  Check that it is a valid, undamaged export.',
+  }),
+  'import.platform.fileComplexity': msg({
+    id: 'import.platform.fileComplexity',
+    message:
+      'That export exceeds the limits for processing it safely.  Split it into smaller exports and try again.',
+  }),
+  'import.platform.fileTooLarge': msg({
+    id: 'import.platform.fileTooLarge',
+    message: 'The uploaded files are larger than the {megabytes} MB import limit.',
+  }),
+  'import.platform.stagingFull': msg({
+    id: 'import.platform.stagingFull',
+    message:
+      'The server is out of space for import uploads.  Wait for other imports to finish, then try again.',
+  }),
+  'import.platform.tooManyFiles': msg({
+    id: 'import.platform.tooManyFiles',
+    message: 'Too many files were uploaded for one import.',
+  }),
+  'import.platform.uploadUnavailable': msg({
+    id: 'import.platform.uploadUnavailable',
+    message: 'The uploaded files are no longer available.  Select them again to continue.',
   }),
   'import.platform.failed': msg({
     id: 'import.platform.failed',

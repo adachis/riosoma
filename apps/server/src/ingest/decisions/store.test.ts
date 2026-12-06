@@ -10,6 +10,7 @@ import {
   type DecisionQuestion,
 } from '@riosoma/ingest';
 import { MIGRATIONS } from '../../migrations/index.js';
+import { migrationsBefore } from '../../migrations/migrations.test-helpers.js';
 import { demoIngestDecisions } from '../../demo/metadata.js';
 import { DecisionStore, type DecisionPermissions } from './store.js';
 
@@ -70,7 +71,7 @@ const response = (question: DecisionQuestion) => ({
 const scope = { type: 'valueFromSender' as const, value: 'West', sender };
 const condition = { present: 'text' as const };
 // This historical upgrade exercises the migrations that supported late arrival.  Later ones follow in order.
-const historicalMigrations = MIGRATIONS.filter((migration) => migration.id < '0142');
+const historicalMigrations = migrationsBefore('0142_ingest_live');
 
 beforeAll(async () => {
   kit = await startTestPostgres();

@@ -149,6 +149,7 @@ beforeAll(async () => {
 }, 60_000);
 
 afterEach(async () => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   sent.length = 0;
   failures.left = 0;
@@ -203,6 +204,11 @@ async function create(
 
 const member = (who: SignedIn) => ({ kind: 'member' as const, userId: who.userId });
 const address = (value: string) => ({ kind: 'address' as const, address: value });
+
+// A fixed Monday morning, well past the default weekly send at 09:00 in Chicago.  The tests that drain
+// a minute ahead pin the clock here, because on the real clock, in the minute before that send, the
+// drain also reaches the report's next scheduled run and sends it a second time.
+const PINNED_NOW = new Date('2026-11-30T15:24:00Z');
 
 /** Makes a schedule due a minute ago, then lets the worker send everything that's due at `now`. */
 async function sendDue(reportIds: readonly string[], now = new Date()): Promise<void> {
@@ -1038,6 +1044,7 @@ describe('sending a report', () => {
   });
 
   it('tries again with a growing wait when mail fails, and only the ones that failed', async () => {
+    vi.setSystemTime(PINNED_NOW);
     const report = await create(server.owner, { recipients: [member(server.owner), member(reader)] });
     const now = new Date();
     failures.left = 1;
@@ -1280,6 +1287,7 @@ describe('the link to stop receiving a report', () => {
 
 describe('what reports keep', () => {
   it('never keeps or logs a record’s values', async () => {
+    vi.setSystemTime(PINNED_NOW);
     await call(server.owner, 'PUT', '/api/admin/reports/policy', { outsideRecipients: true });
     const report = await create(server.owner, {
       recipients: [member(server.owner), member(reader), address('partner@elsewhere.example')],

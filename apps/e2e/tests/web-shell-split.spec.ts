@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import type { SessionInfo } from '../../../packages/contracts/src';
 import { expect, test, type BrowserContext, type Page } from '../accessibility';
@@ -60,6 +59,12 @@ function isStartupAsset(file: string) {
   );
 }
 
+const HOME_THEME_MANIFEST = 'themes/nature/theme.json';
+
+function webManifest(directory: string): Record<string, { file: string }> {
+  return JSON.parse(readFileSync(resolve(directory, '.vite/manifest.json'), 'utf8'));
+}
+
 async function precachedAssets(page: Page) {
   return page.evaluate(async () => {
     const assets: Record<string, { bytes: number; sha256: string }> = {};
@@ -89,9 +94,18 @@ function startupRequests(context: BrowserContext) {
     const url = new URL(request.url());
     if (url.origin !== new URL(base()).origin) return;
     const file = url.pathname.slice(1);
-    if (isStartupAsset(file)) requested[request.serviceWorker() ? 'worker' : 'page'].add(file);
+    const worker = request.serviceWorker();
+    if (isStartupAsset(file) || (!worker && file === HOME_THEME_MANIFEST))
+      requested[worker ? 'worker' : 'page'].add(file);
   });
   return requested;
+}
+
+function expectHomeRequests(requested: Set<string>, shell: Set<string>, componentStylesheet: string) {
+  const files = [...requested];
+  expect(shell.has(componentStylesheet)).toBe(true);
+  expect([...files].sort()).toEqual([...new Set([...shell, HOME_THEME_MANIFEST])].sort());
+  expect(files.indexOf(componentStylesheet)).toBeGreaterThan(files.indexOf(HOME_THEME_MANIFEST));
 }
 
 async function releaseShell(page: Page, context: BrowserContext, denied: boolean, used: boolean) {
@@ -103,9 +117,14 @@ async function releaseShell(page: Page, context: BrowserContext, denied: boolean
   };
   expect(report.shell.locales.map((locale) => locale.locale)).toEqual(['en-US']);
   const allowed = new Set(report.shell.locales[0]!.files);
+  const componentStylesheet = webManifest(directory)['src/mos.css']!.file;
   await context.route(`${base()}/**`, async (route) => {
     const path = new URL(route.request().url()).pathname.slice(1) || 'index.html';
-    if (allowed.has(path) || /^brand\/riosoma-(?:lockup|wordmark|mascot)(?:-mask)?\.svg$/.test(path))
+    if (
+      allowed.has(path) ||
+      path === componentStylesheet ||
+      /^brand\/riosoma-(?:lockup|wordmark|mascot)(?:-mask)?\.svg$/.test(path)
+    )
       await route.fulfill({ path: resolve(directory, path) });
     else await route.fallback();
   });
@@ -121,6 +140,7 @@ async function releaseShell(page: Page, context: BrowserContext, denied: boolean
   await visit(page, base());
   await expect(page.locator('.rio-home-databases')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
+  await expect(page.locator('html')).toHaveAttribute('data-theme-skin', 'mos');
   await expect(page.locator('.rio-shell__brand .rio-brand')).toBeVisible();
   await expect(page.locator('.rio-shell__brand .rio-brand')).toHaveAttribute('data-variant', 'wordmark');
   // Spending appears when Rio opens in release builds too.
@@ -128,16 +148,19 @@ async function releaseShell(page: Page, context: BrowserContext, denied: boolean
   await page.waitForLoadState('networkidle');
   if (denied) expect(deniedRequests()).toBeGreaterThan(0);
   expect(requested.has('brand/riosoma-wordmark-mask.svg')).toBe(true);
-  expect([...requested].sort()).toEqual([...allowed].sort());
-  const sizes = [...requested].map((file) => ({
-    file,
-    gzip: gzipSync(readFileSync(resolve(directory, file))).length,
-  }));
+  expectHomeRequests(requested, allowed, componentStylesheet);
+  const sizes = [...requested]
+    .filter((file) => file !== HOME_THEME_MANIFEST)
+    .map((file) => ({
+      file,
+      gzip: readFileSync(resolve(directory, `${file}.gz`)).length,
+    }));
   await test.info().attach('release-cold-shell-assets', {
     body: JSON.stringify(sizes),
     contentType: 'application/json',
   });
-  expect(sizes.reduce((sum, asset) => sum + asset.gzip, 0)).toBeLessThanOrEqual(report.shell.budget);
+  const shellGzip = sizes.filter(({ file }) => allowed.has(file)).reduce((sum, asset) => sum + asset.gzip, 0);
+  expect(shellGzip).toBeLessThanOrEqual(report.shell.budget);
 }
 
 for (const [denied, used] of [
@@ -164,6 +187,7 @@ for (const [denied, used] of [
       await visit(home, base());
       await expect(home.locator('.rio-home-databases')).toBeVisible();
       await expect(home.locator('html')).toHaveAttribute('lang', 'fr');
+      await expect(home.locator('html')).toHaveAttribute('data-theme-skin', 'mos');
       // AI spending lives in Rio's panel, so a cold home screen neither shows nor loads it.
       await expect(home.locator('.rio-footprint-pill')).toHaveCount(0);
       await home.evaluate(async () => {
@@ -176,10 +200,7 @@ for (const [denied, used] of [
         shell: { budget: number; locales: Array<{ locale: string; files: string[] }> };
         precache: { budget: number; gzip: number; files: string[] };
       };
-      const manifest = JSON.parse(readFileSync(resolve(directory, '.vite/manifest.json'), 'utf8')) as Record<
-        string,
-        { file: string }
-      >;
+      const manifest = webManifest(directory);
       const catalogs = new Set(
         Object.entries(manifest)
           .filter(([key]) => key.includes('/locales/'))
@@ -193,7 +214,7 @@ for (const [denied, used] of [
         return Boolean(await cache.match(new URL(file, location.origin)));
       }, manifest['src/locales/fr/messages.po?shell']!.file);
       const allowed = new Set(report.shell.locales.find((locale) => locale.locale === 'fr')!.files);
-      expect([...requested.page].sort()).toEqual([...allowed].sort());
+      expectHomeRequests(requested.page, allowed, manifest['src/mos.css']!.file);
       expect(report.precache.files.filter((file) => requested.page.has(file))).toEqual([]);
       // Playwright exposes service-worker request owners only in Chromium.  Every engine must
       // install the exact recovery graph with the actual built contents in its precache.
@@ -202,23 +223,28 @@ for (const [denied, used] of [
         .filter((file) => isStartupAsset(file) && !allowed.has(file))
         .sort();
       expect(workerExtras).toEqual(report.precache.files);
+      // A worker that has already taken control also fetches assets on the page's behalf.
       if (browserName === 'chromium')
-        expect([...requested.worker].filter((file) => !allowed.has(file)).sort()).toEqual(workerExtras);
+        expect([...requested.worker].filter((file) => !requested.page.has(file)).sort()).toEqual(
+          workerExtras,
+        );
       const recoverySizes = workerExtras.map((file) => {
         const contents = readFileSync(resolve(directory, file));
         expect(cached[file]).toEqual({
           bytes: contents.length,
           sha256: createHash('sha256').update(contents).digest('hex'),
         });
-        return { file, gzip: gzipSync(contents).length };
+        return { file, gzip: readFileSync(resolve(directory, `${file}.gz`)).length };
       });
       const recoveryGzip = recoverySizes.reduce((sum, asset) => sum + asset.gzip, 0);
       expect(recoveryGzip).toBe(report.precache.gzip);
       expect(recoveryGzip).toBeLessThanOrEqual(report.precache.budget);
-      const sizes = [...requested.page].map((file) => ({
-        file,
-        gzip: gzipSync(readFileSync(resolve(directory, file))).length,
-      }));
+      const sizes = [...requested.page]
+        .filter((file) => file !== HOME_THEME_MANIFEST)
+        .map((file) => ({
+          file,
+          gzip: readFileSync(resolve(directory, `${file}.gz`)).length,
+        }));
       await test.info().attach('cold-shell-assets', {
         body: JSON.stringify({ page: sizes, workerPrecache: recoverySizes }),
         contentType: 'application/json',

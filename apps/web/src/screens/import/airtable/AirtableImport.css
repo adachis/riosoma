@@ -25,6 +25,11 @@
     color: var(--rio-aa-text-muted);
     font-size: var(--rio-text-sm);
   }
+  .rio-airtable-import__file {
+    display: grid;
+    gap: var(--rio-space-1);
+    font-weight: var(--rio-weight-medium);
+  }
   .rio-airtable-report {
     display: grid;
     gap: var(--rio-space-3);

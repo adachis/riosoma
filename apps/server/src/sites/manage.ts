@@ -1,8 +1,5 @@
 import { sitePreviewRoutes } from './preview.js';
 import { requireSiteQuestions } from './forms.js';
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import { themesRoot } from '../app.js';
 import { AppError, InterfaceId, SiteSettings, type InterfacePage } from '@riosoma/contracts';
 import { ident, query, sql, withTransaction } from '@riosoma/db';
 import type { FastifyInstance } from 'fastify';
@@ -16,6 +13,7 @@ import { loadInterface } from '../data/interfaces/store.js';
 import { parse } from '../http/validate.js';
 import { requirePolicy } from '../org-units/policy.js';
 import { organizationAdmin } from '../org-units/store.js';
+import { knownScheme, themeManifest } from '../themes/catalog.js';
 import { invalid } from './reads.js';
 import { siteAudit, siteView, unavailable, type SiteRow } from './store.js';
 
@@ -37,14 +35,8 @@ export async function siteManagementRoutes(app: FastifyInstance): Promise<void> 
         const actor = requireActor(request);
         const input = method === 'PUT' ? parse(SiteSettings, request.body) : null;
         if (input) {
-          const root = themesRoot(app.ctx.config);
-          if (!root) invalid();
-          const manifest = await readFile(join(root, input.theme.id, 'theme.json'), 'utf8').catch(() => null);
-          if (!manifest) invalid();
-          const theme = z
-            .object({ schemes: z.array(z.object({ id: z.string() })) })
-            .parse(JSON.parse(manifest));
-          if (!theme.schemes.some((scheme) => scheme.id === input.theme.scheme)) invalid();
+          const manifest = await themeManifest(app.ctx.config, input.theme.id);
+          if (!manifest || !knownScheme(manifest, input.theme.scheme)) invalid();
         }
         const { pool, schemas } = dataStore(app.ctx);
         const result = await withTransaction(pool, async (db) => {

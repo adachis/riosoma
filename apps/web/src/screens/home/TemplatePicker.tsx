@@ -72,7 +72,7 @@ export function TemplatePicker({
       <button
         key={template.id}
         type="button"
-        className="rio-template-card"
+        className="rio-template-card rio-card-frame"
         disabled={disabled}
         aria-pressed={selected?.id === template.id}
         onClick={() => onSelect(template)}
@@ -111,11 +111,13 @@ export function TemplatePicker({
                 id: template.id,
                 name: template.name,
                 description: (
-                  <>
+                  <span className="rio-template-picker__option-detail">
                     <DatabaseIcon database={template} />
-                    <span>{template.description}</span>
-                    <span>{template.tables.join(', ')}</span>
-                  </>
+                    <span className="rio-template-picker__option-copy">
+                      <span>{template.description}</span>
+                      <span>{template.tables.join(', ')}</span>
+                    </span>
+                  </span>
                 ),
                 group: template.organization ? 'organization' : categoryOf(template),
                 groupName: template.organization

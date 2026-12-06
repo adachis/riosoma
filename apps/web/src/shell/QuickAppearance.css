@@ -1,0 +1,6 @@
+@layer rio.app {
+  .rio-quick-appearance {
+    display: grid;
+    gap: var(--rio-space-4);
+  }
+}

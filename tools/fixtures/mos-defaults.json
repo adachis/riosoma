@@ -1,0 +1,57 @@
+{
+  "bauhaus": {
+    "defaults": {
+      "light": "werkbund",
+      "dark": "midnight"
+    },
+    "fallback": "werkbund",
+    "aliases": {
+      "terracotta": "werkbund",
+      "neonmoss": "midnight"
+    }
+  },
+  "destiny": {
+    "defaults": {
+      "dark": "destiny"
+    },
+    "fallback": "destiny",
+    "aliases": {}
+  },
+  "gamer": {
+    "defaults": {
+      "dark": "core"
+    },
+    "fallback": "core",
+    "aliases": {
+      "soft-arcade": "vaporwave",
+      "moss": "hydra"
+    }
+  },
+  "maximalist": {
+    "defaults": {
+      "light": "oi-prime",
+      "dark": "noir"
+    },
+    "fallback": "oi-prime",
+    "aliases": {
+      "lime-siren": "oi-prime"
+    }
+  },
+  "sketch": {
+    "defaults": {
+      "light": "field-notes"
+    },
+    "fallback": "field-notes",
+    "aliases": {}
+  },
+  "victorian": {
+    "defaults": {
+      "light": "parlour"
+    },
+    "fallback": "parlour",
+    "aliases": {
+      "gaslight": "menagerie",
+      "absinthe": "pantomime"
+    }
+  }
+}

@@ -102,16 +102,15 @@ export function createEditing<Row>(
     if (!session || session.kind === 'custom') return;
     const rowHeight = hooks.options().rowHeight;
     editorHeight = rowHeight;
+    input.style.setProperty('--rio-grid-editor-row-height', `${rowHeight}px`);
     input.style.blockSize = `${rowHeight}px`;
     if (session.kind === 'multiline') {
       const style = getComputedStyle(input);
       const line = Number.parseFloat(style.lineHeight) || rowHeight;
-      const padding =
-        Number.parseFloat(style.paddingBlockStart) +
-        Number.parseFloat(style.paddingBlockEnd) +
-        Number.parseFloat(style.borderBlockStartWidth) +
-        Number.parseFloat(style.borderBlockEndWidth);
-      editorHeight = Math.max(rowHeight, Math.min(input.scrollHeight + 2, line * 8 + padding));
+      const padding = Number.parseFloat(style.paddingBlockStart) + Number.parseFloat(style.paddingBlockEnd);
+      const border =
+        Number.parseFloat(style.borderBlockStartWidth) + Number.parseFloat(style.borderBlockEndWidth);
+      editorHeight = Math.max(rowHeight, Math.min(input.scrollHeight, line * 8 + padding) + border);
       input.style.blockSize = `${editorHeight}px`;
     }
     hooks.schedule();

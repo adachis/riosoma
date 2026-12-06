@@ -24,15 +24,22 @@ import { createSession, findIdentity } from '../sessions.js';
 import { afterFirstStep, type FirstStepOutcome } from '../mfa/pending.js';
 import { effectivePolicy } from '../../org-units/policy.js';
 import type { FlowFailure } from './oidc.js';
-import { identitiesTable, type ProviderRow } from './store.js';
+import {
+  appleProviderFingerprint,
+  clientFingerprint,
+  identitiesTable,
+  identityScope,
+  lockProvider,
+  type ProviderRow,
+} from './store.js';
 import { acceptInvitationGrants } from '../../data/invitation-grants.js';
 import { restoreInvitationMembership } from '../../data/invitation-membership.js';
 
 /**
  * What every kind of single sign-on shares once a provider has vouched for someone: finding or
  * making their account, opening the session, the attempt limit it shares with password sign-in,
- * and where the browser goes afterward.  OpenID Connect and SAML each check their own protocol and
- * then hand over a `Claimed` identity.
+ * and where the browser goes afterward.  OpenID Connect, SAML, GitHub, and Apple each check
+ * their own protocol and then hand over a `Claimed` identity.
  */
 
 /** Who a provider says someone is, after its protocol's checks. */
@@ -45,6 +52,8 @@ export interface Claimed {
   email: unknown;
   /** Whether the provider vouches for that address */
   emailVerified: boolean;
+  /** A GitHub email lookup failure matters only when verified email is required. */
+  emailFailure?: FlowFailure;
   /** The name for a new account, not yet checked */
   name: unknown;
 }
@@ -109,17 +118,32 @@ class Refused extends Error {
 export async function signInClaimed(
   ctx: AppContext,
   request: FastifyRequest,
-  provider: ProviderRow,
+  verifiedProvider: ProviderRow,
   claimed: Claimed,
 ): Promise<Outcome> {
-  await refuseDemoAuthentication(ctx, { ...claimed, token: claimed.invitationToken });
+  const scope = identityScope(verifiedProvider);
+  await refuseDemoAuthentication(ctx, { ...claimed, ...scope, token: claimed.invitationToken });
   const { pool, schemas } = dataStore(ctx);
   const { app: schema, audit } = authDatabase(ctx);
   try {
     return await withSignInTransaction(pool, async (db) => {
+      let provider = verifiedProvider;
+      if (verifiedProvider.kind === 'apple' || verifiedProvider.kind === 'github') {
+        // Exchange runs outside the transaction.  An edit must commit before this check or wait
+        // until the link and session commit together.
+        const current = await lockProvider(db, schemas, verifiedProvider.id, verifiedProvider.org_id);
+        if (!current?.enabled || current.kind !== verifiedProvider.kind) throw new Refused('sso.unavailable');
+        const fingerprint = current.kind === 'apple' ? appleProviderFingerprint : clientFingerprint;
+        if (fingerprint(current) !== fingerprint(verifiedProvider)) throw new Refused('sso.unavailable');
+        provider = current;
+      }
       await pruneAttempts(db, schema);
       // Two tabs finishing the same first sign-in must not both link or create.
-      await lockKeys(db, [`sso:${tokenHash(`${claimed.issuer}\n${claimed.subject}`)}`]);
+      const lock =
+        provider.kind === 'apple'
+          ? JSON.stringify([claimed.issuer, claimed.subject, scope.appleOrgId, scope.appleTeamId])
+          : `${claimed.issuer}\n${claimed.subject}`;
+      await lockKeys(db, [`sso:${tokenHash(lock)}`]);
       const account = await findAccount(db, schemas, provider, claimed);
       if ('failure' in account) throw new Refused(account.failure);
       const identity = await findIdentity(db, schema, account.userId);
@@ -137,7 +161,15 @@ export async function signInClaimed(
           })
         ).values.requireMfa
       )
-        return afterFirstStep(db, ctx, identity, request, 'sso', provider.id);
+        return afterFirstStep(
+          db,
+          ctx,
+          identity,
+          request,
+          'sso',
+          provider.id,
+          provider.kind === 'apple' ? appleProviderFingerprint(provider) : undefined,
+        );
       const created = await createSession(db, ctx, identity, request, 'sso', provider.id);
       await auditEvent(db, audit, 'auth.sign_in', identity, {
         ip: request.ip,
@@ -171,9 +203,15 @@ async function findAccount(
   claimed: Claimed,
 ): Promise<Account> {
   const identities = identitiesTable(schemas);
+  const { appleOrgId, appleTeamId } = identityScope(provider);
+  const identityKey = sql`issuer = ${claimed.issuer} AND subject = ${claimed.subject}
+    AND apple_org_id = ${appleOrgId} AND apple_team_id = ${appleTeamId}`;
   const users = ident(schemas.app, 'users');
   const memberships = ident(schemas.app, 'memberships');
+  // GitHub user IDs survive OAuth app replacement.  Attribute the link to the app used to sign in.
+  const githubProviderId = provider.kind === 'github' ? provider.id : null;
   if (claimed.invitationToken) {
+    if (claimed.emailFailure) return { failure: claimed.emailFailure };
     const email = Email.safeParse(claimed.email);
     if (
       !email.success ||
@@ -211,9 +249,12 @@ async function findAccount(
     await restoreInvitationMembership(db, schemas, `"${schemas.audit}"`, provider.org_id, invite, user);
     const linked = await query(
       db,
-      sql`INSERT INTO ${identities} (issuer, subject, user_id, provider_id, email, last_used_at)
-      VALUES (${claimed.issuer}, ${claimed.subject}, ${user.id}, ${provider.id}, ${email.data}, clock_timestamp())
-      ON CONFLICT (issuer, subject) DO UPDATE SET last_used_at = clock_timestamp()
+      sql`INSERT INTO ${identities}
+        (issuer, subject, apple_org_id, apple_team_id, user_id, provider_id, email, last_used_at)
+      VALUES (${claimed.issuer}, ${claimed.subject}, ${appleOrgId}, ${appleTeamId},
+        ${user.id}, ${provider.id}, ${email.data}, clock_timestamp())
+      ON CONFLICT (issuer, subject, apple_org_id, apple_team_id) DO UPDATE SET last_used_at = clock_timestamp(),
+        provider_id = COALESCE(${githubProviderId}, ${identities}.provider_id)
       WHERE ${identities}.user_id = EXCLUDED.user_id RETURNING user_id`,
     );
     if (!linked.rowCount) return { failure: 'sso.noAccount' };
@@ -225,23 +266,27 @@ async function findAccount(
     });
     return { userId: user.id, how: 'created' };
   }
+  const knownLink = sql`SELECT i.user_id, u.deactivated_at IS NOT NULL AS deactivated
+    FROM ${identities} i JOIN ${users} u ON u.id = i.user_id
+    WHERE ${identityKey}`;
+  // Lock the link during a GitHub app switch in case the previous provider is being removed.
   const known = await query<{ user_id: string; deactivated: boolean }>(
     db,
-    sql`SELECT i.user_id, u.deactivated_at IS NOT NULL AS deactivated
-    FROM ${identities} i JOIN ${users} u ON u.id = i.user_id
-    WHERE i.issuer = ${claimed.issuer} AND i.subject = ${claimed.subject}`,
+    githubProviderId ? sql`${knownLink} FOR UPDATE OF i` : knownLink,
   );
   const identity = known.rows[0];
   if (identity) {
     if (identity.deactivated) return { failure: 'sso.deactivated' };
     await query(
       db,
-      sql`UPDATE ${identities} SET last_used_at = clock_timestamp()
-      WHERE issuer = ${claimed.issuer} AND subject = ${claimed.subject}`,
+      sql`UPDATE ${identities} SET last_used_at = clock_timestamp(),
+        provider_id = COALESCE(${githubProviderId}, provider_id)
+      WHERE ${identityKey}`,
     );
     return { userId: identity.user_id, how: 'known' };
   }
 
+  if (claimed.emailFailure) return { failure: claimed.emailFailure };
   const email = Email.safeParse(claimed.email);
   const verified = email.success && claimed.emailVerified;
   // Distinct subjects can share an address, so serialize provisioning before the member lookup.
@@ -250,8 +295,9 @@ async function findAccount(
   const link = async (userId: string) =>
     query(
       db,
-      sql`INSERT INTO ${identities} (issuer, subject, user_id, provider_id, email, last_used_at)
-      VALUES (${claimed.issuer}, ${claimed.subject}, ${userId}, ${provider.id},
+      sql`INSERT INTO ${identities}
+        (issuer, subject, apple_org_id, apple_team_id, user_id, provider_id, email, last_used_at)
+      VALUES (${claimed.issuer}, ${claimed.subject}, ${appleOrgId}, ${appleTeamId}, ${userId}, ${provider.id},
         ${email.success ? email.data : null}, clock_timestamp())`,
     );
 

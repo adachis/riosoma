@@ -9,6 +9,7 @@ import {
   defaultIssue,
   fieldDefault,
   newId,
+  normalizeViewConfigTheme,
   type FormSettings,
   type PublicForm,
   type PublicFormLink,
@@ -188,7 +189,7 @@ export async function loadLiveForm(db: Queryable, schemas: DataSchemas, formId: 
     viewId: row.view_id,
     viewName: row.view_name,
     // Parsing fills defaults added since the view was saved.
-    form: GridConfig.parse(row.config ?? {}).form,
+    form: GridConfig.parse(normalizeViewConfigTheme(row.config ?? {})).form,
     databaseSettings: row.settings,
     sharerId: row.created_by,
     hasUnits: row.theme_policy_relevant,

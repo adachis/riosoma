@@ -1,0 +1,2591 @@
+{
+  "art-deco": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Bungee+Shade:wght@400&family=Cinzel+Decorative:wght@400;700;900&family=Josefin+Sans:ital,wght@0,100..700;1,100..700&family=Josefin+Slab:ital,wght@0,100..700;1,100..700&family=Limelight:wght@400&family=Monoton:wght@400&family=Poiret+One:wght@400&family=Rye:wght@400&display=swap",
+        {
+          "Josefin Sans": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,300..700;1,300..600&family=Cormorant+Garamond:ital,wght@0,300..700;1,300..600&family=IBM+Plex+Mono:wght@400;500&display=swap",
+        {
+          "Jost": [
+            [
+              "normal",
+              400
+            ]
+          ],
+          "IBM Plex Mono": [
+            [
+              "normal",
+              400
+            ],
+            [
+              "normal",
+              500
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400&display=swap",
+        {
+          "Cormorant Garamond": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "button-font": "var(--ds-font-display)",
+      "tracking": "var(--deco-tracking-display)",
+      "case": "uppercase",
+      "button": "transparent",
+      "field": "var(--ds-sunken)",
+      "shadow-button": "none",
+      "shadow-field": "var(--deco-engrave)",
+      "shadow-press": "var(--deco-engrave)",
+      "panel-frame": "var(--ds-shadow-1), inset 0 0 0 calc(var(--deco-frame-gap) + var(--ds-border-width)) var(--deco-hairline)",
+      "chrome-image": "linear-gradient(90deg, transparent 0, var(--ds-accent-ring) 50%, transparent 100%)",
+      "chrome-size": "100% var(--deco-gilt-bar)",
+      "active-rule": "var(--deco-gilt-bar)"
+    },
+    "fontSubstitutions": {
+      "-apple-system": "system-ui",
+      "Consolas": "ui-monospace",
+      "Georgia": "serif",
+      "SF Mono": "ui-monospace",
+      "Times New Roman": "serif"
+    }
+  },
+  "art-nouveau": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Berkshire+Swash:wght@400&family=Bodoni+Moda:ital,wght@0,400..900;1,400..900&family=Cinzel+Decorative:wght@400;700;900&family=Grenze+Gotisch:wght@100..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap",
+        {
+          "Berkshire Swash": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Allerta+Stencil:wght@400&family=Berkshire+Swash:wght@400&family=Bree+Serif:wght@400&family=Bungee+Outline:wght@400&family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&family=DM+Serif+Display:ital,wght@0,400;1,400&family=EB+Garamond:ital,wght@0,400..800;1,400..800&family=Grenze+Gotisch:wght@100..900&family=Josefin+Sans:ital,wght@0,100..700;1,100..700&family=Righteous:wght@400&display=swap",
+        {
+          "Bree Serif": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400&display=swap",
+        {
+          "Cormorant Garamond": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400&display=swap",
+        {
+          "EB Garamond": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital,wght@0,400;1,400&family=Dancing+Script:wght@400..700&family=Josefin+Sans:ital,wght@0,100..700;1,100..700&family=Londrina+Sketch:wght@400&family=Sacramento:wght@400&family=Yeseva+One:wght@400&display=swap",
+        {
+          "Josefin Sans": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "linear-gradient(90deg, transparent, var(--ds-series-2), var(--ds-accent-ring), var(--ds-series-2), transparent)",
+      "chrome-size": "100% 4px",
+      "panel-frame": "var(--rio-skin-shadow-panel), inset 0 0 0 1px var(--ds-divider)"
+    },
+    "fontSubstitutions": {
+      "Consolas": "ui-monospace",
+      "Courier New": "ui-monospace",
+      "Georgia": "serif",
+      "SF Mono": "ui-monospace",
+      "Times New Roman": "serif",
+      "Avenir Next": "system-ui"
+    },
+    "fontSubsets": {
+      "Cormorant Garamond": [
+        "latin"
+      ]
+    }
+  },
+  "bauhaus": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Allerta+Stencil:wght@400&family=Barlow+Condensed:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Bungee+Hairline:wght@400&family=Bungee+Outline:wght@400&family=Josefin+Sans:ital,wght@0,100..700;1,100..700&family=League+Spartan:wght@100..900&family=Outfit:wght@100..900&display=swap",
+        {
+          "Outfit": [
+            [
+              "normal",
+              400
+            ]
+          ],
+          "Barlow Condensed": [
+            [
+              "normal",
+              400
+            ],
+            [
+              "normal",
+              700
+            ]
+          ],
+          "League Spartan": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap",
+        {
+          "Space Mono": [
+            [
+              "normal",
+              400
+            ],
+            [
+              "normal",
+              700
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital,wght@0,400;1,400&family=Dancing+Script:wght@400..700&family=Josefin+Sans:ital,wght@0,100..700;1,100..700&family=Londrina+Sketch:wght@400&family=Sacramento:wght@400&family=Yeseva+One:wght@400&display=swap",
+        {
+          "Josefin Sans": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "tracking": "var(--bh-title-track)",
+      "case": "uppercase",
+      "ui-weight": "700",
+      "shadow-field": "none",
+      "shadow-press": "none",
+      "panel-frame": "var(--ds-shadow-1)",
+      "chrome-image": "linear-gradient(90deg, var(--ds-series-1) 0 33.33%, var(--ds-series-2) 33.33% 66.67%, var(--ds-series-3) 66.67%)",
+      "check-cross": "block",
+      "check-tick": "none",
+      "check-size": "var(--bh-check-sz)",
+      "switch-width": "var(--bh-switch-w)",
+      "switch-height": "var(--bh-switch-h)",
+      "switch-knob": "var(--bh-switch-knob)",
+      "switch-on": "var(--ds-series-2)",
+      "switch-ink": "var(--ds-text-selected)",
+      "toast-width": "var(--bh-toast-bar)",
+      "toast-bg": "var(--ds-text-primary)",
+      "toast-ink": "var(--ds-canvas)",
+      "toast-muted": "var(--ds-canvas)",
+      "toast-use-ink": "var(--ds-canvas)",
+      "shadow-toast": "var(--bh-shadow-toast)"
+    },
+    "fontSubstitutions": {
+      "Arial": "system-ui",
+      "Century Gothic": "system-ui",
+      "Corbert": "Outfit",
+      "Dekart": "Allerta Stencil",
+      "Finis Grotesk": "League Spartan",
+      "Finis Grotesk Cd": "Barlow Condensed",
+      "Futura": "system-ui",
+      "Geobau": "Josefin Sans",
+      "Georgia": "serif",
+      "Helvetica Neue": "system-ui",
+      "Menlo": "ui-monospace",
+      "Red Thinker": "Josefin Sans",
+      "SFMono-Regular": "ui-monospace"
+    },
+    "fontSubsets": {
+      "Josefin Sans": [
+        "latin"
+      ],
+      "League Spartan": [
+        "latin"
+      ]
+    }
+  },
+  "bitpixel": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500;700&display=swap",
+        {
+          "IBM Plex Sans": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&display=swap",
+        {
+          "JetBrains Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&display=swap",
+        {
+          "Space Grotesk": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "repeating-linear-gradient(90deg, var(--ds-accent-ring) 0 12px, transparent 12px 16px)",
+      "chrome-size": "100% 2px",
+      "case": "uppercase",
+      "tracking": "var(--ds-eyebrow-tracking)"
+    },
+    "fontSubstitutions": {
+      "Consolas": "ui-monospace",
+      "Menlo": "ui-monospace",
+      "SFMono-Regular": "ui-monospace"
+    }
+  },
+  "boho": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital,wght@0,400;1,400&family=Dancing+Script:wght@400..700&family=Josefin+Sans:ital,wght@0,100..700;1,100..700&family=Londrina+Sketch:wght@400&family=Sacramento:wght@400&family=Yeseva+One:wght@400&display=swap",
+        {
+          "DM Serif Display": [
+            [
+              "normal",
+              400
+            ]
+          ],
+          "Josefin Sans": [
+            [
+              "normal",
+              400
+            ]
+          ],
+          "Yeseva One": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&family=Spectral:ital,wght@0,300;0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap",
+        {
+          "Figtree": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&display=swap",
+        {
+          "JetBrains Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "repeating-linear-gradient(45deg, var(--ds-series-2) 0 3px, var(--ds-series-3) 3px 6px)",
+      "chrome-size": "100% 3px"
+    },
+    "fontSubstitutions": {
+      "-apple-system": "system-ui",
+      "Boho Display": "Yeseva One",
+      "Boho Editorial": "DM Serif Display",
+      "Boho Label": "Josefin Sans",
+      "Boho Script": "Sacramento",
+      "Georgia": "serif",
+      "Menlo": "ui-monospace",
+      "Segoe UI": "system-ui"
+    }
+  },
+  "brutalist": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Allerta+Stencil:wght@400&family=Anton:wght@400&family=Barlow+Condensed:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Dela+Gothic+One:wght@400&family=Fredoka:wght@300..700&family=Orbitron:wght@400..900&family=Outfit:wght@100..900&family=Teko:wght@300..700&display=swap",
+        {
+          "Barlow Condensed": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Unbounded:wght@400&display=swap",
+        {
+          "Unbounded": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "linear-gradient(90deg, var(--ds-text-primary) 0 85%, var(--ds-accent-ring) 85%)",
+      "chrome-size": "100% 3px",
+      "case": "uppercase",
+      "tracking": "var(--ds-eyebrow-tracking)"
+    },
+    "fontSubstitutions": {
+      "Arial": "system-ui",
+      "Arial Narrow": "system-ui",
+      "Consolas": "ui-monospace",
+      "Courier New": "ui-monospace",
+      "Helvetica": "system-ui",
+      "Helvetica Neue": "system-ui",
+      "Menlo": "ui-monospace",
+      "SF Mono": "ui-monospace",
+      "Times": "serif",
+      "Times New Roman": "serif"
+    }
+  },
+  "brutalist-neo": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&display=swap",
+        {
+          "DM Mono": [
+            [
+              "normal",
+              400
+            ]
+          ],
+          "Space Grotesk": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Allerta+Stencil:wght@400&family=Anton:wght@400&family=Barlow+Condensed:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Dela+Gothic+One:wght@400&family=Fredoka:wght@300..700&family=Orbitron:wght@400..900&family=Outfit:wght@100..900&family=Teko:wght@300..700&display=swap",
+        {
+          "Dela Gothic One": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "linear-gradient(90deg, var(--ds-accent-ring) 0 72%, var(--ds-text-primary) 72%)",
+      "chrome-size": "100% 4px",
+      "case": "uppercase",
+      "tracking": "var(--ds-eyebrow-tracking)",
+      "shadow-press": "none"
+    },
+    "fontSubstitutions": {
+      "-apple-system": "system-ui",
+      "Arial Black": "system-ui",
+      "Arial Narrow": "system-ui",
+      "Consolas": "ui-monospace",
+      "SF Mono": "ui-monospace"
+    }
+  },
+  "bubble": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,300..1000;1,300..1000&family=Baloo+2:wght@400..800&display=swap",
+        {
+          "Baloo 2": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&display=swap",
+        {
+          "JetBrains Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Baloo+2:wght@400..800&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&family=Manrope:wght@200..800&display=swap",
+        {
+          "Manrope": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "radial-gradient(circle, var(--ds-series-1) 0 1.5px, transparent calc(1.5px + 0.25px))",
+      "chrome-size": "10px 4px"
+    },
+    "fontSubstitutions": {
+      "-apple-system": "system-ui",
+      "Arial Rounded MT Bold": "system-ui",
+      "Consolas": "ui-monospace",
+      "SF Mono": "ui-monospace"
+    }
+  },
+  "chillhop": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@200..800&family=Limelight:wght@400&display=swap",
+        {
+          "Bricolage Grotesque": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&family=Spectral:ital,wght@0,300;0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap",
+        {
+          "Figtree": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&family=Silkscreen:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap",
+        {
+          "IBM Plex Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "linear-gradient(90deg, var(--ds-series-3), var(--ds-series-2), var(--ds-series-1))",
+      "chrome-size": "100% 2px"
+    },
+    "fontSubstitutions": {
+      "-apple-system": "system-ui",
+      "Georgia": "serif",
+      "Menlo": "ui-monospace",
+      "Segoe UI": "system-ui",
+      "SFMono-Regular": "ui-monospace",
+      "Trebuchet MS": "system-ui"
+    }
+  },
+  "destiny": {
+    "fontSources": [],
+    "profile": {
+      "chrome-image": "linear-gradient(90deg, var(--ds-series-1), var(--ds-series-2), var(--ds-series-3))",
+      "chrome-size": "100% 2px"
+    },
+    "fontSubstitutions": {
+      "-apple-system": "system-ui",
+      "BlinkMacSystemFont": "system-ui",
+      "Consolas": "ui-monospace",
+      "Helvetica Neue": "system-ui",
+      "Menlo": "ui-monospace",
+      "SF Mono": "ui-monospace",
+      "SF Pro Display": "system-ui",
+      "SF Pro Text": "system-ui"
+    }
+  },
+  "diagram": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Archivo:wght@400..900&display=swap",
+        {
+          "Archivo": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&family=Silkscreen:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap",
+        {
+          "IBM Plex Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "repeating-linear-gradient(90deg, var(--ds-divider) 0 1px, transparent 1px 8px)",
+      "chrome-size": "100% 3px",
+      "case": "uppercase",
+      "tracking": "var(--ds-eyebrow-tracking)"
+    },
+    "fontSubstitutions": {
+      "Consolas": "ui-monospace",
+      "Helvetica": "system-ui",
+      "Helvetica Neue": "system-ui",
+      "Menlo": "ui-monospace"
+    }
+  },
+  "document": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Familjen+Grotesk:ital,wght@0,400..700;1,400..700&family=Hanken+Grotesk:ital,wght@0,300..800;1,300..800&family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap",
+        {
+          "Familjen Grotesk": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Antonio:wght@100..700&family=Hanken+Grotesk:ital,wght@0,100..900;1,100..900&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap",
+        {
+          "Hanken Grotesk": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&family=Silkscreen:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap",
+        {
+          "IBM Plex Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "repeating-linear-gradient(0deg, var(--ds-divider) 0 1px, transparent 1px 3px)",
+      "chrome-size": "100% 4px",
+      "case": "uppercase",
+      "tracking": "var(--ds-eyebrow-tracking)"
+    },
+    "fontSubstitutions": {
+      "Arial": "system-ui",
+      "Helvetica Neue": "system-ui",
+      "Menlo": "ui-monospace"
+    }
+  },
+  "fashion": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@400..900&display=swap",
+        {
+          "Bodoni Moda": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Antonio:wght@100..700&family=Hanken+Grotesk:ital,wght@0,100..900;1,100..900&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap",
+        {
+          "Hanken Grotesk": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@400&display=swap",
+        {
+          "Source Serif 4": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "linear-gradient(90deg, var(--ds-text-primary) 0 78%, transparent 78% 80%, var(--ds-text-primary) 80%)",
+      "chrome-size": "100% 1px"
+    },
+    "fontSubstitutions": {
+      "Arial": "system-ui",
+      "Bodoni 72": "Bodoni Moda",
+      "Didot": "Bodoni Moda",
+      "Georgia": "serif",
+      "Helvetica Neue": "system-ui",
+      "Inter Tight": "Hanken Grotesk",
+      "Newsreader": "Source Serif 4"
+    }
+  },
+  "filigree": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@400..900&display=swap",
+        {
+          "Bodoni Moda": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Allerta+Stencil:wght@400&family=Anton:wght@400&family=Barlow+Condensed:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Dela+Gothic+One:wght@400&family=Fredoka:wght@300..700&family=Orbitron:wght@400..900&family=Outfit:wght@100..900&family=Teko:wght@300..700&display=swap",
+        {
+          "Outfit": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap",
+        {
+          "Space Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "linear-gradient(90deg, transparent, var(--ds-accent-ring), transparent)",
+      "chrome-size": "100% 2px",
+      "panel-frame": "var(--rio-skin-shadow-panel), inset 0 0 0 1px var(--ds-divider)"
+    },
+    "fontSubstitutions": {
+      "Arial": "system-ui",
+      "Georgia": "serif",
+      "Helvetica Neue": "system-ui",
+      "Menlo": "ui-monospace"
+    }
+  },
+  "funos": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&display=swap",
+        {
+          "DM Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&family=Spectral:ital,wght@0,300;0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap",
+        {
+          "Figtree": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Antonio:wght@100..700&family=Hanken+Grotesk:ital,wght@0,100..900;1,100..900&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap",
+        {
+          "Hanken Grotesk": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "linear-gradient(90deg, var(--ds-series-1) 0 30%, var(--ds-series-2) 30% 60%, var(--ds-series-3) 60%)",
+      "chrome-size": "100% 4px",
+      "shadow-press": "none"
+    },
+    "fontSubstitutions": {
+      "Menlo": "ui-monospace"
+    }
+  },
+  "gamer": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Michroma&family=Oxanium:wght@400;500;600;700;800&family=Exo+2:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=JetBrains+Mono:wght@400;500;700&display=swap",
+        {
+          "Exo 2": [
+            [
+              "normal",
+              400
+            ]
+          ],
+          "Michroma": [
+            [
+              "normal",
+              400
+            ]
+          ],
+          "Oxanium": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&display=swap",
+        {
+          "JetBrains Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "repeating-linear-gradient(135deg, var(--ds-accent-ring) 0 9px, transparent 9px 13px)",
+      "chrome-size": "100% 3px",
+      "case": "uppercase",
+      "tracking": "var(--ds-eyebrow-tracking)"
+    },
+    "fontSubstitutions": {
+      "-apple-system": "system-ui",
+      "SF Mono": "ui-monospace"
+    }
+  },
+  "glitch": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Azeret+Mono:wght@300;400;500;600;700&display=swap",
+        {
+          "Archivo Black": [
+            [
+              "normal",
+              400
+            ]
+          ],
+          "Azeret Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "linear-gradient(90deg, var(--ds-series-1) 0 41%, transparent 41% 43%, var(--ds-series-2) 43% 73%, var(--ds-series-3) 73%)",
+      "chrome-size": "100% 2px",
+      "case": "uppercase",
+      "tracking": "var(--ds-eyebrow-tracking)"
+    },
+    "schemeIds": {
+      "glitch-bulletin": "bulletin-light",
+      "glitch-beacon": "beacon-light",
+      "glitch-kiosk": "kiosk-light"
+    },
+    "fontSubstitutions": {
+      "Arial Black": "system-ui",
+      "Impact": "system-ui",
+      "Menlo": "ui-monospace",
+      "SF Mono": "ui-monospace"
+    }
+  },
+  "graffiti": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap",
+        {
+          "Anton": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Archivo:wght@400..900&display=swap",
+        {
+          "Archivo": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Azeret+Mono:wght@300;400;500;600;700&display=swap",
+        {
+          "Archivo Black": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Bangers:wght@400&family=Rock+Salt:wght@400&family=Rubik+Broken+Fax:wght@400&family=Rubik+Dirt:wght@400&family=Rubik+Spray+Paint:wght@400&family=Rubik+Wet+Paint:wght@400&family=Sedgwick+Ave+Display:wght@400&display=swap",
+        {
+          "Sedgwick Ave Display": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap",
+        {
+          "Space Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "radial-gradient(circle, var(--ds-accent-ring) 0 1px, transparent calc(1px + 0.25px))",
+      "chrome-size": "5px 4px",
+      "shadow-press": "none"
+    },
+    "schemeIds": {
+      "graffiti-riot": "riot-light",
+      "graffiti-riot-dark": "riot",
+      "graffiti-spectrum": "spectrum-light",
+      "graffiti-spectrum-dark": "spectrum",
+      "graffiti-midnight": "midnight-light",
+      "graffiti-midnight-dark": "midnight",
+      "graffiti-alarm": "alarm-light",
+      "graffiti-alarm-dark": "alarm",
+      "graffiti-peach": "peach-light",
+      "graffiti-peach-dark": "peach",
+      "graffiti-slate": "slate-light",
+      "graffiti-slate-dark": "slate",
+      "graffiti-mint": "mint-light",
+      "graffiti-mint-dark": "mint",
+      "graffiti-neon": "neon-light",
+      "graffiti-neon-dark": "neon",
+      "graffiti-bubble": "bubble-light",
+      "graffiti-bubble-dark": "bubble",
+      "graffiti-lagoon": "lagoon-light",
+      "graffiti-lagoon-dark": "lagoon",
+      "graffiti-cobalt": "cobalt-light",
+      "graffiti-cobalt-dark": "cobalt",
+      "graffiti-sage": "sage-light",
+      "graffiti-sage-dark": "sage"
+    },
+    "fontSubstitutions": {
+      "-apple-system": "system-ui",
+      "Boy Graffiti": "Rubik Spray Paint",
+      "Comic Sans MS": "cursive",
+      "Courier New": "ui-monospace",
+      "Impact": "system-ui"
+    }
+  },
+  "groovy": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,100..900;1,100..900&family=Lobster:wght@400&family=Luckiest+Guy:wght@400&family=Modak:wght@400&family=Rye:wght@400&family=Ultra:wght@400&display=swap",
+        {
+          "Fraunces": [
+            [
+              "normal",
+              400
+            ]
+          ],
+          "Luckiest Guy": [
+            [
+              "normal",
+              400
+            ]
+          ],
+          "Modak": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap",
+        {
+          "Space Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Grenze+Gotisch:wght@100..900&family=Ultra:wght@400&family=Vast+Shadow:wght@400&display=swap",
+        {
+          "Ultra": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "repeating-linear-gradient(45deg, var(--ds-series-1) 0 9px, var(--ds-series-3) 9px 18px)",
+      "chrome-size": "100% 5px"
+    },
+    "fontSubstitutions": {
+      "Arial Rounded MT Bold": "system-ui",
+      "Brush Script MT": "cursive",
+      "Consolas": "ui-monospace",
+      "Georgia": "serif",
+      "Segoe UI": "system-ui",
+      "SF Mono": "ui-monospace"
+    }
+  },
+  "holographic": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&display=swap",
+        {
+          "JetBrains Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,100..1000;1,100..1000&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap",
+        {
+          "Plus Jakarta Sans": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Unbounded:wght@400&display=swap",
+        {
+          "Unbounded": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "linear-gradient(90deg, var(--ds-series-1), var(--ds-series-3), var(--ds-series-5), var(--ds-series-1))",
+      "chrome-size": "100% 4px"
+    },
+    "schemeIds": {
+      "holographic-spectral-dark": "spectral",
+      "holographic-midnight-dark": "midnight",
+      "holographic-ultraviolet-dark": "ultraviolet",
+      "holographic-signal-dark": "signal",
+      "holographic-apricot-dark": "apricot",
+      "holographic-terracotta-dark": "terracotta",
+      "holographic-lagoon-dark": "lagoon",
+      "holographic-foliage-dark": "foliage",
+      "holographic-bubblegum-dark": "bubblegum",
+      "holographic-reef-dark": "reef",
+      "holographic-sandstone-dark": "sandstone",
+      "holographic-sage-dark": "sage",
+      "holographic-spectral": "spectral-light",
+      "holographic-midnight": "midnight-light",
+      "holographic-ultraviolet": "ultraviolet-light",
+      "holographic-signal": "signal-light",
+      "holographic-apricot": "apricot-light",
+      "holographic-terracotta": "terracotta-light",
+      "holographic-lagoon": "lagoon-light",
+      "holographic-foliage": "foliage-light",
+      "holographic-bubblegum": "bubblegum-light",
+      "holographic-reef": "reef-light",
+      "holographic-sandstone": "sandstone-light",
+      "holographic-sage": "sage-light"
+    },
+    "fontSubstitutions": {
+      "Arial Black": "system-ui",
+      "Consolas": "ui-monospace",
+      "Segoe UI": "system-ui",
+      "SF Mono": "ui-monospace"
+    }
+  },
+  "industrial": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Martian+Mono:wght@300;400;500&display=swap",
+        {
+          "Martian Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&family=Roboto+Condensed:ital,wght@0,100..900;1,100..900&display=swap",
+        {
+          "Roboto": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400..700&display=swap",
+        {
+          "Roboto Condensed": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "repeating-linear-gradient(135deg, var(--ds-accent-ring) 0 6px, var(--ds-text-primary) 6px 12px)",
+      "chrome-size": "100% 3px",
+      "case": "uppercase",
+      "tracking": "var(--ds-eyebrow-tracking)",
+      "button-font": "var(--ds-font-chrome)"
+    },
+    "fontSubstitutions": {
+      "Univers Next Pro": "Roboto",
+      "Univers Next Pro Cond": "Roboto Condensed"
+    },
+    "legacyId": "industrial-retrofuturism",
+    "fontRoles": {
+      "--ds-font-chrome": "\"Roboto Condensed\", sans-serif"
+    }
+  },
+  "japandi": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400&display=swap",
+        {
+          "EB Garamond": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Martian+Mono:wght@300;400;500&display=swap",
+        {
+          "Martian Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500&display=swap",
+        {
+          "Shippori Mincho": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Outfit:wght@400&display=swap",
+        {
+          "Outfit": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "linear-gradient(90deg, var(--ds-divider) 0 92%, var(--ds-accent-ring) 92%)",
+      "chrome-size": "100% 1px"
+    },
+    "fontSubstitutions": {
+      "Arial": "system-ui",
+      "Georgia": "serif",
+      "Helvetica": "system-ui",
+      "Helvetica Neue": "system-ui",
+      "Hiragino Mincho ProN": "serif",
+      "Menlo": "ui-monospace",
+      "SF Mono": "ui-monospace",
+      "Yu Mincho": "serif"
+    },
+    "paletteRoles": {
+      "japandi-sakura": {
+        "sidebar": "var(--ds-panel-solid)",
+        "table-header": "var(--ds-panel-solid)"
+      }
+    }
+  },
+  "jmds": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Archivo:wght@400..900&display=swap",
+        {
+          "Archivo": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap",
+        {
+          "Space Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Archivo+Expanded:wght@400;500;600;700;800;900&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Zen+Old+Mincho:wght@400;600;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap",
+        {
+          "Zen Kaku Gothic New": [
+            [
+              "normal",
+              400
+            ]
+          ],
+          "Zen Old Mincho": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "linear-gradient(90deg, var(--ds-accent-ring) 0 24%, var(--ds-divider) 24%)",
+      "chrome-size": "100% 2px",
+      "case": "uppercase",
+      "tracking": "var(--ds-eyebrow-tracking)"
+    },
+    "fontSubstitutions": {
+      "Georgia": "serif"
+    }
+  },
+  "kawaii": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,300..1000;1,300..1000&family=Baloo+2:wght@400..800&display=swap",
+        {
+          "Baloo 2": [
+            [
+              "normal",
+              400
+            ]
+          ],
+          "Nunito": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Berkshire+Swash:wght@400&family=Cabin+Sketch:wght@400;700&family=Cormorant+Unicase:wght@300;400;500;600;700&family=Londrina+Sketch:wght@400&family=Londrina+Solid:wght@100;300;400;900&family=Rye:wght@400&family=Shantell+Sans:ital,wght@0,300..800;1,300..800&display=swap",
+        {
+          "Londrina Solid": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "radial-gradient(circle, var(--ds-series-2) 0 1.25px, transparent calc(1.25px + 0.25px))",
+      "chrome-size": "8px 4px",
+      "accent-font": "var(--kw-font-heavy)"
+    },
+    "fontSubstitutions": {
+      "Consolas": "ui-monospace",
+      "Kawaii Heavy": "Londrina Solid",
+      "Menlo": "ui-monospace",
+      "SFMono-Regular": "ui-monospace"
+    }
+  },
+  "london": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Archivo:wght@400..900&display=swap",
+        {
+          "Archivo": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Antonio:wght@100..700&family=Hanken+Grotesk:ital,wght@0,100..900;1,100..900&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap",
+        {
+          "Hanken Grotesk": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&family=Silkscreen:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap",
+        {
+          "IBM Plex Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "linear-gradient(90deg, var(--ds-accent-ring) 0 33%, var(--ds-series-2) 33% 66%, var(--ds-text-primary) 66%)",
+      "chrome-size": "100% 3px",
+      "case": "uppercase",
+      "tracking": "var(--ds-eyebrow-tracking)",
+      "chrome": "var(--ds-panel-solid)"
+    },
+    "fontSubstitutions": {
+      "Menlo": "ui-monospace",
+      "SFMono-Regular": "ui-monospace"
+    }
+  },
+  "magazine": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Archivo:wght@400..900&display=swap",
+        {
+          "Archivo": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&display=swap",
+        {
+          "JetBrains Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400&display=swap",
+        {
+          "Libre Baskerville": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@200..700&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap",
+        {
+          "Oswald": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400..900&display=swap",
+        {
+          "Playfair Display": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "linear-gradient(90deg, var(--ds-divider) 0 15%, transparent 15% 85%, var(--ds-divider) 85%)",
+      "chrome-size": "100% 2px"
+    },
+    "fontSubstitutions": {
+      "Arial": "system-ui",
+      "Arial Narrow": "system-ui",
+      "Georgia": "serif",
+      "Helvetica Neue": "system-ui"
+    },
+    "fontSubsets": {
+      "Libre Baskerville": [
+        "latin"
+      ],
+      "Oswald": [
+        "latin"
+      ],
+      "Playfair Display": [
+        "latin"
+      ]
+    }
+  },
+  "maximalist": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@200..800&family=Limelight:wght@400&display=swap",
+        {
+          "Bricolage Grotesque": [
+            [
+              "normal",
+              400
+            ]
+          ],
+          "Limelight": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap",
+        {
+          "Space Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "repeating-linear-gradient(45deg, var(--ds-series-1) 0 5px, var(--ds-series-4) 5px 10px)",
+      "chrome-size": "100% 4px",
+      "case": "uppercase",
+      "tracking": "var(--ds-eyebrow-tracking)"
+    },
+    "fontSubstitutions": {
+      "Anegra": "Limelight",
+      "Arial Black": "system-ui",
+      "Banky Sans": "Bricolage Grotesque",
+      "Helvetica": "system-ui",
+      "Helvetica Neue": "system-ui",
+      "Impact": "system-ui"
+    },
+    "panelCanvas": [
+      "maximalist-prime",
+      "maximalist-violet-shock",
+      "maximalist-geo-riot"
+    ],
+    "schemeIds": {
+      "maximalist-prime": "oi-prime"
+    }
+  },
+  "midcentury": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Azeret+Mono:wght@300;400;500;600;700&display=swap",
+        {
+          "Archivo Black": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,300..700;1,300..600&family=Cormorant+Garamond:ital,wght@0,300..700;1,300..600&family=IBM+Plex+Mono:wght@400;500&display=swap",
+        {
+          "Jost": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap",
+        {
+          "Space Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&family=Archivo+Black&family=Anton&family=Grand+Hotel&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap",
+        {
+          "Grand Hotel": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "linear-gradient(90deg, var(--ds-series-1) 0 25%, var(--ds-series-2) 25% 40%, var(--ds-series-3) 40% 65%, var(--ds-series-4) 65%)",
+      "chrome-size": "100% 4px",
+      "accent-font": "var(--mc-font-script)"
+    },
+    "fontSubstitutions": {
+      "Brush Script MT": "cursive",
+      "Century Gothic": "system-ui",
+      "Consolas": "ui-monospace",
+      "Futura": "system-ui",
+      "Georgia": "serif"
+    }
+  },
+  "mos": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&family=Silkscreen:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap",
+        {
+          "IBM Plex Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500;700&display=swap",
+        {
+          "IBM Plex Sans": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "linear-gradient(90deg, var(--ds-accent-ring) 0 36%, var(--ds-text-primary) 36%)",
+      "chrome-size": "100% 2px",
+      "chrome": "var(--ds-overlay-solid)"
+    },
+    "fontSubstitutions": {
+      "Georgia": "serif",
+      "Times New Roman": "serif"
+    },
+    "panelCanvas": [
+      "mono",
+      "suika"
+    ]
+  },
+  "museo": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Martian+Mono:wght@300;400;500&display=swap",
+        {
+          "Martian Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Public+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Martian+Mono:wght@300;400;500;600&display=swap",
+        {
+          "Public Sans": [
+            [
+              "normal",
+              400
+            ]
+          ],
+          "Syne": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "linear-gradient(90deg, var(--ds-divider) 0 94%, var(--ds-accent-ring) 94%)",
+      "chrome-size": "100% 2px"
+    },
+    "fontSubstitutions": {
+      "Arial": "system-ui",
+      "Georgia": "serif",
+      "Helvetica": "system-ui",
+      "SFMono-Regular": "ui-monospace"
+    }
+  },
+  "nature": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,100..1000;1,100..1000&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap",
+        {
+          "DM Sans": [
+            [
+              "normal",
+              400
+            ]
+          ],
+          "Plus Jakarta Sans": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "linear-gradient(90deg, var(--ds-series-2), var(--ds-series-3), var(--ds-series-4))",
+      "chrome-size": "100% 2px"
+    },
+    "fontSubstitutions": {
+      "Consolas": "ui-monospace",
+      "Menlo": "ui-monospace",
+      "Nature Display": "Plus Jakarta Sans",
+      "Nature Text": "DM Sans",
+      "SF Mono": "ui-monospace"
+    }
+  },
+  "neumorph": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&display=swap",
+        {
+          "JetBrains Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Baloo+2:wght@400..800&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&family=Manrope:wght@200..800&display=swap",
+        {
+          "Manrope": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Allerta+Stencil:wght@400&family=Anton:wght@400&family=Barlow+Condensed:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Dela+Gothic+One:wght@400&family=Fredoka:wght@300..700&family=Orbitron:wght@400..900&family=Outfit:wght@100..900&family=Teko:wght@300..700&display=swap",
+        {
+          "Outfit": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "linear-gradient(180deg, var(--ds-divider), transparent)",
+      "chrome-size": "100% 2px"
+    },
+    "fontSubstitutions": {
+      "Consolas": "ui-monospace",
+      "Helvetica Neue": "system-ui",
+      "SFMono-Regular": "ui-monospace",
+      "Trebuchet MS": "system-ui"
+    }
+  },
+  "optical-illusion": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Archivo:wght@400..900&display=swap",
+        {
+          "Archivo": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Antonio:wght@100..700&family=Hanken+Grotesk:ital,wght@0,100..900;1,100..900&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap",
+        {
+          "Hanken Grotesk": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap",
+        {
+          "Space Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "repeating-linear-gradient(45deg, var(--ds-text-primary) 0 2px, transparent 2px 4px)",
+      "chrome-size": "100% 4px"
+    },
+    "fontSubstitutions": {
+      "-apple-system": "system-ui",
+      "Consolas": "ui-monospace",
+      "Georgia": "serif",
+      "SF Mono": "ui-monospace"
+    }
+  },
+  "palette": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&family=Silkscreen:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap",
+        {
+          "IBM Plex Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,300..700&family=DM+Mono:ital,wght@0,400;0,500;1,400&display=swap",
+        {
+          "Instrument Sans": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&display=swap",
+        {
+          "Space Grotesk": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "linear-gradient(90deg, var(--ds-series-1), var(--ds-series-2), var(--ds-series-3), var(--ds-series-4))",
+      "chrome-size": "100% 3px"
+    },
+    "fontSubstitutions": {
+      "-apple-system": "system-ui",
+      "SFMono-Regular": "ui-monospace"
+    }
+  },
+  "panic-play": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@200..800&family=Limelight:wght@400&display=swap",
+        {
+          "Bricolage Grotesque": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&family=Spectral:ital,wght@0,300;0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap",
+        {
+          "Figtree": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&family=Silkscreen:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap",
+        {
+          "IBM Plex Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Micro+5&family=Pixelify+Sans:wght@400..700&family=Silkscreen:wght@400;700&display=swap",
+        {
+          "Silkscreen": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "repeating-linear-gradient(-45deg, var(--ds-series-1) 0 4px, var(--ds-series-2) 4px 8px)",
+      "chrome-size": "100% 3px",
+      "shadow-press": "none"
+    },
+    "fontSubstitutions": {
+      "-apple-system": "system-ui",
+      "Courier New": "ui-monospace",
+      "Trebuchet MS": "system-ui"
+    }
+  },
+  "persona": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap",
+        {
+          "Anton": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Anton&family=Bungee&family=Barlow+Semi+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,600&family=Space+Mono:wght@400;700&display=swap",
+        {
+          "Barlow Semi Condensed": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap",
+        {
+          "Space Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "linear-gradient(90deg, var(--ds-text-primary) 0 42%, var(--ds-accent-ring) 42% 57%, var(--ds-text-primary) 57%)",
+      "chrome-size": "100% 3px",
+      "case": "uppercase",
+      "tracking": "var(--ds-eyebrow-tracking)",
+      "shadow-press": "none",
+      "chrome": "var(--ds-panel-solid)"
+    },
+    "fontSubstitutions": {
+      "Arial Narrow": "system-ui",
+      "Georgia": "serif",
+      "Helvetica Neue": "system-ui"
+    }
+  },
+  "pop-art": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap",
+        {
+          "Anton": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Archivo:wght@400..900&display=swap",
+        {
+          "Archivo": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Bangers:wght@400&family=Rock+Salt:wght@400&family=Rubik+Broken+Fax:wght@400&family=Rubik+Dirt:wght@400&family=Rubik+Spray+Paint:wght@400&family=Rubik+Wet+Paint:wght@400&family=Sedgwick+Ave+Display:wght@400&display=swap",
+        {
+          "Bangers": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..800;1,400..700&family=Oswald:wght@300..700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap",
+        {
+          "Courier Prime": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "radial-gradient(circle, var(--ds-text-primary) 0 1.5px, transparent calc(1.5px + 0.25px))",
+      "chrome-size": "5px 4px",
+      "shadow-press": "none"
+    },
+    "fontSubstitutions": {
+      "Arial": "system-ui",
+      "Comic Sans MS": "cursive",
+      "ComicPop": "Bangers",
+      "Consolas": "ui-monospace",
+      "Helvetica Neue": "system-ui",
+      "Impact": "system-ui",
+      "Knockwork": "Anton",
+      "SF Mono": "ui-monospace"
+    },
+    "paletteRoles": {
+      "pop-art-warhol-night": {
+        "chrome": "var(--ds-panel-solid)"
+      }
+    }
+  },
+  "psone": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&family=JetBrains+Mono:wght@400;500;700&display=swap",
+        {
+          "Chakra Petch": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Play:wght@400;700&display=swap",
+        {
+          "Play": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Play:wght@400;700&family=Silkscreen:wght@400;700&family=Chakra+Petch:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap",
+        {
+          "Share Tech Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Micro+5&family=Pixelify+Sans:wght@400..700&family=Silkscreen:wght@400;700&display=swap",
+        {
+          "Silkscreen": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "repeating-linear-gradient(0deg, var(--ds-divider) 0 1px, transparent 1px 3px)",
+      "chrome-size": "100% 5px",
+      "case": "uppercase",
+      "tracking": "var(--ds-eyebrow-tracking)",
+      "panel-frame": "var(--rio-skin-shadow-panel), inset 0 0 0 1px var(--ds-divider)"
+    },
+    "fontSubstitutions": {
+      "Courier New": "ui-monospace",
+      "Trebuchet MS": "system-ui"
+    }
+  },
+  "retro-90s": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Anton&family=Bungee&family=Barlow+Semi+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,600&family=Space+Mono:wght@400;700&display=swap",
+        {
+          "Bungee": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Micro+5&family=Pixelify+Sans:wght@400..700&family=Silkscreen:wght@400;700&display=swap",
+        {
+          "Silkscreen": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "repeating-linear-gradient(45deg, var(--ds-series-1) 0 3px, var(--ds-series-2) 3px 6px)",
+      "chrome-size": "100% 4px"
+    },
+    "fontSubstitutions": {
+      "Arial Black": "system-ui",
+      "Courier New": "ui-monospace",
+      "Geneva": "system-ui",
+      "Tahoma": "system-ui",
+      "Verdana": "system-ui"
+    }
+  },
+  "retro-game-manual": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Archivo:wght@400..900&display=swap",
+        {
+          "Archivo": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&family=Silkscreen:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap",
+        {
+          "IBM Plex Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Press+Start+2P:wght@400&family=Silkscreen:wght@400;700&family=VT323:wght@400&display=swap",
+        {
+          "Press Start 2P": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Micro+5&family=Pixelify+Sans:wght@400..700&family=Silkscreen:wght@400;700&display=swap",
+        {
+          "Silkscreen": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "radial-gradient(circle, var(--ds-series-2) 0 1px, transparent calc(1px + 0.25px))",
+      "chrome-size": "4px 3px",
+      "case": "uppercase",
+      "tracking": "var(--ds-eyebrow-tracking)",
+      "accent-font": "var(--rgm-font-pixel)"
+    },
+    "fontSubstitutions": {
+      "Arial": "system-ui",
+      "Georgia": "serif",
+      "Helvetica": "system-ui",
+      "Helvetica Neue": "system-ui",
+      "NES Pixel": "Silkscreen",
+      "NES Pixel Wide": "Press Start 2P",
+      "Times New Roman": "serif"
+    }
+  },
+  "retro-neon-future": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Archivo:wght@400..900&display=swap",
+        {
+          "Archivo": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Archivo:wght@300..700&family=Silkscreen:wght@400;700&family=IBM+Plex+Mono:wght@400;500;600&family=VT323&family=Bitter:wght@400;600&display=swap",
+        {
+          "Bitter": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&family=Silkscreen:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap",
+        {
+          "IBM Plex Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "repeating-linear-gradient(0deg, var(--ds-accent-ring) 0 1px, transparent 1px 2px)",
+      "chrome-size": "100% 4px",
+      "case": "uppercase",
+      "tracking": "var(--ds-eyebrow-tracking)"
+    },
+    "fontSubstitutions": {
+      "Georgia": "serif"
+    },
+    "legacyId": "retro-neo-future"
+  },
+  "sketch": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@400&display=swap",
+        {
+          "Cabin Sketch": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Caveat:wght@400&display=swap",
+        {
+          "Caveat": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Shantell+Sans:wght@400&display=swap",
+        {
+          "Shantell Sans": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..800;1,400..700&family=Oswald:wght@300..700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap",
+        {
+          "Courier Prime": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "repeating-linear-gradient(90deg, var(--ds-divider) 0 1px, transparent 1px 10px)",
+      "chrome-size": "100% 3px"
+    },
+    "fontSubstitutions": {
+      "Courier New": "ui-monospace",
+      "Segoe UI": "system-ui"
+    },
+    "unavailableDefaults": {
+      "dark": "sketch-midnight-gold"
+    },
+    "fontSubsets": {
+      "Caveat": [
+        "latin"
+      ],
+      "Shantell Sans": [
+        "latin"
+      ]
+    }
+  },
+  "steampunk": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Grenze+Gotisch:wght@100..900&family=Ultra:wght@400&family=Vast+Shadow:wght@400&display=swap",
+        {
+          "Cinzel Decorative": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..800;1,400..700&family=Oswald:wght@300..700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap",
+        {
+          "Courier Prime": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400&display=swap",
+        {
+          "EB Garamond": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@200..700&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap",
+        {
+          "Oswald": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "radial-gradient(circle, var(--ds-accent-ring) 0 1.25px, transparent calc(1.25px + 0.25px))",
+      "chrome-size": "11px 4px",
+      "panel-frame": "var(--rio-skin-shadow-panel), inset 0 0 0 1px var(--ds-divider)"
+    },
+    "fontSubstitutions": {
+      "Arial Narrow": "system-ui",
+      "Courier New": "ui-monospace",
+      "Georgia": "serif",
+      "Times New Roman": "serif"
+    }
+  },
+  "synthwave": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&family=JetBrains+Mono:wght@400;500;700&display=swap",
+        {
+          "Chakra Petch": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&display=swap",
+        {
+          "JetBrains Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Audiowide:wght@400&family=Bungee+Shade:wght@400&family=Righteous:wght@400&family=Russo+One:wght@400&family=Share+Tech+Mono:wght@400&family=Tilt+Neon:wght@400&family=VT323:wght@400&family=Wallpoet:wght@400&display=swap",
+        {
+          "Russo One": [
+            [
+              "normal",
+              400
+            ]
+          ],
+          "Tilt Neon": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Play:wght@400;700&family=Silkscreen:wght@400;700&family=Chakra+Petch:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap",
+        {
+          "Share Tech Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "linear-gradient(180deg, var(--ds-series-1), var(--ds-series-2), var(--ds-series-3))",
+      "chrome-size": "100% 4px",
+      "case": "uppercase",
+      "tracking": "var(--ds-eyebrow-tracking)",
+      "figure-font": "var(--sw-font-readout)"
+    },
+    "fontSubstitutions": {
+      "Impact": "system-ui",
+      "Mono Circuit": "Share Tech Mono",
+      "Neon Sugarez": "Tilt Neon",
+      "Static Surge": "Russo One"
+    }
+  },
+  "system-7": {
+    "schemeIds": {
+      "system-7-spectrum": "spectrum-light",
+      "system-7-spectrum-dark": "spectrum",
+      "system-7-midnight": "midnight-light",
+      "system-7-midnight-dark": "midnight",
+      "system-7-voltage": "voltage-light",
+      "system-7-voltage-dark": "voltage",
+      "system-7-signal": "signal-light",
+      "system-7-signal-dark": "signal",
+      "system-7-reactor": "reactor-light",
+      "system-7-reactor-dark": "reactor",
+      "system-7-ledger": "ledger-light",
+      "system-7-ledger-dark": "ledger"
+    },
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&family=VT323:wght@400&display=swap",
+        {
+          "Pixelify Sans": [
+            [
+              "normal",
+              400
+            ]
+          ],
+          "VT323": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "shadow-field": "none",
+      "shadow-press": "none",
+      "primary-outline": "1px",
+      "press-bg": "var(--rio-text)",
+      "press-ink": "var(--rio-surface)",
+      "chrome-image": "var(--s7-stripes)",
+      "chrome-size": "100% 5px",
+      "active-rule": "2px"
+    },
+    "fontSubstitutions": {
+      "Courier New": "ui-monospace",
+      "Geneva": "system-ui",
+      "Monaco": "ui-monospace",
+      "Verdana": "system-ui"
+    }
+  },
+  "victorian": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..800;1,400..700&family=Oswald:wght@300..700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap",
+        {
+          "Courier Prime": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=IM+Fell+English:wght@400&display=swap",
+        {
+          "IM Fell English": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=IM+Fell+English+SC:wght@400&display=swap",
+        {
+          "IM Fell English SC": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Vollkorn:wght@400&display=swap",
+        {
+          "Vollkorn": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400..900&display=swap",
+        {
+          "Playfair Display": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "radial-gradient(circle, var(--ds-series-2) 0 1.25px, transparent calc(1.25px + 0.25px))",
+      "chrome-size": "6px 4px",
+      "panel-frame": "var(--rio-skin-shadow-panel), inset 0 0 0 1px var(--ds-divider)",
+      "chrome": "var(--ds-panel-solid)"
+    },
+    "fontSubstitutions": {
+      "Condensed Victorian": "Bodoni Moda",
+      "Courier New": "ui-monospace",
+      "Georgia": "serif",
+      "Old Vintage Victorian": "Cinzel Decorative",
+      "Victorian Initials": "Cinzel Decorative",
+      "Victorian Parlor": "Playfair Display"
+    },
+    "fontSubsets": {
+      "Playfair Display": [
+        "latin"
+      ],
+      "Vollkorn": [
+        "latin"
+      ]
+    },
+    "fontRoles": {
+      "--ds-font-sans": "\"Vollkorn\", serif"
+    },
+    "schemeIds": {
+      "victorian-parlor": "parlour"
+    }
+  },
+  "y2k": {
+    "fontSources": [
+      [
+        "https://fonts.googleapis.com/css2?family=Archivo:wght@400..900&display=swap",
+        {
+          "Archivo": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Micro+5&family=Pixelify+Sans:wght@400..700&family=Silkscreen:wght@400;700&display=swap",
+        {
+          "Silkscreen": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap",
+        {
+          "Space Mono": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ],
+      [
+        "https://fonts.googleapis.com/css2?family=Unbounded:wght@400&display=swap",
+        {
+          "Unbounded": [
+            [
+              "normal",
+              400
+            ]
+          ]
+        }
+      ]
+    ],
+    "profile": {
+      "chrome-image": "linear-gradient(90deg, var(--ds-series-1), var(--ds-series-3), var(--ds-series-2), var(--ds-series-1))",
+      "chrome-size": "100% 4px"
+    },
+    "panelCanvas": [
+      "y2k-rave",
+      "y2k-bubblegum",
+      "y2k-aqua",
+      "y2k-varsity"
+    ]
+  }
+}

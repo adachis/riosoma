@@ -203,6 +203,10 @@
     margin-inline-start: auto;
   }
 
+  .rio-record-card__menu-placeholder {
+    visibility: hidden;
+  }
+
   .rio-record-card__body {
     scrollbar-gutter: stable;
     overflow-anchor: none;
@@ -382,6 +386,22 @@
     }
     .rio-record-card__error {
       color: CanvasText;
+    }
+  }
+}
+
+@layer rio.app {
+  @media (forced-colors: none) {
+    :root[data-theme-skin='mos'] {
+      & .rio-record-surface--panel {
+        border: var(--rio-c-card-panel-edge, var(--rio-c-card-edge, 1px solid var(--rio-aa-border)));
+        border-radius: var(--rio-c-card-panel-radius, var(--rio-c-card-radius, var(--rio-radius)));
+        background-color: var(--rio-c-card-panel-fill, var(--rio-c-card-fill, var(--rio-surface)));
+      }
+
+      & .rio-record-surface--panel:not(:focus-visible) {
+        box-shadow: var(--rio-c-card-panel-shadow, var(--rio-c-card-shadow, none));
+      }
     }
   }
 }

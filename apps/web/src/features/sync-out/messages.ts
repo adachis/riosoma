@@ -205,9 +205,49 @@ export const SYNC_OUT_MESSAGES: Record<string, MessageDescriptor> = {
     id: 'syncOut.smartsheet.gone',
     message: 'The sheet isn’t there anymore, or the token can’t open it.',
   }),
+  'syncOut.smartsheet.rowGone': msg({
+    id: 'syncOut.smartsheet.rowGone',
+    message: 'A row was deleted in Smartsheet before it could be updated.  Sync again to recreate it.',
+  }),
   'syncOut.smartsheet.changing': msg({
     id: 'syncOut.smartsheet.changing',
     message: 'The sheet kept changing while Riosoma read it.  Sync again when no one is editing it.',
+  }),
+  'syncOut.smartsheet.containerRequired': msg({
+    id: 'syncOut.smartsheet.containerRequired',
+    message: 'This token can’t create sheets in any Smartsheet workspace or folder.',
+  }),
+  'syncOut.smartsheet.containerPermission': msg({
+    id: 'syncOut.smartsheet.containerPermission',
+    message: 'This token can’t create sheets in the selected Smartsheet workspace or folder.',
+  }),
+  'syncOut.smartsheet.tooManyObsolete': msg({
+    id: 'syncOut.smartsheet.tooManyObsolete',
+    message:
+      '{count} rows that this sync tracks have left the view.  Check the view’s filters before removing any rows in Smartsheet.',
+  }),
+  'syncOut.smartsheet.sheetOwnership': msg({
+    id: 'syncOut.smartsheet.sheetOwnership',
+    message: 'Riosoma couldn’t verify which sheet it created.  Review the selected location in Smartsheet.',
+  }),
+  'syncOut.smartsheet.rowOwnership': msg({
+    id: 'syncOut.smartsheet.rowOwnership',
+    message:
+      'Riosoma couldn’t verify which rows it created.  Review the record IDs and insert markers in Smartsheet before syncing again.',
+  }),
+  'syncOut.smartsheet.childRows': msg({
+    id: 'syncOut.smartsheet.childRows',
+    message:
+      'Some rows that left the view have child rows in Smartsheet ({count}).  Move the children and review the parent rows for manual removal.',
+  }),
+  'syncOut.smartsheet.manualRemoval': msg({
+    id: 'syncOut.smartsheet.manualRemoval',
+    message: 'Review and remove the rows that left the view in Smartsheet ({count}).',
+  }),
+  'syncOut.smartsheet.unprovenRemoval': msg({
+    id: 'syncOut.smartsheet.unprovenRemoval',
+    message:
+      'Some rows that left the view have no insert marker ({count}).  Verify them in Smartsheet before removing them by hand.',
   }),
   'syncOut.smartsheet.value': msg({
     id: 'syncOut.smartsheet.value',
@@ -221,6 +261,16 @@ export const SYNC_OUT_MESSAGES: Record<string, MessageDescriptor> = {
     id: 'syncOut.smartsheet.full',
     message:
       'The sheet is full.  A Smartsheet sheet holds up to 20,000 rows, 400 columns, and 500,000 cells.',
+  }),
+  'syncOut.smartsheet.fullManual': msg({
+    id: 'syncOut.smartsheet.fullManual',
+    message:
+      'The sync needs more room in this sheet.  Review the rows that left the view and free space in Smartsheet before syncing again.',
+  }),
+  'syncOut.smartsheet.numberText': msg({
+    id: 'syncOut.smartsheet.numberText',
+    message:
+      '{count, plural, one {# number was sent as exact decimal text because it exceeded Smartsheet’s numeric range.} other {# numbers were sent as exact decimal text because they exceeded Smartsheet’s numeric range.}}',
   }),
   'syncOut.smartsheet.rows': msg({
     id: 'syncOut.smartsheet.rows',

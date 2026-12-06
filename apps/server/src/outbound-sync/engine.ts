@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   SYNC_OUT_LIMITS,
   type DestinationCredential,
@@ -34,8 +35,10 @@ import {
   type RowResult,
   type TableClaim,
 } from './destination.js';
-import { reconcileColumns, type ColumnOutcome } from './columns.js';
+import { nameColumnPlans, reconcileColumns, uniqueColumnNames, type ColumnOutcome } from './columns.js';
 import { syncRead } from './read.js';
+import { readSmartsheetRows } from './smartsheet/adapter.js';
+import { findInsertMarkerColumn, insertMarkerPlan, planSmartsheetRows } from './smartsheet/plan.js';
 import {
   credentialOf,
   destinationOf,
@@ -97,6 +100,7 @@ export async function runOutboundSync(
   const notes: SyncOutMessage[] = [];
   const stats: SyncOutStats = { created: 0, updated: 0, removed: 0, unchanged: 0, failed: 0, ms: 0 };
   let truncated = 0;
+  let numberTextValues = 0;
   let firstProblem: { message: SyncOutMessage; scope: 'run' | 'sync' } | null = null;
   const problem = (message: SyncOutMessage, scope: 'run' | 'sync') => {
     if (!firstProblem) firstProblem = { message, scope };
@@ -198,7 +202,7 @@ export async function runOutboundSync(
     );
   }
 
-  let unclean = false;
+  let unclean = priorReconcile;
   let guardTripped = false;
 
   try {
@@ -236,20 +240,59 @@ export async function runOutboundSync(
     const http = worker.context(adapter, destination, credential, signal);
     const limits = adapter.limits;
 
-    const { plans, keyPlan } = buildColumnPlans(reading.fields, reading.read.table.primaryFieldId, {
-      timeZone: settings.timeZone,
-      locale: settings.locale,
-    });
+    const { plans: fieldPlans, keyPlan } = buildColumnPlans(
+      reading.fields,
+      reading.read.table.primaryFieldId,
+      {
+        timeZone: settings.timeZone,
+        locale: settings.locale,
+      },
+    );
+    const markerPlan = adapter.kind === 'smartsheet' ? insertMarkerPlan(job.id) : null;
+    const plans = markerPlan
+      ? nameColumnPlans(fieldPlans, keyPlan, limits.columnNameLength, [markerPlan.name])
+      : fieldPlans;
     const fieldsById = new Map(reading.fields.map((field) => [field.id, field]));
 
-    // Column limit, before making anything.
-    if (plans.length + 1 > limits.columns) {
+    const getOrder = async () =>
+      snapshotOrder({ pool, schemas, read: reading.read }, (await snapshots.get(reading.read)).snapshot);
+    const plannedOrder = markerPlan ? await getOrder() : null;
+    const sourceIds = new Set<string>();
+    if (plannedOrder) {
+      if (plannedOrder.total > limits.rows) {
+        problem(
+          {
+            messageKey: 'syncOut.smartsheet.rows',
+            params: { count: plannedOrder.total, limit: limits.rows },
+          },
+          'run',
+        );
+        return await finish('failed');
+      }
+      for (let offset = 0; offset < plannedOrder.total; offset += EXPORT_PAGE) {
+        signal.throwIfAborted();
+        for (const row of await plannedOrder.page(offset, EXPORT_PAGE, [])) if (row) sourceIds.add(row.id);
+      }
+    }
+
+    const newColumnCount = plans.length + (markerPlan ? 2 : 1);
+    if ((!markerPlan || !destination.table.id) && newColumnCount > limits.columns) {
       problem(
         {
-          messageKey: 'syncOut.airtable.columns',
-          params: { count: plans.length + 1, limit: limits.columns },
+          messageKey: `syncOut.${adapter.kind}.columns`,
+          params: { count: newColumnCount, limit: limits.columns },
         },
         'sync',
+      );
+      return await finish('failed');
+    }
+    if (markerPlan && !destination.table.id && sourceIds.size * newColumnCount > limits.cells!) {
+      problem(
+        {
+          messageKey: 'syncOut.smartsheet.cells',
+          params: { count: sourceIds.size * newColumnCount, limit: limits.cells! },
+        },
+        'run',
       );
       return await finish('failed');
     }
@@ -265,39 +308,140 @@ export async function runOutboundSync(
         WHERE org_id = ${job.org_id} AND id <> ${job.id} AND destination->'table'->>'id' IS NOT NULL`,
       );
       const claim: TableClaim = { syncId: job.id, since: null, taken: takenRows.rows.map((row) => row.id) };
-      outside = await adapter.createTable(http, destination, [...plans, keyPlan], claim);
+      if (markerPlan) {
+        const setPending = (pending: boolean) =>
+          leased((db) =>
+            query(db, sql`UPDATE ${t.syncs} SET sheet_create_pending = ${pending} WHERE id = ${job.id}`),
+          );
+        claim.pending = job.sheet_create_pending;
+        claim.beforeCreate = async () => {
+          await setPending(true);
+        };
+        claim.refused = async () => {
+          await setPending(false);
+        };
+      }
+      outside = await adapter.createTable(
+        http,
+        destination,
+        [...plans, keyPlan, ...(markerPlan ? [markerPlan] : [])],
+        claim,
+      );
       await leased((db) =>
         query(
           db,
           sql`UPDATE ${t.syncs} SET destination = ${JSON.stringify({
             ...destination,
-            table: { ...stored, id: outside!.id, url: outside!.url },
-          })}::jsonb WHERE id = ${job.id}`,
+            table: {
+              ...stored,
+              id: outside!.id,
+              url: outside!.url,
+              ...(markerPlan ? { name: outside!.name } : {}),
+            },
+          })}::jsonb, sheet_create_pending = false WHERE id = ${job.id}`,
         ),
       );
     } else {
       outside = await adapter.describe(http, destination);
       if (!outside) {
-        problem({ messageKey: 'syncOut.airtable.gone' }, 'sync');
+        problem({ messageKey: `syncOut.${adapter.kind}.gone` }, 'sync');
         return await finish('failed');
       }
     }
 
     // Step 4: reconcile the columns.
     const priorMapping = mappingOf(job);
+    let insertMarkerColumn = markerPlan
+      ? findInsertMarkerColumn(outside.columns, markerPlan.description)
+      : undefined;
+    if (insertMarkerColumn && insertMarkerColumn.id === job.key_column_id)
+      throw new DestinationError({ messageKey: 'syncOut.smartsheet.rowOwnership', scope: 'sync' });
     const recon = reconcileColumns({
       plans,
-      keyPlan,
+      reservedColumnIds: insertMarkerColumn ? [insertMarkerColumn.id] : [],
       mapping: priorMapping,
       table: outside,
       keyColumnId: job.key_column_id,
       createColumns: settings.createColumns,
       columnNameLength: limits.columnNameLength,
       fit: (plan, column) => adapter.fit(plan, column),
+      keyFits: (column, mapped) => adapter.keyFits(column, mapped),
     });
     if (recon.key.action === 'blocked') {
       problem({ messageKey: 'syncOut.target.keyColumn' }, 'sync');
       return await finish('failed');
+    }
+
+    const toCreate = recon.columns.filter(
+      (c): c is Extract<ColumnOutcome, { action: 'create' }> => c.action === 'create',
+    );
+    const makeKey = recon.key.action === 'create';
+    let smartPlan: ReturnType<typeof planSmartsheetRows> | null = null;
+    let newMarker: typeof markerPlan = null;
+    let manualObsolete = 0;
+    let removalMessage: SyncOutMessage | null = null;
+    if (markerPlan) {
+      const rows = await readSmartsheetRows(
+        http,
+        outside,
+        recon.key.action === 'match' ? recon.key.column : undefined,
+        insertMarkerColumn,
+      );
+      smartPlan = planSmartsheetRows(sourceIds, await loadAllMap(pool, t, job.id), rows);
+      outside = { ...outside, rows: rows.length };
+      if (smartPlan.creates && !insertMarkerColumn) {
+        const uniqueName = uniqueColumnNames(
+          [
+            ...outside.columns.map((column) => column.name),
+            ...toCreate.map((column) => column.name),
+            keyPlan.name,
+          ],
+          limits.columnNameLength,
+        );
+        newMarker = { ...markerPlan, name: uniqueName(markerPlan.name) };
+      }
+
+      manualObsolete = (await removalEnabled()) ? smartPlan.obsolete : 0;
+      if (manualObsolete) {
+        const { children, unproven, tracked } = smartPlan;
+        if (manualObsolete > 20 && manualObsolete * 2 > tracked) {
+          guardTripped = true;
+          removalMessage = {
+            messageKey: 'syncOut.smartsheet.tooManyObsolete',
+            params: { count: manualObsolete },
+          };
+          notes.push(removalMessage);
+        } else {
+          const manual = manualObsolete - children - unproven;
+          if (manual)
+            notes.push({ messageKey: 'syncOut.smartsheet.manualRemoval', params: { count: manual } });
+          if (unproven)
+            notes.push({ messageKey: 'syncOut.smartsheet.unprovenRemoval', params: { count: unproven } });
+          if (children)
+            notes.push({ messageKey: 'syncOut.smartsheet.childRows', params: { count: children } });
+          removalMessage = notes.at(-1)!;
+        }
+      }
+
+      // The provider counts manual rows and all columns, including columns queued for creation.
+      const columns = outside.columns.length + Number(makeKey) + Number(!!newMarker) + toCreate.length;
+      const finalRows = rows.length + smartPlan.creates;
+      if (columns > limits.columns) {
+        problem(
+          { messageKey: 'syncOut.smartsheet.columns', params: { count: columns, limit: limits.columns } },
+          'sync',
+        );
+        return await finish('failed');
+      }
+      if (finalRows > limits.rows || finalRows * columns > limits.cells!) {
+        problem(
+          guardTripped && removalMessage
+            ? removalMessage
+            : { messageKey: manualObsolete ? 'syncOut.smartsheet.fullManual' : 'syncOut.smartsheet.full' },
+          'sync',
+        );
+        return await finish('failed');
+      }
     }
 
     let keyColumn: OutsideColumn;
@@ -312,10 +456,16 @@ export async function runOutboundSync(
       outside = { ...outside, columns: [...outside.columns, made] };
     }
 
+    if (newMarker) {
+      const [made] = await adapter.addColumns(http, destination, outside, [newMarker]);
+      if (!made || made.description !== newMarker.description || !adapter.keyFits(made, false))
+        throw new DestinationError({ messageKey: 'syncOut.smartsheet.rowOwnership', scope: 'sync' });
+      insertMarkerColumn = made;
+      outside = { ...outside, columns: [...outside.columns, made] };
+    }
+    if (insertMarkerColumn) outside = { ...outside, insertMarkerColumn };
+
     // The columns that still need making, added after the ones already there.
-    const toCreate = recon.columns.filter(
-      (c): c is Extract<ColumnOutcome, { action: 'create' }> => c.action === 'create',
-    );
     const createdByField = new Map<string, OutsideColumn>();
     if (toCreate.length) {
       const made = await adapter.addColumns(
@@ -324,6 +474,7 @@ export async function runOutboundSync(
         outside,
         toCreate.map((c) => ({ ...c.plan, name: c.name })),
       );
+      outside = { ...outside, columns: [...outside.columns, ...made] };
       toCreate.forEach((c, index) => {
         const column = made[index];
         if (column && c.plan.fieldId) createdByField.set(c.plan.fieldId, column);
@@ -399,15 +550,36 @@ export async function runOutboundSync(
       ),
     );
 
-    // Step 5: reconcile the map against the outside rows, when the last run was unclean.
+    // Step 5: persist recoveries and reconcile Airtable after an unclean run.
+    if (smartPlan) {
+      const { recovered, gone } = smartPlan;
+      if (recovered.length || gone.length) {
+        await leased(async (db) => {
+          await writeMap(db, t, job.id, recovered);
+          if (gone.length)
+            await query(
+              db,
+              sql`DELETE FROM ${t.rows} WHERE sync_id = ${job.id} AND record_id = ANY(${gone}::text[])`,
+            );
+        });
+      }
+    }
     const dupRemove: Array<{ recordId: string; externalId: string }> = [];
     const adoptable = new Map<string, string>();
-    if (priorReconcile) {
+    if (!smartPlan && priorReconcile) {
       const current = await loadAllMap(pool, t, job.id);
       const seen = new Map<string, string[]>();
+      const outsideIds = new Set<string>();
+      const knownOwners = new Map(
+        [...current].flatMap(([recordId, row]) =>
+          row.externalId ? [[row.externalId, recordId] as const] : [],
+        ),
+      );
       for await (const page of adapter.keys(http, destination, outside, keyColumn)) {
         for (const { externalId, key } of page) {
-          if (!RECORD_ID.test(key)) continue;
+          outsideIds.add(externalId);
+          const owner = knownOwners.get(externalId);
+          if (!RECORD_ID.test(key) || (owner && owner !== key)) continue;
           const list = seen.get(key) ?? [];
           list.push(externalId);
           seen.set(key, list);
@@ -416,7 +588,9 @@ export async function runOutboundSync(
       const updates: Array<{ recordId: string; externalId: string | null; sentHash: string | null }> = [];
       for (const [recordId, externals] of seen) {
         const existing = current.get(recordId);
-        if (existing?.externalId && externals.includes(existing.externalId)) {
+        if (existing?.externalId && outsideIds.has(existing.externalId)) {
+          if (!externals.includes(existing.externalId))
+            updates.push({ recordId, externalId: existing.externalId, sentHash: null });
           for (const extra of externals.filter((id) => id !== existing.externalId))
             dupRemove.push({ recordId, externalId: extra });
         } else if (existing) {
@@ -428,10 +602,15 @@ export async function runOutboundSync(
           adoptable.set(recordId, externals[0]!);
         }
       }
-      // A row the map points to that no outside row still has was deleted there, so make it again.
+      // Keep a known row by ID even if its key was cleared or the key column was replaced.
       for (const [recordId, entry] of current)
         if (entry.externalId && !seen.has(recordId))
-          updates.push({ recordId, externalId: null, sentHash: null });
+          updates.push({
+            recordId,
+            externalId: outsideIds.has(entry.externalId) ? entry.externalId : null,
+            sentHash: null,
+          });
+      outside = { ...outside, rows: outsideIds.size };
       if (updates.length)
         await leased((db) =>
           writeMap(
@@ -443,21 +622,23 @@ export async function runOutboundSync(
         );
     }
 
+    unclean = false;
+
     // Step 6: page the view and send what changed.
-    const order = snapshotOrder(
-      { pool, schemas, read: reading.read },
-      (await snapshots.get(reading.read)).snapshot,
-    );
+    const order = plannedOrder ?? (await getOrder());
     const total = order.total;
     if (total > limits.rows) {
-      problem({ messageKey: 'syncOut.airtable.rows', params: { count: total, limit: limits.rows } }, 'run');
+      problem(
+        { messageKey: `syncOut.${adapter.kind}.rows`, params: { count: total, limit: limits.rows } },
+        'run',
+      );
       return await finish('failed');
     }
-    if (limits.cells !== null && total * (mapping.length + 1) > limits.cells) {
+    if (!smartPlan && limits.cells !== null && total * outside.columns.length > limits.cells) {
       problem(
         {
-          messageKey: 'syncOut.airtable.cells',
-          params: { count: total * (mapping.length + 1), limit: limits.cells },
+          messageKey: `syncOut.${adapter.kind}.cells`,
+          params: { count: total * outside.columns.length, limit: limits.cells },
         },
         'run',
       );
@@ -473,7 +654,7 @@ export async function runOutboundSync(
         break;
       }
       const rows = (await order.page(offset, EXPORT_PAGE, pageFields)).filter(
-        (row): row is NonNullable<typeof row> => row !== null,
+        (row): row is NonNullable<typeof row> => row !== null && (!smartPlan || sourceIds.has(row.id)),
       );
       if (!rows.length) continue;
       const relations = await relationContext({
@@ -487,7 +668,7 @@ export async function runOutboundSync(
       });
       const fmtCtx = { locale: settings.locale, timeZone: settings.timeZone, ...relations };
       const recordIds = rows.map((row) => row.id);
-      const mapRows = await loadMap(pool, t, job.id, recordIds);
+      const mapRows = smartPlan?.active ?? (await loadMap(pool, t, job.id, recordIds));
       for (const recordId of recordIds) {
         if (!mapRows.has(recordId) && adoptable.has(recordId)) {
           mapRows.set(recordId, { externalId: adoptable.get(recordId)!, sentHash: null });
@@ -559,20 +740,18 @@ export async function runOutboundSync(
       unclean = true;
     }
 
-    // Step 7: remove what left, only after a full pass.
-    if (readEveryPage) {
+    // Step 7: report Smartsheet removals for review, or remove Airtable rows after a full pass.
+    if (smartPlan) {
+      if (removalMessage) {
+        if (!guardTripped) stats.failed += manualObsolete;
+        problem(removalMessage, 'run');
+      }
+    } else if (readEveryPage) {
       for (const dup of dupRemove) await removeOne(dup);
       if (stats.removed > 0 && dupRemove.length)
         notes.push({ messageKey: 'syncOut.note.duplicates', params: { count: dupRemove.length } });
 
-      const removeMissing = (
-        await leased((db) =>
-          query<{ settings: OutboundSyncSettings }>(
-            db,
-            sql`SELECT settings FROM ${t.syncs} WHERE id = ${job.id}`,
-          ),
-        )
-      ).rows[0]?.settings.removeMissing;
+      const removeMissing = await removalEnabled();
       if (removeMissing) {
         const counts = await removalCounts(pool, t, job.id, runId);
         if (counts.removable > 20 && counts.removable * 2 > counts.tracked) {
@@ -605,17 +784,54 @@ export async function runOutboundSync(
       rows: Array<{ recordId: string; cells: OutboundCell[]; hash: string; externalId?: string }>,
       op: 'create' | 'update',
     ): Promise<void> {
-      for (let i = 0; i < rows.length; i += limits.writeBatch) {
-        const chunk = rows.slice(i, i + limits.writeBatch);
+      for (const chunk of rowChunks(rows, limits.writeBatch, limits.writeBatchBytes)) {
+        const markers = new Map<string, string>();
+        if (op === 'create' && smartPlan) {
+          for (const { recordId } of chunk) markers.set(recordId, randomUUID());
+          await leased((db) =>
+            writeMap(
+              db,
+              t,
+              job.id,
+              chunk.map(({ recordId }) => ({
+                recordId,
+                externalId: null,
+                sentHash: null,
+                seenRun: runId,
+                insertMarker: markers.get(recordId)!,
+              })),
+            ),
+          );
+        }
         const batch =
           op === 'create'
-            ? { op: 'create' as const, rows: chunk.map((r) => ({ recordId: r.recordId, cells: r.cells })) }
+            ? {
+                op: 'create' as const,
+                rows: chunk.map((r) => ({
+                  recordId: r.recordId,
+                  cells: r.cells,
+                  insertMarker: markers.get(r.recordId),
+                })),
+              }
             : {
                 op: 'update' as const,
                 rows: chunk.map((r) => ({ recordId: r.recordId, cells: r.cells, externalId: r.externalId! })),
               };
-        const results = await adapter!.apply(http, destination, outside!, keyColumn, mappedColumns, batch);
+        let results: RowResult[];
+        try {
+          results = await adapter!.apply(http, destination, outside!, keyColumn, mappedColumns, batch);
+        } catch (error) {
+          stats.failed += chunk.length;
+          if (markers.size && error instanceof DestinationError && !error.unconfirmed)
+            await leased((db) => discardPending(db, t, job.id, [...markers.keys()]));
+          throw error;
+        }
         await applyResults(chunk, results);
+        if (op === 'create' && outside!.rows !== null)
+          outside = {
+            ...outside!,
+            rows: outside!.rows + results.filter((result) => result.outcome === 'created').length,
+          };
       }
     }
 
@@ -624,6 +840,7 @@ export async function runOutboundSync(
       results: readonly RowResult[],
     ): Promise<void> {
       const byRecord = new Map(results.map((result) => [result.recordId, result]));
+      const refused: string[] = [];
       const writes: Array<{
         recordId: string;
         externalId: string | null;
@@ -636,6 +853,7 @@ export async function runOutboundSync(
         if (result.outcome === 'created' || result.outcome === 'updated') {
           if (result.outcome === 'created') stats.created += 1;
           else stats.updated += 1;
+          numberTextValues += result.numberTextValues ?? 0;
           writes.push({
             recordId: row.recordId,
             externalId: result.externalId,
@@ -643,8 +861,20 @@ export async function runOutboundSync(
             seenRun: runId,
           });
         } else if (result.outcome === 'gone') {
-          // The outside row an update named is gone, so clear the map and the next run makes it again.
-          writes.push({ recordId: row.recordId, externalId: null, sentHash: null, seenRun: runId });
+          if (!smartPlan) {
+            writes.push({ recordId: row.recordId, externalId: null, sentHash: null, seenRun: runId });
+          } else {
+            // A row that vanished before its update is a reported failure, never a silent success.
+            // The next run's snapshot confirms the row and its marker are absent and makes it again.
+            stats.failed += 1;
+            problem({ messageKey: 'syncOut.smartsheet.rowGone' }, 'run');
+            writes.push({
+              recordId: row.recordId,
+              externalId: row.externalId ?? null,
+              sentHash: null,
+              seenRun: runId,
+            });
+          }
         } else if (result.outcome === 'failed') {
           stats.failed += 1;
           problem(
@@ -654,7 +884,11 @@ export async function runOutboundSync(
             },
             'run',
           );
-          // A refused row is kept from removal but doesn't make the run unclean.
+          // A definitive insert refusal leaves no outside row to recover.
+          if (smartPlan && !row.externalId) {
+            refused.push(row.recordId);
+            continue;
+          }
           writes.push({
             recordId: row.recordId,
             externalId: row.externalId ?? null,
@@ -663,7 +897,11 @@ export async function runOutboundSync(
           });
         }
       }
-      if (writes.length) await leased((db) => writeMap(db, t, job.id, writes));
+      if (writes.length || refused.length)
+        await leased(async (db) => {
+          await writeMap(db, t, job.id, writes);
+          if (refused.length) await discardPending(db, t, job.id, refused);
+        });
     }
 
     async function removeOne(row: { recordId: string; externalId: string }): Promise<void> {
@@ -672,11 +910,10 @@ export async function runOutboundSync(
         rows: [row],
       });
       const result = results[0];
-      if (result && (result.outcome === 'removed' || result.outcome === 'gone')) {
-        stats.removed += result.outcome === 'removed' ? 1 : 0;
-        await leased((db) =>
-          query(db, sql`DELETE FROM ${t.rows} WHERE sync_id = ${job.id} AND record_id = ${row.recordId}`),
-        );
+      if (result?.outcome === 'removed') stats.removed += 1;
+      else if (result?.outcome === 'failed') {
+        stats.failed += 1;
+        problem({ messageKey: result.problem.messageKey, params: result.problem.params }, 'run');
       }
     }
 
@@ -706,10 +943,16 @@ export async function runOutboundSync(
             ),
           );
         if (!withId.length) continue;
-        const results = await adapterArg.apply(httpArg, destinationArg, outsideArg, keyArg, columnsArg, {
-          op: 'remove',
-          rows: withId.map((row) => ({ recordId: row.record_id, externalId: row.external_id! })),
-        });
+        let results: RowResult[];
+        try {
+          results = await adapterArg.apply(httpArg, destinationArg, outsideArg, keyArg, columnsArg, {
+            op: 'remove',
+            rows: withId.map((row) => ({ recordId: row.record_id, externalId: row.external_id! })),
+          });
+        } catch (error) {
+          stats.failed += withId.length;
+          throw error;
+        }
         const removed: string[] = [];
         const failed: string[] = [];
         for (const result of results) {
@@ -778,12 +1021,25 @@ export async function runOutboundSync(
     }).catch(() => undefined);
   }
 
+  async function removalEnabled(): Promise<boolean> {
+    const result = await leased((db) =>
+      query<{ settings: OutboundSyncSettings }>(
+        db,
+        sql`SELECT settings FROM ${t.syncs} WHERE id = ${job.id}`,
+      ),
+    );
+    return result.rows[0]?.settings.removeMissing ?? false;
+  }
+
   async function finish(outcome: string, withheld: SyncOutWithheldField[] = []): Promise<void> {
     stats.ms = Math.max(0, worker.clock.now() - startedMs);
     const succeeded = outcome === 'succeeded';
     const state = outcome === 'failed' ? 'failed' : 'idle';
     const nowIso = new Date().toISOString();
     const error = firstProblem?.message ?? null;
+    const runNotes = numberTextValues
+      ? [...notes, { messageKey: 'syncOut.smartsheet.numberText', params: { count: numberTextValues } }]
+      : notes;
     const everyMinutes = settings.everyMinutes;
     await leased(async (db) => {
       const queuedAgain = (
@@ -820,7 +1076,7 @@ export async function runOutboundSync(
         db,
         sql`UPDATE ${t.runs} SET outcome = ${outcome}, ended_at = now(), stats = ${JSON.stringify(stats)}::jsonb,
         error_key = ${error?.messageKey ?? null}, error_params = ${error?.params ? JSON.stringify(error.params) : null},
-        notes = ${JSON.stringify(notes)}::jsonb
+        notes = ${JSON.stringify(runNotes)}::jsonb
         WHERE id = ${runId} AND outcome = 'running'`,
       );
       await query(
@@ -867,18 +1123,43 @@ async function loadMap(
   );
 }
 
-async function loadAllMap(
-  db: Queryable,
-  t: ReturnType<typeof tables>,
-  syncId: string,
-): Promise<Map<string, MapEntry>> {
-  const result = await query<{ record_id: string; external_id: string | null; sent_hash: string | null }>(
+async function loadAllMap(db: Queryable, t: ReturnType<typeof tables>, syncId: string) {
+  const result = await query<{
+    record_id: string;
+    external_id: string | null;
+    sent_hash: string | null;
+    insert_marker: string | null;
+  }>(
     db,
-    sql`SELECT record_id, external_id, sent_hash FROM ${t.rows} WHERE sync_id = ${syncId}`,
+    sql`SELECT record_id, external_id, sent_hash, insert_marker FROM ${t.rows} WHERE sync_id = ${syncId}`,
   );
   return new Map(
-    result.rows.map((row) => [row.record_id, { externalId: row.external_id, sentHash: row.sent_hash }]),
+    result.rows.map((row) => [
+      row.record_id,
+      { externalId: row.external_id, sentHash: row.sent_hash, insertMarker: row.insert_marker },
+    ]),
   );
+}
+
+function* rowChunks<T extends { cells: OutboundCell[] }>(
+  rows: readonly T[],
+  limit: number,
+  byteBudget?: number,
+): Iterable<T[]> {
+  let start = 0;
+  let bytes = 0;
+  for (let i = 0; i < rows.length; i += 1) {
+    const { cells } = rows[i]!;
+    // Include room for IDs, cell wrappers, and values echoed in the response.
+    const size = byteBudget === undefined ? 0 : Buffer.byteLength(JSON.stringify(cells)) + cells.length * 64;
+    if (i > start && (i - start === limit || (byteBudget !== undefined && bytes + size > byteBudget))) {
+      yield rows.slice(start, i);
+      start = i;
+      bytes = 0;
+    }
+    bytes += size;
+  }
+  if (start < rows.length) yield rows.slice(start);
 }
 
 async function writeMap(
@@ -890,18 +1171,33 @@ async function writeMap(
     externalId: string | null;
     sentHash: string | null;
     seenRun: string | null;
+    insertMarker?: string;
   }>,
 ): Promise<void> {
   if (!rows.length) return;
   await query(
     db,
-    sql`INSERT INTO ${t.rows} (sync_id, record_id, external_id, sent_hash, seen_run, updated_at)
-    SELECT ${syncId}, r.record_id, r.external_id, r.sent_hash, r.seen_run, now()
+    sql`INSERT INTO ${t.rows} (sync_id, record_id, external_id, sent_hash, seen_run, insert_marker, updated_at)
+    SELECT ${syncId}, r.record_id, r.external_id, r.sent_hash, r.seen_run, r.insert_marker, now()
     FROM unnest(${rows.map((r) => r.recordId)}::text[], ${rows.map((r) => r.externalId)}::text[],
-      ${rows.map((r) => r.sentHash)}::text[], ${rows.map((r) => r.seenRun)}::text[])
-      AS r(record_id, external_id, sent_hash, seen_run)
+      ${rows.map((r) => r.sentHash)}::text[], ${rows.map((r) => r.seenRun)}::text[], ${rows.map((r) => r.insertMarker ?? null)}::text[])
+      AS r(record_id, external_id, sent_hash, seen_run, insert_marker)
     ON CONFLICT (sync_id, record_id) DO UPDATE SET external_id = EXCLUDED.external_id,
-      sent_hash = EXCLUDED.sent_hash, seen_run = COALESCE(EXCLUDED.seen_run, ${t.rows}.seen_run), updated_at = now()`,
+      sent_hash = EXCLUDED.sent_hash, seen_run = COALESCE(EXCLUDED.seen_run, ${t.rows}.seen_run),
+      insert_marker = COALESCE(EXCLUDED.insert_marker, ${t.rows}.insert_marker), updated_at = now()`,
+  );
+}
+
+async function discardPending(
+  db: Queryable,
+  t: ReturnType<typeof tables>,
+  syncId: string,
+  recordIds: string[],
+): Promise<void> {
+  await query(
+    db,
+    sql`DELETE FROM ${t.rows} WHERE sync_id = ${syncId} AND external_id IS NULL
+    AND record_id = ANY(${recordIds}::text[])`,
   );
 }
 

@@ -12,6 +12,7 @@ import {
 import { auditEvent } from '../../auth/database.js';
 import { notify } from '../../notifications/produce.js';
 import { MIGRATIONS } from '../../migrations/index.js';
+import { migrationsBefore } from '../../migrations/migrations.test-helpers.js';
 import { startServer, type ServerFixture, type SignedIn } from '../../test/fixture.js';
 import { checkIntegrity } from './store.js';
 import { csvCell } from './routes.js';
@@ -560,11 +561,7 @@ describe('audit chain', () => {
     const schemas = { app: 'migration_app', data: 'migration_data', audit: 'migration_audit' };
     const pool = createPool({ ...database.profile, schemas });
     try {
-      await migrate(
-        pool,
-        schemas,
-        MIGRATIONS.filter((migration) => migration.id < '0066'),
-      );
+      await migrate(pool, schemas, migrationsBefore('0066_admin_roles_audit'));
       await pool.query(`INSERT INTO migration_audit.events (org_id, action, metadata) VALUES
         (NULL, 'first', '{"b":2,"a":1}'), ('one', 'first', '{}'), ('two', 'first', '{}'), ('one', 'second', '{}'), (NULL, 'second', '{}')`);
       await pool.query(`

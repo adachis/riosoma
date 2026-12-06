@@ -46,11 +46,12 @@ export interface RemoteOptions {
   partBytes?: number;
   /** A limit on every request, in milliseconds, where normally only requests with a body get one */
   timeoutMs?: number;
-  /** Where Azure Blob Storage gets identity tokens, in place of the managed identity */
+  /** Where Azure Blob Storage or Google Cloud Storage gets tokens, in place of their own sign-in */
   token?: () => Promise<string>;
 }
 
-const RETRIED = new Set([429, 500, 502, 503, 504]);
+/** The answers a busy service gives, which are sent again after a wait. */
+export const RETRIED = new Set([429, 500, 502, 503, 504]);
 
 /**
  * Sends a request, and again up to twice more when the connection fails or the service answers

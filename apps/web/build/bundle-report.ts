@@ -2,7 +2,7 @@ import { gzipSync } from 'node:zlib';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
-import { checkShell, measurePrecache, measureShell, type Manifest } from './shell-budget.ts';
+import { checkShell, gzipAsset, measurePrecache, measureShell, type Manifest } from './shell-budget.ts';
 
 /** Measures transferred files separately, as the browser requests them. */
 export function bundleReport(): Plugin {
@@ -46,16 +46,26 @@ export function bundleReport(): Plugin {
       handler() {
         if (!written) return;
         const manifest = JSON.parse(readFileSync(resolve(output, '.vite/manifest.json'), 'utf8')) as Manifest;
-        const shell = measureShell(manifest, (file) => readFileSync(resolve(output, file)));
-        const precache = measurePrecache(manifest, (file) => readFileSync(resolve(output, file)), shell);
+        const read = (file: string) => readFileSync(resolve(output, file));
+        const precompress = (file: string) => {
+          const encoded = gzipAsset(read(file));
+          writeFileSync(resolve(output, `${file}.gz`), encoded);
+          return encoded.length;
+        };
+        const shell = measureShell(manifest, read, precompress);
+        const precache = measurePrecache(manifest, read, shell, precompress);
         const path = resolve(output, 'bundle-report.json');
         const report = JSON.parse(readFileSync(path, 'utf8'));
+        const encodedSizes = new Map(
+          [...shell.files, ...precache.assets].map(({ file, gzip }) => [file, gzip]),
+        );
         // Final plugins can rewrite emitted code; transferred sizes come from the written files.
         for (const chunk of report.chunks) {
           const source = readFileSync(resolve(output, chunk.file));
           chunk.bytes = source.length;
-          chunk.gzip = gzipSync(source).length;
+          chunk.gzip = encodedSizes.get(chunk.file) ?? gzipSync(source).length;
         }
+        for (const asset of report.assets) asset.gzip = encodedSizes.get(asset.file) ?? asset.gzip;
         writeFileSync(path, JSON.stringify({ ...report, shell, precache }, null, 2));
         checkShell(shell, precache);
       },

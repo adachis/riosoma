@@ -193,6 +193,7 @@ const CASES: KindCase[] = [
       database: 'shop',
       user: 'reader',
       tls: { mode: 'verify-full' },
+      allowPublicKeyRetrieval: false,
     },
   },
   {
@@ -1776,5 +1777,58 @@ describe('keyboard and labels', () => {
     within(row).getByRole('button', { name: 'Edit Warehouse' }).focus();
     await user.keyboard('{Enter}');
     await screen.findByRole('dialog', { name: 'Warehouse' });
+  });
+});
+
+describe('MySQL public key retrieval', () => {
+  const SWITCH = 'Allow public key retrieval';
+  async function openMysqlAdvanced(user: UserEvent) {
+    await openAdd(user);
+    await user.click(screen.getByRole('option', { name: 'MySQL or MariaDB' }));
+    await user.click(screen.getByRole('button', { name: 'Advanced' }));
+  }
+
+  it('shows the switch only for the modes that can end up without TLS, off by default', async () => {
+    start();
+    const user = userEvent.setup();
+    await openMysqlAdvanced(user);
+    // The default mode checks the certificate and host, so there is no key to fetch.
+    expect(screen.queryByRole('switch', { name: SWITCH })).toBeNull();
+    await pick(user, /Secure connection/, 'Off');
+    expect((screen.getByRole('switch', { name: SWITCH }) as HTMLInputElement).checked).toBe(false);
+    await pick(user, /Secure connection/, 'Use if available');
+    expect((screen.getByRole('switch', { name: SWITCH }) as HTMLInputElement).checked).toBe(false);
+    for (const mode of [
+      'Required, any certificate',
+      'Required, trusted certificate',
+      'Required, trusted certificate for this host',
+    ]) {
+      await pick(user, /Secure connection/, mode);
+      expect(screen.queryByRole('switch', { name: SWITCH })).toBeNull();
+    }
+  });
+
+  it('saves the opt-in with the connection', async () => {
+    const { fetcher } = start();
+    const user = userEvent.setup();
+    await openMysqlAdvanced(user);
+    await pick(user, /Secure connection/, 'Off');
+    await user.click(screen.getByRole('switch', { name: SWITCH }));
+    await write(user, 'Name', 'Shop');
+    await write(user, 'Host', 'mysql.internal');
+    await write(user, 'Database', 'shop');
+    await write(user, 'User', 'reader');
+    await write(user, 'Password', 'hunter2');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText('Saved Shop');
+    expect((body(fetcher, '/api/sources') as Record<string, unknown>).connection).toEqual({
+      kind: 'mysql',
+      host: 'mysql.internal',
+      port: 3306,
+      database: 'shop',
+      user: 'reader',
+      tls: { mode: 'disable' },
+      allowPublicKeyRetrieval: true,
+    });
   });
 });

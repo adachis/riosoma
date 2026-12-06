@@ -875,6 +875,26 @@ export function SourceConnectionForm({
               {tls}
               {ssh}
             </>
+          ) : kind === 'mysql' ? (
+            <>
+              {tls}
+              {/* Both `disable` and `prefer` can end up without TLS, which is when the key is fetched. */}
+              {values.tlsMode === 'disable' || values.tlsMode === 'prefer' ? (
+                <Switch
+                  isSelected={values.allowPublicKeyRetrieval}
+                  onChange={(allowPublicKeyRetrieval) => onChange({ allowPublicKeyRetrieval })}
+                  isDisabled={isDisabled}
+                  description={t({
+                    id: 'sources.mysql.publicKey.hint',
+                    message:
+                      'Lets Riosoma ask the server for its public key over a connection without TLS.  Someone on the network could swap in their own key and read the password, so turn on TLS instead when you can.',
+                  })}
+                >
+                  <Trans id="sources.mysql.publicKey">Allow public key retrieval</Trans>
+                </Switch>
+              ) : null}
+              {ssh}
+            </>
           ) : kind === 'oracle' ? (
             oracleSettings
           ) : kind === 'firebird' ? (

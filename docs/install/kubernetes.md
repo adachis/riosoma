@@ -47,7 +47,7 @@ Write `values.yaml`:
 
 ```yaml
 image:
-  tag: '0.95.0'
+  tag: '0.96.0-rc.1'
 secret:
   existingSecret: riosoma-settings
 settings:
@@ -144,7 +144,7 @@ One replica handles most organizations.  For more, all of these must hold:
 - `RIOSOMA_SETUP_TOKEN` set, or setup finished with one replica first, since each pod otherwise makes its own token.
 - `persistence.accessMode: ReadWriteMany`, or `persistence.enabled: false` once the above are set.
 - `strategy.type: RollingUpdate`, and `podDisruptionBudget.minAvailable: 1` in place of `maxUnavailable`.
-- `RIOSOMA_FILES_STORAGE` left at `postgres`, set to `s3` or `azure-blob` (see [File storage](file-storage.md)), or `RIOSOMA_FILES_DIR` on a volume every replica shares.
+- `RIOSOMA_FILES_STORAGE` left at `postgres`, set to `s3`, `azure-blob`, or `gcs` (see [File storage](file-storage.md)), or `RIOSOMA_FILES_DIR` on a volume every replica shares.
 
 Migrations are safe with several replicas starting at once.  Shared view rate limits and the view cache are kept per replica.
 
@@ -183,7 +183,7 @@ If your own Secret omits the key, the server stores it in `/config/riosoma.confi
 Back up the database, then upgrade.  Migrations run when the new pod starts.  See [Upgrades, backups, and rollbacks](upgrades.md).
 
 ```bash
-helm upgrade riosoma ./deploy/helm/riosoma -n riosoma -f values.yaml --set image.tag=0.95.0
+helm upgrade riosoma ./deploy/helm/riosoma -n riosoma -f values.yaml --set image.tag=0.96.0-rc.1
 kubectl -n riosoma rollout status deployment/riosoma --timeout=15m
 kubectl -n riosoma rollout status deployment/riosoma-connectors --timeout=5m
 kubectl -n riosoma logs deployment/riosoma | grep -E 'migrations applied|Server listening'

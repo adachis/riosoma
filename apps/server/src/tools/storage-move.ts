@@ -9,7 +9,7 @@ import { missingSetting, STORAGE_KINDS, type StorageKind } from '../data/files/s
  * Moves attachments from wherever they are to another store, or removes the old copies a move
  * left behind.
  *
- *   node apps/server/dist/tools/storage-move.js --to <postgres|local|s3|azure-blob>
+ *   node apps/server/dist/tools/storage-move.js --to <postgres|local|s3|azure-blob|gcs>
  *   node apps/server/dist/tools/storage-move.js --remove-old
  *
  * From a checkout, `pnpm --filter @riosoma/server storage:move --to s3` runs the same thing.  It
@@ -20,7 +20,7 @@ import { missingSetting, STORAGE_KINDS, type StorageKind } from '../data/files/s
  * stay where they were.
  */
 
-const USAGE = 'Usage: storage-move --to <postgres|local|s3|azure-blob>, or storage-move --remove-old';
+const USAGE = 'Usage: storage-move --to <postgres|local|s3|azure-blob|gcs>, or storage-move --remove-old';
 
 /** A problem worth saying in words.  Anything else is printed the way a failed start is, with no values. */
 class ToolError extends Error {}

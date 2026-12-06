@@ -173,6 +173,8 @@ async function create(
   if (!destinationFor(dest.kind)) throw new AppError('validation_failed', 'syncOut.destination.unknownKind');
   // Only a new table or sheet is supported today.  The contract carries "existing"; refuse it plainly.
   if (dest.table.mode !== 'new') throw new AppError('validation_failed', 'syncOut.target.newOnly');
+  if (dest.kind === 'smartsheet' && !dest.container)
+    throw new AppError('validation_failed', 'syncOut.smartsheet.containerRequired');
   if ((await viewSyncCount(c.db, c.schemas, input.viewId)) >= SYNC_OUT_LIMITS.perView)
     throw new AppError('validation_failed', 'syncOut.limit.perView', {
       params: { limit: SYNC_OUT_LIMITS.perView },
@@ -195,6 +197,7 @@ async function create(
       : {
           kind: 'smartsheet',
           region: dest.region,
+          ...(dest.container ? { container: dest.container } : {}),
           table: { id: null, name: dest.table.name, created: true, url: null },
         };
   const sealed = await sealCredential(

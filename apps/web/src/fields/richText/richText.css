@@ -149,12 +149,17 @@
   /* What the editor needs to keep its text and caret right, which it would otherwise add itself. */
   .rio-rich-text__content {
     position: relative;
-    color: var(--rio-text);
-    line-height: var(--rio-leading-normal);
+    color: var(--rio-aa-text);
+    font-family: var(--rio-c-type-body-font, inherit);
+    line-height: max(1.45, var(--rio-c-type-body-line-height, var(--rio-leading-normal)));
     white-space: pre-wrap;
     white-space: break-spaces;
     overflow-wrap: anywhere;
     font-variant-ligatures: none;
+  }
+
+  :is(.rio-rich-text__body, .rio-rich-text-view) .rio-rich-text__content {
+    font-size: var(--rio-c-type-body-size, var(--rio-text-lg));
   }
 
   .rio-rich-text__content [contenteditable='false'] {
@@ -215,8 +220,8 @@
 
   .rio-rich-text__content :is(h1, h2, h3, h4, h5, h6) {
     margin-block: var(--rio-space-3) var(--rio-space-2);
-    font-family: var(--rio-font-display);
-    font-weight: var(--rio-weight-bold);
+    font-family: var(--rio-c-type-display-font, var(--rio-font-display));
+    font-weight: var(--rio-c-type-display-weight, var(--rio-weight-bold));
     line-height: var(--rio-leading-tight);
   }
 
@@ -281,24 +286,43 @@
   .rio-rich-text__content blockquote {
     margin-block: 0 var(--rio-space-2);
     margin-inline: 0;
-    padding-inline-start: var(--rio-space-3);
-    border-inline-start: 3px solid var(--rio-border);
-    color: var(--rio-aa-text-muted);
+    padding: var(--rio-space-3);
+    border: var(--rio-c-public-quote-edge, none);
+    border-inline-start: var(
+      --rio-c-public-quote-inline-start,
+      var(--rio-c-public-quote-edge, 4px solid var(--rio-aa-accent-text))
+    );
+    border-block-start: var(
+      --rio-c-public-quote-block-start,
+      var(--rio-c-public-quote-block, var(--rio-c-public-quote-edge, none))
+    );
+    border-block-end: var(
+      --rio-c-public-quote-block-end,
+      var(--rio-c-public-quote-block, var(--rio-c-public-quote-edge, none))
+    );
+    border-radius: var(--rio-c-public-quote-radius, var(--rio-c-card-radius, var(--rio-radius)));
+    background: var(--rio-surface);
+    font-style: var(--rio-c-public-quote-style, normal);
+  }
+
+  .rio-rich-text__content blockquote > :last-child {
+    margin-block-end: 0;
   }
 
   .rio-rich-text__content code {
     padding-inline: var(--rio-space-1);
     border-radius: var(--rio-radius-sm);
     background-color: var(--rio-surface-sunken);
-    font-family: var(--rio-font-mono);
-    font-size: var(--rio-text-sm);
+    font-family: var(--rio-c-type-mono-font, var(--rio-font-mono));
+    font-size: inherit;
   }
 
   .rio-rich-text__content pre {
     margin-block: 0 var(--rio-space-2);
     padding-block: var(--rio-space-2);
     padding-inline: var(--rio-space-3);
-    border-radius: var(--rio-radius);
+    border: var(--rio-c-card-edge, 1px solid var(--rio-aa-border));
+    border-radius: var(--rio-c-card-radius, var(--rio-radius));
     background-color: var(--rio-surface-sunken);
     overflow-x: auto;
     tab-size: 2;

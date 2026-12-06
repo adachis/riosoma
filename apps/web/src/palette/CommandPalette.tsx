@@ -19,7 +19,9 @@ import { isRhizome } from '../features/celebrations/surprises';
 import { anchor } from '../demos/anchors';
 import { useLevel } from '../levels/context';
 import { useSession } from '../session';
+import { usePhone } from '../shell/useMediaQuery';
 import { searchSettings, settingHref, settingWords } from '../screens/settings/registry';
+import { canOpenUnits as checkOpenUnits } from '../screens/settings/units/access';
 import { activateSetting } from '../screens/settings/useSettingTarget';
 import './palette.css';
 import { shortcutKeys } from '../shortcuts/runtime';
@@ -90,13 +92,14 @@ function PalettePanel({
   const navigate = useNavigate();
   const levels = useLevel();
   const session = useSession();
+  const unitsAllowed = canOpenUnits ?? (session?.membership ? checkOpenUnits(session) : false);
   const offered = usePaletteSourceItems();
   const commands = usePaletteCommands({
     demo: session?.demo,
     canManagePeople,
     canUseTokens,
     canCreateDatabases: session?.membership?.kind !== 'guest',
-    ...(canOpenUnits ? { canOpenUnits } : {}),
+    ...(unitsAllowed ? { canOpenUnits: unitsAllowed } : {}),
     onOpenHelp,
     ...(onSendFeedback ? { onSendFeedback } : {}),
     onSignOut,
@@ -116,6 +119,10 @@ function PalettePanel({
     id: 'palette.placeholder',
     message: 'Search databases, tables, views, and commands',
   });
+  // A phone's field is narrower than the full sentence; the short form fits without clipping, and
+  // the full text stays as the field's accessible name.  No separate description repeats it.
+  const phone = usePhone();
+  const shortPlaceholder = t({ id: 'palette.placeholder.short', message: 'Search or run a command' });
 
   useEffect(() => {
     // The dialog takes focus when it opens; the field is where the typing belongs.
@@ -299,7 +306,7 @@ function PalettePanel({
               {...anchor('palette.query')}
               aria-label={placeholder}
               aria-activedescendant={activeEntry ? optionId(activeEntry.id) : undefined}
-              placeholder={placeholder}
+              placeholder={phone ? shortPlaceholder : placeholder}
               value={query}
               onChange={setQuery}
             />

@@ -573,6 +573,88 @@ describe('synced tables', () => {
       datasets.delete(id);
     }
   });
+  it('keeps filling a field by its column ID when the column is renamed and another is deleted', async () => {
+    // Two ID-named columns carrying what people call them, the way an app source describes them.
+    const reference = {
+      name: '11',
+      label: 'Reference',
+      sourceType: 'text',
+      nullable: true,
+      suggested: { type: 'text', options: {} },
+      alternatives: ['longText'],
+    };
+    const caseNumber = {
+      name: '22',
+      label: 'Case number',
+      sourceType: 'text',
+      nullable: true,
+      suggested: { type: 'text', options: {} },
+      alternatives: ['longText'],
+    };
+    columns.push(reference, caseNumber);
+    const id = newId('table');
+    const caseField = newId('field');
+    const referenceField = newId('field');
+    try {
+      // The fields take the labels as their names, while their mappings keep the column IDs.
+      await applied({
+        kind: 'table.create',
+        table: {
+          id,
+          name: id,
+          fields: [
+            {
+              id: caseField,
+              name: 'Case number',
+              type: 'text',
+              source: { column: '22', sourceType: 'text' },
+            },
+            {
+              id: referenceField,
+              name: 'Reference',
+              type: 'text',
+              source: { column: '11', sourceType: 'text' },
+            },
+            { id: newId('field'), name: 'Key', type: 'number', source: { column: 'id', sourceType: '' } },
+          ],
+          view: { id: newId('view'), name: 'Grid' },
+          records: [],
+          source: {
+            sourceId: source.id,
+            select: { kind: 'object', object: { schema: null, name: id } },
+            keyColumns: ['id'],
+            everyMinutes: null,
+          },
+        },
+      });
+      datasets.set(id, [
+        { key: sourceKey([1]), values: { id: 1, '11': 'Original reference', '22': 'Second reference' } },
+      ]);
+      await sync(id);
+      let copied = await rows(id);
+      expect(copied[0]!.values[caseField]).toBe('Second reference');
+      expect(copied[0]!.values[referenceField]).toBe('Original reference');
+
+      // Field 11 is deleted and field 22 takes over its title.  Matching stays by the column ID,
+      // so the renamed column keeps filling its own field instead of the one named Reference,
+      // and the deleted field's column is never filled from another field.
+      columns.splice(columns.indexOf(reference), 1);
+      caseNumber.label = 'Reference';
+      datasets.set(id, [{ key: sourceKey([1]), values: { id: 1, '22': 'Updated reference' } }]);
+      const status = (await sync(id)).source!.status;
+      expect(status.state, JSON.stringify(status)).toBe('idle');
+      copied = await rows(id);
+      expect(copied[0]!.values[caseField]).toBe('Updated reference');
+      expect(copied[0]!.values[referenceField]).toBeNull();
+      // A sync never renames a mapped field, whatever the source now calls its column.
+      const fields = await loadFields(server.pool, server.schemas, [id]);
+      expect(fields.find((field) => field.id === caseField)!.name).toBe('Case number');
+      expect(fields.find((field) => field.id === referenceField)!.name).toBe('Reference');
+    } finally {
+      columns.splice(columns.indexOf(caseNumber), 1);
+      datasets.delete(id);
+    }
+  });
   it('rejects unknown and incompatible columns and query tables without the source role', async () => {
     for (const [column, type, queryOnly] of [
       ['unknown', 'text', false],

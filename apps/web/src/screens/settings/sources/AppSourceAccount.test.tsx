@@ -1,6 +1,11 @@
 import { setupI18n } from '@lingui/core';
 import { I18nProvider } from '@lingui/react';
-import { APP_CATALOG, type ConnectionsView, type SourceCreate } from '@riosoma/contracts';
+import {
+  APP_CATALOG,
+  type ConnectionsView,
+  type ReportSetupResult,
+  type SourceCreate,
+} from '@riosoma/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -11,6 +16,7 @@ import { CONNECTIONS_CHANNEL, connectionStore } from '../../../files/pickers/api
 import { patchTreeWalkerPreviousNode } from '../../../../../../packages/ui/src/test/tree-walker';
 import { TEST_APP_MESSAGES } from './app-catalog.test-support';
 import { SourceDialog } from './SourceDialog';
+import type { EditableSource } from './SourceForm';
 import { sourceMeta } from './testing';
 
 vi.mock('../../../api', async (original) => ({ ...(await original<typeof ApiModule>()), api: vi.fn() }));
@@ -70,6 +76,9 @@ function start(
         'sources.app.providerUnavailable':
           'Unavailable.  Ask an admin to set up or enable this provider under Settings, Integrations, using the callback address shown there.',
         'sources.app.accountReconnect': 'Connect this account again before testing or syncing.',
+        'sources.report.ga4.propertyId': 'Property ID',
+        'sources.report.googleAds.customerId': 'Customer ID',
+        'sources.report.googleAds.developerToken': 'Developer token',
       },
     },
   });
@@ -88,6 +97,260 @@ async function choose(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('app source connected accounts', () => {
+  it.each([
+    ['ga4', 'google-analytics', 'propertyId', 'Property ID', 'eventName', 'sessions'],
+    ['google-ads', 'google-ads', 'customerId', 'Customer ID', 'segments.device', 'metrics.clicks'],
+  ] as const)(
+    'discards pending %s report fields when the account changes',
+    async (app, provider, accountKey, accountLabel, dimension, metric) => {
+      view.providers[0]!.provider = provider;
+      const source: EditableSource = {
+        ...sourceMeta({ kind: 'app', secrets: [], tables: 0 }),
+        connection: {
+          kind: 'app',
+          app,
+          settings: {
+            [accountKey]: '204',
+            connectionId: 'own-account',
+            ...(app === 'ga4' ? { auth: 'google' } : {}),
+          },
+        },
+      };
+      const { user } = start(
+        source,
+        APP_CATALOG.filter(({ id }) => id === app),
+      );
+      const load = screen.getByRole('button', { name: 'Load report fields' });
+      await waitFor(() => expect(load.hasAttribute('disabled')).toBe(false));
+      let finishFields!: (result: ReportSetupResult) => void;
+      const fields = new Promise<ReportSetupResult>((resolve) => {
+        finishFields = resolve;
+      });
+      vi.mocked(api).mockReturnValueOnce(fields);
+      await user.click(load);
+      const firstLoad = vi.mocked(api).mock.calls.at(-1)?.[1];
+      expect(firstLoad?.body).toMatchObject({
+        connection: { settings: { [accountKey]: '204' } },
+        action: { kind: 'fields' },
+      });
+
+      fireEvent.change(screen.getByRole('textbox', { name: accountLabel }), { target: { value: '205' } });
+      await act(async () => {
+        finishFields({
+          kind: 'fields',
+          dimensions: [{ name: dimension, label: 'Previous breakdown' }],
+          metrics: [{ name: metric, label: 'Previous total' }],
+        });
+      });
+      expect(screen.queryByRole('option', { name: 'Previous breakdown' })).toBeNull();
+      expect(screen.queryByRole('option', { name: 'Previous total' })).toBeNull();
+
+      vi.mocked(api).mockResolvedValueOnce({
+        kind: 'fields',
+        dimensions: [{ name: dimension, label: 'Current breakdown' }],
+        metrics: [{ name: metric, label: 'Current total' }],
+      });
+      await user.click(load);
+      expect(vi.mocked(api).mock.calls.at(-1)?.[1]?.body).toMatchObject({
+        connection: { settings: { [accountKey]: '205' } },
+        action: { kind: 'fields' },
+      });
+      expect(await screen.findByRole('option', { name: 'Current breakdown' })).toBeDefined();
+      expect(screen.getByRole('option', { name: 'Current total' })).toBeDefined();
+    },
+  );
+
+  // A property's custom dimensions belong to it.  Google Ads fields are the same for every
+  // customer, so they stay (see the customer test below).
+  it.each([['ga4', 'google-analytics', 'propertyId', 'Property ID', 'eventName', 'sessions']] as const)(
+    'clears %s report fields loaded for the previous account',
+    async (app, provider, accountKey, accountLabel, dimension, metric) => {
+      view.providers[0]!.provider = provider;
+      const source: EditableSource = {
+        ...sourceMeta({ kind: 'app', secrets: [], tables: 0 }),
+        connection: {
+          kind: 'app',
+          app,
+          settings: {
+            [accountKey]: '204',
+            connectionId: 'own-account',
+            ...(app === 'ga4' ? { auth: 'google' } : {}),
+          },
+        },
+      };
+      const { user } = start(
+        source,
+        APP_CATALOG.filter(({ id }) => id === app),
+      );
+      const load = screen.getByRole('button', { name: 'Load report fields' });
+      await waitFor(() => expect(load.hasAttribute('disabled')).toBe(false));
+      vi.mocked(api).mockResolvedValueOnce({
+        kind: 'fields',
+        dimensions: [{ name: dimension, label: 'Previous breakdown' }],
+        metrics: [{ name: metric, label: 'Previous total' }],
+      });
+      await user.click(load);
+      await user.click(await screen.findByRole('option', { name: 'Previous breakdown' }));
+      expect(screen.getByRole('option', { name: 'Previous breakdown' }).getAttribute('aria-selected')).toBe(
+        'true',
+      );
+
+      fireEvent.change(screen.getByRole('textbox', { name: accountLabel }), { target: { value: '205' } });
+      expect(screen.queryByRole('option', { name: 'Previous breakdown' })).toBeNull();
+      expect(screen.queryByRole('option', { name: 'Previous total' })).toBeNull();
+
+      // The same field names for the new account start unselected.
+      vi.mocked(api).mockResolvedValueOnce({
+        kind: 'fields',
+        dimensions: [{ name: dimension, label: 'Current breakdown' }],
+        metrics: [{ name: metric, label: 'Current total' }],
+      });
+      await user.click(load);
+      const current = await screen.findByRole('option', { name: 'Current breakdown' });
+      expect(current.getAttribute('aria-selected')).toBe('false');
+    },
+  );
+
+  it.each([
+    ['ga4', 'google-analytics', 'propertyId', 'Property ID', 'eventName', 'sessions'],
+    ['google-ads', 'google-ads', 'customerId', 'Customer ID', 'segments.device', 'metrics.clicks'],
+  ] as const)(
+    'discards a pending %s report validation when the account changes',
+    async (app, provider, accountKey, accountLabel, dimension, metric) => {
+      view.providers[0]!.provider = provider;
+      const source: EditableSource = {
+        ...sourceMeta({ kind: 'app', secrets: [], tables: 0 }),
+        connection: {
+          kind: 'app',
+          app,
+          settings: {
+            [accountKey]: '204',
+            connectionId: 'own-account',
+            ...(app === 'ga4' ? { auth: 'google' } : {}),
+          },
+        },
+      };
+      const { user } = start(
+        source,
+        APP_CATALOG.filter(({ id }) => id === app),
+      );
+      const load = screen.getByRole('button', { name: 'Load report fields' });
+      await waitFor(() => expect(load.hasAttribute('disabled')).toBe(false));
+      vi.mocked(api).mockResolvedValueOnce({
+        kind: 'fields',
+        dimensions: [{ name: dimension, label: 'Breakdown' }],
+        metrics: [{ name: metric, label: 'Total' }],
+      });
+      await user.click(load);
+      fireEvent.change(await screen.findByRole('textbox', { name: 'Report name' }), {
+        target: { value: 'Daily totals' },
+      });
+      await user.click(screen.getByRole('option', { name: 'Breakdown' }));
+      await user.click(screen.getByRole('option', { name: 'Total' }));
+
+      let finishValidation!: (result: ReportSetupResult) => void;
+      const validation = new Promise<ReportSetupResult>((resolve) => {
+        finishValidation = resolve;
+      });
+      vi.mocked(api).mockReturnValueOnce(validation);
+      await user.click(screen.getByRole('button', { name: 'Add report' }));
+      const firstValidation = vi.mocked(api).mock.calls.at(-1)?.[1];
+      expect(firstValidation?.body).toMatchObject({
+        connection: { settings: { [accountKey]: '204' } },
+        action: { kind: 'validate' },
+      });
+      fireEvent.change(screen.getByRole('textbox', { name: accountLabel }), { target: { value: '205' } });
+      await act(async () => {
+        finishValidation({ kind: 'validate' });
+      });
+      expect(screen.queryByRole('button', { name: 'Remove Daily totals' })).toBeNull();
+      expect(firstValidation?.signal?.aborted).toBe(true);
+
+      if (app === 'ga4') {
+        // A new property starts its fields over, so they are loaded and chosen again for it.
+        expect(screen.queryByRole('option', { name: 'Breakdown' })).toBeNull();
+        vi.mocked(api).mockResolvedValueOnce({
+          kind: 'fields',
+          dimensions: [{ name: dimension, label: 'Breakdown' }],
+          metrics: [{ name: metric, label: 'Total' }],
+        });
+        await user.click(load);
+        await user.click(await screen.findByRole('option', { name: 'Breakdown' }));
+        await user.click(screen.getByRole('option', { name: 'Total' }));
+      }
+      vi.mocked(api).mockResolvedValueOnce({ kind: 'validate' });
+      await user.click(screen.getByRole('button', { name: 'Add report' }));
+      expect(vi.mocked(api).mock.calls.at(-1)?.[1]?.body).toMatchObject({
+        connection: { settings: { [accountKey]: '205' } },
+        action: { kind: 'validate' },
+      });
+      expect(await screen.findByRole('button', { name: 'Remove Daily totals' })).toBeDefined();
+    },
+  );
+
+  it('uses a connected Google Ads account to list customers without a legacy developer token', async () => {
+    view.providers[0]!.provider = 'google-ads';
+    const { user } = start(
+      undefined,
+      APP_CATALOG.filter(({ id }) => id === 'google-ads'),
+    );
+    await user.click(screen.getByRole('option', { name: 'Google Ads' }));
+    await user.click(await screen.findByRole('button', { name: /Connected account/ }));
+    await user.click(screen.getByRole('option', { name: 'Example account' }));
+    const token = screen.getByLabelText('Developer token', { selector: 'input' });
+    expect(token.hasAttribute('required')).toBe(false);
+    vi.mocked(api).mockResolvedValueOnce({ kind: 'accounts', accounts: [{ value: '204', label: 'Shop' }] });
+    await user.click(screen.getByRole('button', { name: 'List Google Ads accounts' }));
+    await user.click(await screen.findByRole('button', { name: /Choose a Google Ads account/ }));
+    await user.click(screen.getByRole('option', { name: 'Shop' }));
+    expect((screen.getByRole('textbox', { name: 'Customer ID' }) as HTMLInputElement).value).toBe('204');
+    expect(vi.mocked(api)).toHaveBeenCalledWith(
+      '/api/sources/report-setup',
+      expect.objectContaining({
+        body: expect.objectContaining({ secrets: {}, action: { kind: 'accounts' } }),
+      }),
+    );
+  });
+
+  it('keeps the listed accounts and loaded fields while the customer changes', async () => {
+    view.providers[0]!.provider = 'google-ads';
+    const { user } = start(
+      undefined,
+      APP_CATALOG.filter(({ id }) => id === 'google-ads'),
+    );
+    await user.click(screen.getByRole('option', { name: 'Google Ads' }));
+    await user.click(await screen.findByRole('button', { name: /Connected account/ }));
+    await user.click(screen.getByRole('option', { name: 'Example account' }));
+    vi.mocked(api).mockResolvedValueOnce({
+      kind: 'accounts',
+      accounts: [
+        { value: '204', label: 'Shop (204)' },
+        { value: '205', label: 'Blog (205)' },
+      ],
+    });
+    await user.click(screen.getByRole('button', { name: 'List Google Ads accounts' }));
+    await user.click(await screen.findByRole('button', { name: /Choose a Google Ads account/ }));
+    await user.click(screen.getByRole('option', { name: 'Shop (204)' }));
+    expect((screen.getByRole('textbox', { name: 'Customer ID' }) as HTMLInputElement).value).toBe('204');
+    // Picking a customer keeps the account list on screen instead of starting the panel over.
+    expect(screen.queryByRole('button', { name: /Choose a Google Ads account/ })).not.toBeNull();
+    vi.mocked(api).mockResolvedValueOnce({
+      kind: 'fields',
+      dimensions: [{ name: 'segments.device' }],
+      metrics: [{ name: 'metrics.clicks' }],
+    });
+    await user.click(screen.getByRole('button', { name: 'Load report fields' }));
+    await screen.findByRole('textbox', { name: 'Report name' });
+    // Editing the customer keeps the loaded fields and the custom report draft too.
+    fireEvent.change(screen.getByRole('textbox', { name: 'Customer ID' }), { target: { value: '205' } });
+    expect(screen.queryByRole('textbox', { name: 'Report name' })).not.toBeNull();
+    expect(screen.queryByRole('button', { name: /Choose a Google Ads account/ })).not.toBeNull();
+    await user.click(screen.getByRole('button', { name: /Choose a Google Ads account/ }));
+    await user.click(screen.getByRole('option', { name: 'Blog (205)' }));
+    expect((screen.getByRole('textbox', { name: 'Customer ID' }) as HTMLInputElement).value).toBe('205');
+    expect(screen.queryByRole('textbox', { name: 'Report name' })).not.toBeNull();
+  });
+
   it('lists the person’s account by name and sends only its ID when testing and saving', async () => {
     const { user, onSaved } = start();
     await choose(user);
@@ -202,7 +465,7 @@ describe('app source connected accounts', () => {
     'discards an earlier account selection after switching to another app using %s',
     async (provider) => {
       const github = APP_CATALOG.find((app) => app.id === 'github')!;
-      if (!github.connect) throw new Error('Expected a connecting app');
+      if (!github.connect || github.secret) throw new Error('Expected a connecting app');
       const { user } = start(undefined, [
         github,
         { ...github, id: 'account-fixture', name: 'Account fixture', connect: { provider } },

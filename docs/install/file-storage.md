@@ -6,14 +6,15 @@ Attachments are the files people add to attachment fields, along with the previe
 |---|---|---|---|
 | PostgreSQL | `postgres` (the default) | Small and medium installs, and one backup for everything | The database backup covers them |
 | A folder | `local` | One server with a disk, or a volume every replica shares | Back up `RIOSOMA_FILES_DIR` with the database |
-| An S3-compatible bucket | `s3` | AWS S3, Cloudflare R2, Backblaze B2, Google Cloud Storage, and MinIO | The bucket's own versioning or replication |
+| An S3-compatible bucket | `s3` | AWS S3, Cloudflare R2, Backblaze B2, Google Cloud Storage through interoperability keys, and MinIO | The bucket's own versioning or replication |
 | An Azure Blob Storage container | `azure-blob` | Azure | The account's soft delete, versioning, or replication |
+| A Google Cloud Storage bucket | `gcs` | Google Cloud, with a service account | The bucket's own versioning or replication |
 
 Whatever the storage, a few things stay the same:
 
 - **Downloads go through Riosoma**, with its own permission checks, unless you turn on [signed download addresses](#signed-download-addresses).
 - **Riosoma checks the storage at start.**  It writes a small test file named `riosoma-check-...`, reads it back, and deletes it.  If any step fails, the server stops with a line naming `RIOSOMA_FILES_STORAGE` and the reason, such as `403 SignatureDoesNotMatch` for a wrong secret key, `404 NoSuchBucket`, or `ECONNREFUSED`, and never the key itself.
-- **Large files go up in parts.**  In a bucket or container, a file over 16 MB goes up in 16 MB parts, and Riosoma holds at most one part in memory per upload.  An upload that fails partway is aborted, so the store keeps none of it.
+- **Large files go up in parts.**  In a bucket or container, a file over 16 MiB goes up in 16 MiB parts with one upload buffer.  When the size is unknown, Google Cloud Storage also looks ahead by one input chunk to find the last part.  An upload that fails partway is aborted, so the store keeps none of it.
 - **Each file remembers where it went.**  Changing `RIOSOMA_FILES_STORAGE` sends new files to the new place and leaves earlier ones where they are, still readable, as long as the old storage's settings stay in place.  To bring them along, [move them](#moving-files-between-storages).
 
 Settings marked secret belong in the platform's secret store.  The [settings reference](settings.md#files) lists every one with its default.
@@ -89,9 +90,9 @@ RIOSOMA_FILES_S3_ACCESS_KEY_ID=004...
 RIOSOMA_FILES_S3_SECRET_ACCESS_KEY=K004...
 ```
 
-### Google Cloud Storage
+### Google Cloud Storage through interoperability
 
-Google Cloud Storage speaks the S3 protocol with HMAC keys.  Give a service account the Storage Object User role on the bucket, then make an HMAC key for it under **Cloud Storage > Settings > Interoperability**.  The access ID is the access key ID, and the secret is the secret access key.
+Google Cloud Storage also speaks the S3 protocol with HMAC keys, which the `s3` storage uses.  For the JSON API with a service account instead, see [Google Cloud Storage](#google-cloud-storage) below.  Give a service account the Storage Object User role on the bucket, then make an HMAC key for it under **Cloud Storage > Settings > Interoperability**.  The access ID is the access key ID, and the secret is the secret access key.
 
 ```bash
 RIOSOMA_FILES_STORAGE=s3
@@ -154,6 +155,43 @@ RIOSOMA_FILES_AZURE_ACCOUNT_KEY=...
 
 An account key can do anything in the account, so prefer a managed identity where Riosoma runs in Azure.  Signed download addresses need the key, though.
 
+## Google Cloud Storage
+
+The `gcs` storage keeps attachments in a Google Cloud Storage bucket through the JSON API.  A service account signs its own assertions with Node's crypto and trades them for access tokens, so no client library and no ambient platform credentials are involved.
+
+| Setting | Needed | Meaning |
+|---|---|---|
+| `RIOSOMA_FILES_GCS_BUCKET` | Yes | The bucket, which must already exist |
+| `RIOSOMA_FILES_GCS_SERVICE_ACCOUNT_JSON` | Yes, secret | A service account's whole JSON key, unless `RIOSOMA_FILES_GCS_ANONYMOUS` is `true` |
+| `RIOSOMA_FILES_GCS_PREFIX` | No | A folder in the bucket for everything Riosoma stores, without `.` or `..` path segments |
+| `RIOSOMA_FILES_GCS_ENDPOINT` | No | The JSON API's address.  HTTPS is required unless anonymous emulator mode is enabled |
+| `RIOSOMA_FILES_GCS_ANONYMOUS` | No | `true` skips sign-in, for an emulator that takes unauthenticated requests; never for real Google |
+
+Give the service account the Storage Object User role on the bucket, which covers putting, getting, and deleting objects and copying them within the bucket:
+
+```bash
+RIOSOMA_FILES_STORAGE=gcs
+RIOSOMA_FILES_GCS_BUCKET=example-riosoma-files
+RIOSOMA_FILES_GCS_SERVICE_ACCOUNT_JSON='{"type":"service_account",...}'
+```
+
+Keep the bucket's public access prevention on.  Riosoma never needs the bucket to be public, not even for signed download addresses, which it signs with the service account key.
+
+Large files go up through a resumable session.  Each chunk before the last is a multiple of 256 KiB, and the last data chunk declares the file's total size.  If the connection drops, the upload resumes from the service's confirmed offset or an earlier aligned offset.  Riosoma cancels uploads that fail partway.
+
+### With an emulator
+
+fake-gcs-server takes unauthenticated requests, so point the endpoint at it and say so explicitly:
+
+```bash
+RIOSOMA_FILES_STORAGE=gcs
+RIOSOMA_FILES_GCS_ENDPOINT=http://127.0.0.1:14443
+RIOSOMA_FILES_GCS_BUCKET=riosoma-test
+RIOSOMA_FILES_GCS_ANONYMOUS=true
+```
+
+With no service account key, downloads go through Riosoma rather than to signed addresses.  The test fleet's `fakegcs` service runs this emulator; see `ops/test-fleet/README.md`.
+
 ## Signed download addresses
 
 By default, every download passes through Riosoma, which checks the person's permission to see the file and then streams it from the storage.  With a bucket or container, `RIOSOMA_FILES_SIGNED_URL_SECONDS` can hand the transfer to the store instead.  Riosoma still checks permission first, and then answers with a redirect to an address the store signs, which works for that many seconds and answers with the file's type and name as Riosoma would have.
@@ -161,6 +199,7 @@ By default, every download passes through Riosoma, which checks the person's per
 - Whoever holds the address can use it until it expires, and signing out doesn't end it.  Keep it short: `300` suits most files, and long videos may need more, since a player keeps using the same address.
 - While it's on, the content security policy lets Riosoma's pages load pictures and media from the bucket's or container's address.
 - Azure signs with the account key, so with a managed identity downloads keep going through Riosoma.
+- Google Cloud Storage signs with the service account key, so with anonymous emulator access downloads keep going through Riosoma.
 - It changes nothing for `postgres` and `local`.
 
 ## Moving files between storages
@@ -185,22 +224,24 @@ A move writes to the target storage once per file and reads each copy back, so m
 
 ## Trying it out locally
 
-MinIO and Azurite run in one container each:
+MinIO, Azurite, and fake-gcs-server run in one container each:
 
 ```bash
 docker run -d --name minio -p 9000:9000 -e MINIO_ROOT_USER=riosoma -e MINIO_ROOT_PASSWORD=choose-a-password \
   quay.io/minio/minio server /data
 docker run -d --name azurite -p 10000:10000 mcr.microsoft.com/azure-storage/azurite \
   azurite-blob --blobHost 0.0.0.0
+docker run -d --name fakegcs -p 14443:4443 fsouza/fake-gcs-server \
+  -scheme http -port 4443 -public-host 127.0.0.1:14443 -external-url http://127.0.0.1:14443
 ```
 
-Make a bucket or container first, then point `RIOSOMA_FILES_S3_ENDPOINT` at `http://localhost:9000` with `RIOSOMA_FILES_S3_PATH_STYLE=true`, or `RIOSOMA_FILES_AZURE_ENDPOINT` at `http://localhost:10000/devstoreaccount1` with Azurite's published development account key.
+Make a bucket or container first, then point `RIOSOMA_FILES_S3_ENDPOINT` at `http://localhost:9000` with `RIOSOMA_FILES_S3_PATH_STYLE=true`, `RIOSOMA_FILES_AZURE_ENDPOINT` at `http://localhost:10000/devstoreaccount1` with Azurite's published development account key, or `RIOSOMA_FILES_GCS_ENDPOINT` at `http://localhost:14443` with `RIOSOMA_FILES_GCS_ANONYMOUS=true`.
 
 ## Resumable uploads and quarantine
 
 Files over 8 MB use [tus 1.0](https://tus.io/protocols/resumable-upload), with creation and termination.  The browser sends 4 MB chunks, retries connection failures with backoff, and keeps the file and upload address in IndexedDB for up to 24 hours.  Reopening the same attachment panel after a reload resumes from the server's offset.  If browser storage is unavailable or full, keep the page open to retry.  Smaller files keep the single-request upload path.  Both paths use the organization upload cap, which defaults to no cap.
 
-Partial bytes live in PostgreSQL staging tables for all storage kinds.  Completion streams them into the selected store, using multipart uploads for S3 and staged blocks for Azure.  Sessions expire 24 hours after creation, and the hourly cleanup deletes their staging rows.  HEAD and every chunk require the uploader's session and current access to the record and field.  DELETE terminates an upload session.  Completed attachments follow normal attachment removal and cleanup.
+Partial bytes live in PostgreSQL staging tables for all storage kinds.  Completion streams them into the selected store, using multipart uploads for S3, staged blocks for Azure, and resumable sessions for Google Cloud Storage.  Sessions expire 24 hours after creation, and the hourly cleanup deletes their staging rows.  HEAD and every chunk require the uploader's session and current access to the record and field.  DELETE terminates an upload session.  Completed attachments follow normal attachment removal and cleanup.
 
 Scanning is off by default.  Setup and `/settings/files#virus-scanning` offer detection, an in-memory EICAR test, and on/off controls.  Detection checks only destinations approved by the server operator.  By default, these are the Compose sidecar and common local sockets under `/run/clamav` and `/var/run/clamav`.  Configure `RIOSOMA_CLAMAV_APPROVED_URLS` as a comma-separated list to replace those defaults.  `RIOSOMA_CLAMAV_URL` is also approved.  Restart after changing either setting.  Organization administrators cannot approve additional destinations, and removing approval prevents future transmission even to a saved destination.  Enable scanning there to stream every new attachment through [clamd INSTREAM](https://docs.clamav.net/manual/Usage/ClamdProtocol.html).  Existing attachments remain available.  New files show a checking state and cannot be downloaded, previewed, shared, or exported until they pass.  A detected infection deletes its bytes and leaves a cell entry with the signature, an uploader notification, and an audit event.  Failed scans retry with backoff up to 15 minutes between attempts.  After one hour, administrators receive an in-app alert and an audit event.  Files remain quarantined until a scan passes, even if scanning is later disabled.
 

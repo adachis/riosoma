@@ -109,7 +109,8 @@ test('legal hold search keeps its target while the reader chooses a permitted da
   ]);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto(`${base()}/settings/appearance`);
+  // On a phone the search lives on the section list; a result opens its section alone.
+  await page.goto(`${base()}/settings`);
   await page.getByRole('combobox', { name: 'Search settings' }).fill('Legal hold—stop all purging');
   await page.getByRole('option', { name: /Legal hold—stop all purging/ }).click();
   await expect(page).toHaveURL(`${base()}/admin/security/retention/legalHold`);

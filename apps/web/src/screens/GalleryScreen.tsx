@@ -1,13 +1,14 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import type { ThemeIndexEntry, ThemeManifest } from '@riosoma/tokens';
+import { resolveThemeChoice } from '@riosoma/contracts/retired-themes';
+import { resolveScheme, type ThemeIndexEntry, type ThemeManifest } from '@riosoma/tokens';
 import { RIO_GALLERY } from '@riosoma/rio/gallery';
 import { GALLERY as UI_GALLERY } from '@riosoma/ui/gallery';
-
-const GALLERY = [...UI_GALLERY, ...RIO_GALLERY];
 import { themes } from '../preferences';
 import './GalleryScreen.css';
+
+const GALLERY = [...UI_GALLERY, ...RIO_GALLERY];
 
 /**
  * Every shared component, every example, in any theme and color scheme.  The theme and scheme
@@ -20,16 +21,25 @@ export function GalleryScreen() {
   const [index, setIndex] = useState<ThemeIndexEntry[]>([]);
   const [manifest, setManifest] = useState<ThemeManifest | null>(null);
 
+  const resolved = search.theme
+    ? resolveThemeChoice({
+        theme: search.theme,
+        scheme: search.scheme || undefined,
+        mode: search.mode || undefined,
+      })
+    : null;
+
   useEffect(() => {
     void themes.list().then(setIndex);
   }, []);
 
+  const { theme, scheme, mode } = resolved ?? {};
   useEffect(() => {
-    if (!search.theme) return;
-    void themes.apply({ theme: search.theme, scheme: search.scheme }).then(async (applied) => {
+    if (!theme) return;
+    void themes.apply({ theme, scheme, mode }).then(async (applied) => {
       setManifest(await themes.manifest(applied.theme));
     });
-  }, [search.theme, search.scheme]);
+  }, [theme, scheme, mode]);
 
   return (
     <div className="rio-gallery">
@@ -37,7 +47,7 @@ export function GalleryScreen() {
         <label>
           <Trans id="gallery.theme">Theme</Trans>{' '}
           <select
-            value={search.theme ?? ''}
+            value={resolved?.theme ?? ''}
             onChange={(e) => void navigate({ search: { theme: e.target.value } })}
             aria-label={t({ id: 'gallery.theme', message: 'Theme' })}
           >
@@ -53,8 +63,8 @@ export function GalleryScreen() {
           <label>
             <Trans id="gallery.scheme">Color scheme</Trans>{' '}
             <select
-              value={search.scheme ?? manifest.defaultScheme}
-              onChange={(e) => void navigate({ search: { theme: search.theme, scheme: e.target.value } })}
+              value={resolveScheme(manifest, scheme, mode)}
+              onChange={(e) => void navigate({ search: { theme: resolved?.theme, scheme: e.target.value } })}
             >
               {manifest.schemes.map((s) => (
                 <option key={s.id} value={s.id}>

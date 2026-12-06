@@ -253,14 +253,6 @@ jobs:
       - name: Install PostgreSQL 18 on hosted runners
         if: runner.environment == 'github-hosted'
         run: bash tools/ci/install-hosted.sh postgres18
-      - name: Theme assets
-        run: |
-          if [ "$RUNNER_ENVIRONMENT" = self-hosted ]; then
-            rsync -a "$HOME/riosoma-ci/theme-assets/" themes/
-          else
-            version=$(node --input-type=module -e "import {readFileSync} from 'node:fs'; console.log(JSON.parse(readFileSync('package.json', 'utf8')).version)")
-            node tools/release/fetch-theme-assets.mjs "$version"
-          fi
       - name: Build
         # Browser coverage includes every language and both layout test locales.
         run: pnpm turbo run build --filter=!@riosoma/web && pnpm --filter @riosoma/web exec vite build --mode test
@@ -314,15 +306,18 @@ jobs:
         # which blocks on a permission prompt.
         env:
           PLAYWRIGHT_SKIP_BROWSER_GC: '1'
-      - name: Theme assets
+      - name: Check the reviewed mOS lock
+        env:
+          RIOSOMA_MOS_PAYLOAD: ${{ vars.RIOSOMA_MOS_PAYLOAD }}
+        run: python3 tools/mos_themes.py --check
+      - name: Test theme generator and font policy
         run: |
-          if [ "$RUNNER_ENVIRONMENT" = self-hosted ]; then
-            rsync -a "$HOME/riosoma-ci/theme-assets/" themes/
-          else
-            version=$(node --input-type=module -e "import {readFileSync} from 'node:fs'; console.log(JSON.parse(readFileSync('package.json', 'utf8')).version)")
-            node tools/release/fetch-theme-assets.mjs "$version"
-          fi
+          python3 -m unittest discover -s tools -p 'test_*.py'
+          node --test tools/font_license_gate.test.cjs
+          node --test tools/release/theme-budget.test.mjs
       - name: Build and verify every theme and color scheme
-        run: python3 tools/build_themes.py
+        run: |
+          python3 tools/build_themes.py
+          node tools/theme_remap.mjs --check
       - name: Generated theme files match the committed ones
         run: git diff --exit-code -- themes/

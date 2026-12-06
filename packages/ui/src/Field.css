@@ -1,6 +1,7 @@
 @layer rio.components {
   .rio-label {
     display: block;
+    overflow-wrap: anywhere;
     color: var(--rio-text);
     font-size: var(--rio-text-sm);
     font-weight: var(--rio-weight-medium);
@@ -9,6 +10,7 @@
 
   .rio-description {
     display: block;
+    overflow-wrap: anywhere;
     color: var(--rio-aa-text-muted);
     font-size: var(--rio-text-sm);
     line-height: var(--rio-leading-normal);
@@ -16,8 +18,15 @@
 
   .rio-field-error {
     display: block;
+    overflow-wrap: anywhere;
     color: var(--rio-aa-danger-text);
     font-size: var(--rio-text-sm);
     line-height: var(--rio-leading-normal);
+  }
+
+  @media (forced-colors: active) {
+    .rio-field-error {
+      color: CanvasText;
+    }
   }
 }

@@ -1,0 +1,77 @@
+@layer rio.app {
+  @media (forced-colors: none) {
+    [data-theme-skin='mos'] {
+      & .rio-settings__nav {
+        background-color: var(--rio-c-rail-side-fill, var(--rio-skin-sidebar));
+        border-radius: var(--rio-c-card-panel-radius, var(--rio-c-card-radius, var(--rio-radius)));
+      }
+
+      & .rio-settings__panel {
+        --rio-card-edge: var(--rio-c-card-panel-edge, var(--rio-c-card-edge, 1px solid var(--rio-aa-border)));
+        --rio-card-radius: var(--rio-c-card-panel-radius, var(--rio-c-card-radius, var(--rio-radius)));
+        --rio-card-fill: var(--rio-c-card-panel-fill, var(--rio-c-card-fill, var(--rio-surface)));
+        --rio-card-ink: var(--rio-c-card-panel-ink, var(--rio-c-card-ink, var(--rio-aa-text)));
+        --rio-card-motif: var(--rio-c-card-panel-motif, var(--rio-c-card-motif, none));
+        --rio-card-motif-position: var(
+          --rio-c-card-panel-motif-position,
+          var(--rio-c-card-motif-position, center top)
+        );
+        --rio-card-motif-size: var(--rio-c-card-panel-motif-size, var(--rio-c-card-motif-size, 100% 3px));
+        --rio-card-motif-repeat: var(
+          --rio-c-card-panel-motif-repeat,
+          var(--rio-c-card-motif-repeat, no-repeat)
+        );
+        --rio-card-shadow: var(--rio-c-card-panel-shadow, var(--rio-c-card-shadow, none));
+        --rio-card-clip: var(--rio-c-card-panel-clip, var(--rio-c-card-clip, none));
+      }
+
+      & .rio-settings__panel .rio-text:not([data-variant='small'], [data-variant='mono']) {
+        font-size: var(--rio-c-type-body-size, var(--rio-text-lg));
+      }
+
+      & .rio-settings__body > .rio-help-heading {
+        border-block-end: var(--rio-c-card-heading-separator, 1px solid var(--rio-aa-border));
+        padding-block-end: var(--rio-space-2);
+      }
+
+      & :is(.rio-settings-search__results, .rio-scheme-card) {
+        border: var(--rio-c-card-edge, 1px solid var(--rio-aa-border));
+        border-radius: var(--rio-c-card-radius, var(--rio-radius));
+      }
+
+      & .rio-settings-search__results {
+        background-color: var(--rio-c-card-fill, var(--rio-surface));
+        color: var(--rio-c-card-ink, var(--rio-aa-text));
+      }
+
+      /* Each scheme card previews its own scheme, so it takes that scheme's background and text.
+         The active theme's card fill can be transparent or resolved for the page's scheme, which
+         leaves a dark scheme's text on a light page. */
+      & .rio-scheme-card {
+        background-color: var(--rio-bg);
+        color: var(--rio-aa-text, var(--rio-text));
+      }
+
+      & .rio-scheme-card:not([data-selected], [data-focus-visible]),
+      & .rio-settings-search__results {
+        box-shadow: var(--rio-c-card-shadow, none);
+      }
+
+      & .rio-scheme-card[data-selected] {
+        border-color: var(--rio-aa-focus);
+      }
+
+      & .rio-settings-search input {
+        border-width: var(--rio-skin-border-width);
+        border-color: var(--rio-aa-border);
+        border-radius: var(--rio-skin-control-radius);
+        background-color: var(--rio-skin-field);
+        color: var(--rio-aa-text);
+      }
+
+      & .rio-settings-search input:not(:focus-visible) {
+        box-shadow: var(--rio-skin-shadow-field);
+      }
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import type { SourceConnection } from '@riosoma/contracts';
+import { APP_CATALOG, type SourceConnection } from '@riosoma/contracts';
 
 const SAME_TARGET = new Set([
   // A time-series source's window, step, and bounds choose what to read from the same address.
@@ -51,6 +51,27 @@ const SAME_TARGET = new Set([
 ]);
 
 export function retargets(before: SourceConnection, after: SourceConnection): boolean {
+  if (
+    before.kind === 'app' &&
+    after.kind === 'app' &&
+    before.app === after.app &&
+    APP_CATALOG.some((entry) => entry.id === before.app && entry.report)
+  ) {
+    // A report's stored key or developer token belongs to one account: the sign-in, property,
+    // customer, login customer, and OAuth connection all name where it may go, and moving any of
+    // them asks for the secrets again.  The reading window and the chosen reports stay free to
+    // change.
+    const identity = (settings: Record<string, unknown>) =>
+      JSON.stringify([
+        settings.auth || 'service-account',
+        settings.propertyId ?? '',
+        settings.customerId ?? '',
+        settings.loginCustomerId ?? '',
+        settings.connectionId ?? '',
+      ]);
+    return identity(before.settings) !== identity(after.settings);
+  }
+
   const a = before as Record<string, unknown>;
   const b = after as Record<string, unknown>;
   return [...new Set([...Object.keys(a), ...Object.keys(b)])].some(

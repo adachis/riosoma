@@ -4,6 +4,10 @@ import { ownAppConnection, appConnectionContext } from './app-connections.js';
 import { retargets } from './target.js';
 import {
   AirtableBasesDraft,
+  APP_CATALOG,
+  appConnectionSchema,
+  ReportSetupOperation,
+  SourceSecrets as SourceSecretsSchema,
   AppError,
   EndpointPreviewDraft,
   GraphQlSuggestionsDraft,
@@ -393,6 +397,68 @@ export async function sourceRoutes(app: FastifyInstance): Promise<void> {
     return airtableBases(token);
   });
 
+  const reportSetup = z
+    .object({
+      connection: z.unknown(),
+      secrets: SourceSecretsSchema.default({}),
+      action: ReportSetupOperation,
+    })
+    .strict();
+  for (const route of ['/api/sources/report-setup', '/api/sources/:sourceId/report-setup']) {
+    app.post(route, admin, async (request) => {
+      const actor = requireActor(request);
+      const input = parse(reportSetup, request.body);
+      const connection = parse(
+        appConnectionSchema(APP_CATALOG, {
+          allowMissingReportAccount: input.action.kind === 'accounts',
+        }),
+        input.connection,
+      );
+      let secrets = input.secrets;
+      if (route.includes(':sourceId')) {
+        const { sourceId } = parse(Params, request.params);
+        const { pool, schemas } = dataStore(app.ctx);
+        const source = await loadSource(pool, schemas, sourceId, actor.orgId);
+        await requireSourceAccess(pool, schemas, actor, source);
+        if (source.connection.kind !== 'app' || source.connection.app !== connection.app)
+          throw new AppError('validation_failed', 'sources.kindFixed');
+        const stored = await usableSecrets(source, key);
+        // Stored report secrets only go to the account they were saved with.  Listing accounts may
+        // leave the picked account unset, but the sign-in, login customer, and connected account
+        // must still be the stored ones; any other target asks for the secrets again instead of
+        // borrowing the stored ones.
+        const listing = input.action.kind === 'accounts';
+        const picker = APP_CATALOG.find((entry) => entry.id === connection.app)?.report?.accountPicker;
+        const target =
+          listing && picker && !connection.settings[picker]
+            ? {
+                ...connection,
+                settings: { ...connection.settings, [picker]: source.connection.settings[picker] },
+              }
+            : connection;
+        const sameAccount =
+          !retargets(source.connection, target) &&
+          (source.connection.settings.connectionId ?? '') === (connection.settings.connectionId ?? '');
+        if (sameAccount) secrets = { ...stored, ...secrets };
+      }
+      checkSecrets(connection, secrets);
+      const ownedConnection = await ownAppConnection(app.ctx, actor, connection);
+      return connectorCall(async () => {
+        const setup = connectorFor('app').reportSetup;
+        if (!setup) throw new ConnectorError('sources.report.missing');
+        return setup(
+          await appConnectionContext(app.ctx, actor.orgId, {
+            connection: ownedConnection,
+            secrets,
+            signal: sourceSignal(ownedConnection),
+            timeoutMs: 30_000,
+          }),
+          input.action,
+        );
+      });
+    });
+  }
+
   app.get('/api/sources/:sourceId/objects', session, async (request) => {
     const actor = requireActor(request);
     const { sourceId } = parse(Params, request.params);
@@ -419,7 +485,9 @@ export async function sourceRoutes(app: FastifyInstance): Promise<void> {
       const preview = await connector.preview(context, select, 100);
       const keyCandidates =
         select.kind === 'object' ? await connector.keyCandidates(context, select.object) : [];
-      return { ...preview, keyCandidates };
+      const appId = context.connection.kind === 'app' ? context.connection.app : undefined;
+      const fixedKey = APP_CATALOG.some((entry) => entry.id === appId && entry.report);
+      return { ...preview, keyCandidates, ...(fixedKey ? { fixedKey } : {}) };
     });
   });
 }

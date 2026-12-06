@@ -82,6 +82,8 @@ Use {{ui:ui.picker.filter}} to find any part of a name, with or without accents.
 
 The import runs on the server, so you can close the dialog.  Open it again to see how far along it is.  {{ui:import.airtable.stop}} stops it, and what it made so far goes to the trash, where you can restore it.
 
+Access and FileMaker migrations upload their export files to the server before importing.  Those uploads share one 2 GiB staging budget across the whole server, so one very large upload holds other platform uploads until its import finishes and frees the space.
+
 ## What comes across
 
 - Tables, fields, and records, with select options in their colors and each field's formatting.

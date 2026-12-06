@@ -1,3 +1,4 @@
+import './NewDatabaseDialog.css';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { LIMITS, newId, type DatabaseSchema } from '@riosoma/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';

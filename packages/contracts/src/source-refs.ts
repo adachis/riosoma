@@ -374,6 +374,7 @@ export const SyncStatus = z.object({
     })
     .nullable(),
   stats: SyncStats.nullable(),
+  warnings: z.array(z.string()).optional(),
   /** Rows reported by the current copy, without estimating a total the source did not give. */
   progress: z.object({ rowsRead: z.number().int().nonnegative() }).optional(),
   /** Set while a sync waits for someone to confirm it may remove this many of the total */

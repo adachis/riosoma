@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-riosoma",
-  "version": "0.95.0",
+  "version": "0.96.0-rc.1",
   "description": "Read and write Riosoma records from n8n workflows, and start workflows when records change.",
   "license": "MIT",
   "homepage": "https://github.com/adachis/riosoma/tree/main/integrations/n8n",
@@ -41,8 +41,8 @@
     ]
   },
   "devDependencies": {
-    "@n8n/eslint-plugin-community-nodes": "0.40.0",
-    "n8n-workflow": "2.48.2"
+    "@n8n/eslint-plugin-community-nodes": "0.42.0",
+    "n8n-workflow": "2.50.3"
   },
   "peerDependencies": {
     "n8n-workflow": "*"

@@ -10,7 +10,9 @@
   .rio-template-card__text {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--rio-space-1);
+    gap: var(--rio-space-2);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
   }
   /* The heading and the category filter share a row, and the filter drops below on narrow screens. */
   .rio-template-picker__header {
@@ -35,7 +37,8 @@
     gap: var(--rio-space-4);
     max-block-size: min(28rem, 50dvh);
     overflow: auto;
-    padding: var(--rio-space-1);
+    overscroll-behavior: contain;
+    padding: var(--rio-space-2);
   }
   .rio-template-picker__grid {
     display: grid;
@@ -45,6 +48,7 @@
   .rio-template-picker__category {
     margin: 0;
     color: var(--rio-text);
+    overflow-wrap: anywhere;
     font-size: var(--rio-text-md);
     font-weight: var(--rio-weight-bold);
   }
@@ -61,7 +65,7 @@
     text-align: start;
     cursor: pointer;
   }
-  .rio-template-card:hover {
+  .rio-template-card:enabled:hover {
     background: var(--rio-hover);
   }
   .rio-template-card[aria-pressed='true'] {
@@ -73,14 +77,47 @@
   }
   .rio-template-card:disabled {
     cursor: default;
+    border-style: dashed;
   }
   .rio-template-card__text > span {
     color: var(--rio-aa-text-muted);
   }
+
+  :root[data-theme-skin='mos'] .rio-template-picker__option-detail {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: var(--rio-space-2);
+    margin-block-start: var(--rio-space-2);
+  }
+
+  :root[data-theme-skin='mos'] .rio-template-picker__option-copy {
+    display: grid;
+    gap: var(--rio-space-2);
+    overflow-wrap: anywhere;
+  }
+
   @media (forced-colors: active) {
+    .rio-template-card:focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+
     .rio-template-card[aria-pressed='true'] {
       outline: 2px solid;
       outline-offset: -4px;
     }
+  }
+}
+
+@layer rio.app {
+  /* An organization's own template, with the way to remove it under its card. */
+  .rio-template-picker__own {
+    display: grid;
+    align-content: start;
+    gap: var(--rio-space-1);
+  }
+  .rio-template-picker__remove {
+    justify-self: start;
   }
 }

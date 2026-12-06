@@ -26,7 +26,7 @@ import { startServer, type ServerFixture, type SignedIn } from '../test/fixture.
 
 const BAUHAUS: ThemePick = { id: 'bauhaus', scheme: 'midnight' };
 const KAWAII: ThemePick = { id: 'kawaii', scheme: 'bubblegum' };
-const JAPANDI: ThemePick = { id: 'japandi', scheme: 'kiln' };
+const JAPANDI: ThemePick = { id: 'japandi', scheme: 'setouchi' };
 
 let kit: TestPostgres;
 let server: ServerFixture;
@@ -362,7 +362,7 @@ describe('public pages pick their own theme', () => {
       },
       enabled: true,
     });
-    await limitThemes(['japandi'], JAPANDI);
+    await limitThemes(['japandi'], { id: 'japandi', scheme: 'kiln' });
     expect((await publicForm(formId)).theme).toEqual(JAPANDI);
     expect((await publicView(link.linkId)).theme).toEqual(JAPANDI);
     expect((await publicBooking(page.pageId)).theme).toEqual(JAPANDI);

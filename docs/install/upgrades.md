@@ -50,6 +50,6 @@ Restoring into the same database with `pg_restore` works when you first drop Rio
 
 ## Backups in general
 
-- With `RIOSOMA_FILES_STORAGE` at its default of `postgres`, attachments are in the database, so a database backup is complete.  With `local`, back up `RIOSOMA_FILES_DIR` at the same time.  With `s3` or `azure-blob`, turn on the bucket's or container's versioning or soft delete, so a restored database finds the files it names.
+- With `RIOSOMA_FILES_STORAGE` at its default of `postgres`, attachments are in the database, so a database backup is complete.  With `local`, back up `RIOSOMA_FILES_DIR` at the same time.  With `s3`, `azure-blob`, or `gcs`, turn on the bucket's or container's versioning or soft delete, so a restored database finds the files it names.
 - A backup is only as good as the secret key that goes with it.  Keep `RIOSOMA_SECRET_KEY`, or `/config`, somewhere other than the server.
 - `pg_dump` from PostgreSQL 18 can dump every supported server (14 and later).  Restore with the same or a newer `pg_restore`.

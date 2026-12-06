@@ -393,6 +393,51 @@ it('walks all steps with key and schedule defaults, unsupported columns, primary
     },
   });
 });
+it('names a new field from the column’s label while the mapping keeps the ID', async () => {
+  const { server, onCreated } = await setup({
+    sample: {
+      columns: [column('id', 'number', 'integer'), { ...column('22', 'text'), label: 'Case number' }],
+      rows: [[1, 'Second reference']],
+      rowEstimate: 1,
+      keyCandidates: [['id']],
+    },
+  });
+  await toFields();
+  // The picker shows the title people know, not the ID the column is matched by.
+  expect(screen.getByRole('checkbox', { name: 'Include Case number' })).toBeDefined();
+  expect(screen.queryByRole('checkbox', { name: 'Include 22' })).toBeNull();
+  expect(
+    within(screen.getByRole('table', { name: 'Preview' })).getByRole('columnheader', { name: 'Case number' }),
+  ).toBeDefined();
+  const group = screen.getByRole('group', { name: 'Case number' });
+  expect((within(group).getByRole('textbox', { name: 'Field name' }) as HTMLInputElement).value).toBe(
+    'Case number',
+  );
+  // Searching by the ID still finds the column, since the mapping keeps it.
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search fields' }), { target: { value: '22' } });
+  expect(screen.getByRole('group', { name: 'Case number' })).toBeDefined();
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search fields' }), { target: { value: '' } });
+  // A column without a label keeps its own name in the picker.
+  expect(screen.getByRole('checkbox', { name: 'Include id' })).toBeDefined();
+  await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Create synced table' }));
+  await waitFor(() => expect(onCreated).toHaveBeenCalledOnce());
+  const commands = server.requests.flatMap((request) =>
+    request.path.endsWith('/commands')
+      ? (
+          request.options.body as {
+            commands: { kind: string; table: { fields: { name: string; source?: { column: string } }[] } }[];
+          }
+        ).commands
+      : [],
+  );
+  const fields = commands.find((command) => command.kind === 'table.create')!.table.fields;
+  expect(fields.find((field) => field.source?.column === '22')).toMatchObject({
+    name: 'Case number',
+    source: { column: '22', sourceType: 'text' },
+  });
+  expect(fields.find((field) => field.source?.column === 'id')).toMatchObject({ name: 'id' });
+});
 it('reads a database live when asked, with no schedule to set', async () => {
   const { server, onCreated } = await setup();
   await toFields();

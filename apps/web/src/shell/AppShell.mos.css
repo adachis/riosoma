@@ -1,0 +1,181 @@
+@layer rio.app {
+  @media (forced-colors: none) {
+    [data-theme-skin='mos'] {
+      & .rio-shell__header {
+        position: relative;
+        border-block-start: var(--rio-c-rail-edge-block-start, 0);
+        border-block-end: var(--rio-c-rail-edge-block-end, var(--rio-c-rail-edge, 0));
+        background: var(--rio-c-rail-fill, var(--rio-surface))
+          var(--rio-c-rail-motif, var(--rio-c-rail-ornament-before-motif, none))
+          var(--rio-c-rail-motif-position, center bottom) / var(--rio-c-rail-motif-size, 100% 3px)
+          var(--rio-c-rail-motif-repeat, no-repeat);
+        color: var(--rio-c-rail-ink, var(--rio-aa-text));
+        box-shadow: var(--rio-c-rail-shadow, none);
+      }
+
+      & .rio-shell__header::after {
+        position: absolute;
+        inset-block-end: 0;
+        inset-inline-end: 0;
+        inline-size: var(--rio-c-rail-ornament-after-width, 0);
+        block-size: var(--rio-c-rail-ornament-after-height, 0);
+        pointer-events: none;
+        background: var(--rio-c-rail-ornament-after-fill, transparent)
+          var(--rio-c-rail-ornament-after-motif, none);
+        box-shadow: var(--rio-c-rail-ornament-after-shadow, none);
+        content: '';
+      }
+
+      & .rio-shell__brand {
+        flex: var(--rio-c-rail-title-flex, initial);
+        justify-content: var(--rio-c-rail-title-align, start);
+        color: var(--rio-c-rail-title-ink, inherit);
+      }
+
+      & :is(.rio-shell__brand > *, .rio-shell__menu, .rio-shell__header-end) {
+        background-color: var(--rio-c-rail-title-fill, transparent);
+      }
+
+      & .rio-shell__footer {
+        border-block-start: var(--rio-c-rail-toolbar-edge-block-end, 1px solid var(--rio-aa-border));
+        background: var(--rio-c-rail-toolbar-fill, var(--rio-surface));
+        box-shadow: var(--rio-c-rail-toolbar-shadow, none);
+      }
+
+      & :is(.rio-shell__sidebar, .rio-shell__mobile-sidebar) {
+        border-inline-end: var(--rio-c-rail-side-edge-inline-end, var(--rio-c-rail-side-edge, 0));
+        background: var(--rio-c-rail-side-fill, var(--rio-skin-sidebar)) var(--rio-c-rail-side-motif, none)
+          var(--rio-c-rail-side-motif-position, center top) / var(--rio-c-rail-side-motif-size, 100% 3px)
+          var(--rio-c-rail-side-motif-repeat, no-repeat);
+        box-shadow: var(--rio-c-rail-side-shadow, none);
+      }
+
+      & .rio-shell__mobile-sidebar {
+        inline-size: min(var(--rio-sidebar-max), calc(100% - var(--rio-space-4)));
+        border-block: 0;
+        border-inline-start: 0;
+        border-radius: 0;
+      }
+
+      & :is(.rio-shell__nav-item, .rio-rail-nav a) {
+        position: relative;
+        isolation: isolate;
+        border-radius: var(
+          --rio-c-rail-item-radius,
+          var(--rio-c-rail-item-selected-radius, var(--rio-radius))
+        );
+        background: none;
+        color: var(--rio-c-rail-item-ink, var(--rio-aa-text));
+        transition: color var(--rio-c-motion-hover-duration, 100ms) var(--rio-c-motion-hover-easing, ease-out);
+      }
+
+      & :is(.rio-shell__nav-item:not(.rio-shell__nav-button), .rio-rail-nav a) {
+        min-block-size: max(var(--rio-target-primary), var(--rio-skin-height, var(--rio-control-height)));
+      }
+
+      /* Navigation frames keep the same hit area as their edge and fill change. */
+      & :is(.rio-shell__nav-item, .rio-rail-nav a)::before {
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        pointer-events: none;
+        border: var(--rio-rail-item-edge, var(--rio-c-rail-item-edge, 0));
+        border-block-end: var(
+          --rio-rail-item-end,
+          var(--rio-c-rail-item-edge-block-end, var(--rio-c-rail-item-edge, 0))
+        );
+        border-inline-start: var(
+          --rio-rail-item-start,
+          var(--rio-c-rail-item-edge-inline-start, var(--rio-c-rail-item-edge, 0))
+        );
+        border-radius: inherit;
+        background: var(--rio-rail-item-fill, var(--rio-c-rail-item-fill, transparent))
+          var(--rio-rail-item-image, var(--rio-c-rail-item-motif, none)) center top /
+          var(--rio-c-rail-item-motif-size, 100% 3px) no-repeat;
+        box-shadow: var(--rio-rail-item-shadow, var(--rio-c-rail-item-shadow, none));
+        clip-path: var(--rio-rail-item-clip, var(--rio-c-rail-item-clip, none));
+        content: '';
+        transition: background-color var(--rio-c-motion-hover-duration, 100ms)
+          var(--rio-c-motion-hover-easing, ease-out);
+      }
+
+      & :is(.rio-shell__nav-item, .rio-rail-nav a):hover {
+        --rio-rail-item-fill: var(--rio-c-rail-item-fill-hover, var(--rio-hover));
+        --rio-rail-item-image: var(--rio-c-rail-item-motif-hover, var(--rio-c-rail-item-motif, none));
+        --rio-rail-item-shadow: var(--rio-c-rail-item-shadow-hover, var(--rio-c-rail-item-shadow, none));
+        color: var(--rio-c-rail-item-ink-hover, var(--rio-aa-text));
+      }
+
+      & :is(.rio-shell__nav-item, .rio-rail-nav a):is([aria-current='page'], [data-status='active']) {
+        --rio-rail-item-fill: var(--rio-c-rail-item-selected-fill, var(--rio-selected));
+        --rio-rail-item-edge: var(--rio-c-rail-item-selected-edge, 0);
+        --rio-rail-item-end: var(--rio-c-rail-item-selected-edge-block-end, var(--rio-rail-item-edge));
+        --rio-rail-item-start: var(--rio-c-rail-item-selected-edge-inline-start, var(--rio-rail-item-edge));
+        --rio-rail-item-image: var(--rio-c-rail-item-selected-motif, none);
+        --rio-rail-item-shadow: var(--rio-c-rail-item-selected-shadow, none);
+        --rio-rail-item-clip: var(--rio-c-rail-item-selected-clip, none);
+        background: none;
+        color: var(--rio-c-rail-item-selected-ink, var(--rio-aa-text));
+        font-weight: var(--rio-skin-ui-weight, var(--rio-weight-medium));
+      }
+
+      & :is(.rio-shell__nav-item, .rio-rail-nav a):active {
+        box-shadow: inset 0 0 0 2px currentColor;
+      }
+
+      & :is(.rio-shell__nav-item, .rio-rail-nav a):focus-visible {
+        box-shadow: var(--rio-focus-ring);
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-theme-skin='mos'] :is(.rio-shell__nav-item, .rio-rail-nav a),
+    [data-theme-skin='mos'] :is(.rio-shell__nav-item, .rio-rail-nav a)::before {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    :is(.rio-shell__nav-item, .rio-rail-nav a):is([aria-current='page'], [data-status='active']) {
+      text-decoration: underline;
+    }
+
+    :is(.rio-shell__nav-item, .rio-rail-nav a):focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+  }
+}
+
+@layer rio.app {
+  @media (min-width: 1024px) {
+    /* Record side panels stay beside the conversation instead of underneath it. */
+    .rio-shell:has(.rio-assistant__dock) .rio-shell__body {
+      padding-inline-end: min(30rem, 100vi);
+    }
+  }
+
+  @media (min-width: 768px) and (max-width: 1023px) {
+    /* An open record needs its controls beside the conversation at narrow tablet widths. */
+    .rio-shell:has(.rio-assistant__dock):has(.rio-record-host--panel) {
+      --rio-assistant-dock-width: min(30rem, 35vi);
+    }
+    .rio-shell:has(.rio-assistant__dock):has(.rio-record-host--panel) .rio-shell__body {
+      padding-inline-end: var(--rio-assistant-dock-width);
+    }
+  }
+
+  @media (min-width: 768px) and (max-width: 1439px) {
+    /* Both panels keep their controls reachable while leaving room for the page between them. */
+    .rio-shell:has(.rio-assistant__dock):has(.rio-shell__dock) {
+      --rio-assistant-dock-width: min(30rem, 25vi);
+    }
+    .rio-shell:has(.rio-assistant__dock):has(.rio-shell__dock) .rio-shell__body {
+      padding-inline-end: var(--rio-assistant-dock-width);
+    }
+    .rio-shell:has(.rio-assistant__dock) .rio-shell__dock {
+      inline-size: min(var(--rio-dock-width), 25vi);
+    }
+  }
+}

@@ -170,7 +170,15 @@ export async function resumableRoutes(app: FastifyInstance): Promise<void> {
           db,
           schemas.app,
           app.ctx.config,
-          { id, orgId: actor.orgId, userId: actor.userId, ...target, name: meta.name ?? id, storage },
+          {
+            id,
+            orgId: actor.orgId,
+            userId: actor.userId,
+            ...target,
+            name: meta.name ?? id,
+            storage,
+            size: 0,
+          },
           Readable.from([]),
         );
     }).catch(async (error: unknown) => {
@@ -276,6 +284,7 @@ export async function resumableRoutes(app: FastifyInstance): Promise<void> {
                   fieldId: upload.field_id,
                   name: upload.name,
                   storage: upload.storage,
+                  size: length,
                 },
                 source,
               );

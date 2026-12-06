@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import * as fs from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -16,6 +16,7 @@ import {
 } from './config.js';
 import { ConfigurationError, startupFailure } from './configuration-error.js';
 import { profileFromUrl } from './database-url.js';
+import { serviceAccount } from './service-account.test-helpers.js';
 
 vi.mock('node:fs', async (original) => ({ ...(await original<typeof fs>()) }));
 
@@ -28,6 +29,66 @@ function environment(extra: NodeJS.ProcessEnv = {}) {
 afterEach(() => {
   vi.restoreAllMocks();
   for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+describe('Google Cloud Storage configuration', () => {
+  it.each([
+    'riosoma-production-attachment-archive-us-west-2.storage.example.com',
+    `${'a'.repeat(63)}.${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(26)}.com`,
+    `a${'_'.repeat(61)}b`,
+  ])('accepts the bucket name %s', (bucket) => {
+    const env = parseEnvironment({ RIOSOMA_FILES_STORAGE: 'gcs', RIOSOMA_FILES_GCS_BUCKET: bucket });
+    expect(env.RIOSOMA_FILES_GCS_BUCKET).toBe(bucket);
+  });
+
+  it.each([
+    'a'.repeat(64),
+    `${'a'.repeat(64)}.example.com`,
+    `${'a'.repeat(63)}.${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(27)}.com`,
+    'files..example.com',
+    'files.-example.com',
+    'files_a.example.com',
+    '192.168.5.4',
+    'goog-files',
+    'my-g00gle-files',
+  ])('rejects the bucket name %s', (bucket) => {
+    expect(() => parseEnvironment({ RIOSOMA_FILES_GCS_BUCKET: bucket })).toThrow('RIOSOMA_FILES_GCS_BUCKET');
+  });
+
+  it.each(['legacy/./attachments', 'legacy/../attachments', './legacy', 'legacy/.', '.'])(
+    'rejects the prefix %s before a browser can normalize its signed path',
+    (prefix) => {
+      expect(() => parseEnvironment({ RIOSOMA_FILES_GCS_PREFIX: prefix })).toThrow(
+        'RIOSOMA_FILES_GCS_PREFIX',
+      );
+    },
+  );
+
+  it('accepts periods within prefix segments', () => {
+    expect(parseEnvironment({ RIOSOMA_FILES_GCS_PREFIX: 'legacy/v1.2/.attachments' })).toMatchObject({
+      RIOSOMA_FILES_GCS_PREFIX: 'legacy/v1.2/.attachments',
+    });
+  });
+
+  it.each(['gcs', 'postgres'])('requires TLS for authenticated GCS with %s as the active store', (kind) => {
+    const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    const env = environment({
+      RIOSOMA_FILES_STORAGE: kind,
+      RIOSOMA_FILES_GCS_BUCKET: 'riosoma-files',
+      RIOSOMA_FILES_GCS_SERVICE_ACCOUNT_JSON: JSON.stringify(
+        serviceAccount({
+          client_email: 'files@stand-in.iam.gserviceaccount.com',
+          private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }),
+        }),
+      ),
+      RIOSOMA_FILES_GCS_ENDPOINT: 'http://storage.example.test',
+    });
+    expect(() => loadConfig(env)).toThrow('RIOSOMA_FILES_GCS_ENDPOINT');
+    expect(loadConfig({ ...env, RIOSOMA_FILES_GCS_ANONYMOUS: 'true' }).filesGcs).toMatchObject({
+      anonymous: true,
+      endpoint: 'http://storage.example.test',
+    });
+  });
 });
 
 describe('configuration security', () => {

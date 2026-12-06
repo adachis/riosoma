@@ -179,6 +179,33 @@
     color: var(--rio-aa-danger-text);
   }
 
+  /* The folder drill-down: a wrapping path of quiet buttons, and the Open folder action. */
+  .rio-sync-out__crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--rio-space-2);
+    font-size: var(--rio-text-sm);
+  }
+
+  .rio-sync-out__crumb {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--rio-space-2);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .rio-sync-out__crumb > [aria-hidden] {
+    color: var(--rio-aa-text-muted);
+  }
+
+  .rio-sync-out__folder-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--rio-space-2);
+  }
+
   .rio-sync-out__problems {
     display: grid;
     gap: var(--rio-space-1);

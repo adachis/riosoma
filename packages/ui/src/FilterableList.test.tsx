@@ -1,6 +1,6 @@
 import { i18n } from '@lingui/core';
 import { I18nProvider } from '@lingui/react';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FilterableList, normalizeFilter } from './FilterableList';
@@ -258,5 +258,82 @@ it('keeps filtering available when browser storage is blocked', async () => {
   } finally {
     get.mockRestore();
     set.mockRestore();
+  }
+});
+
+it('ends a group strip of more than three rows at the bottom of the third, between rows', () => {
+  // The DOM here has no layout, so the test lays the group buttons out in rows of a given width,
+  // 30px tall with 8px between rows, and plays the browser's part in telling the observer.
+  let perRow = 2;
+  const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    const siblings = this.parentElement?.classList.contains('rio-filterable-list__groups')
+      ? Array.from(this.parentElement.children)
+      : [];
+    const top = siblings.includes(this) ? Math.floor(siblings.indexOf(this) / perRow) * 38 : 0;
+    const height = siblings.includes(this) ? 30 : 0;
+    return {
+      x: 0,
+      y: top,
+      top,
+      left: 0,
+      width: 100,
+      height,
+      right: 100,
+      bottom: top + height,
+      toJSON: () => ({}),
+    };
+  });
+  const callbacks: Array<() => void> = [];
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      callback: () => void;
+      constructor(callback: () => void) {
+        this.callback = callback;
+      }
+      observe() {
+        callbacks.push(this.callback);
+      }
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  const resize = () => act(() => callbacks.forEach((callback) => callback()));
+  const nextFrame = () => act(() => vi.advanceTimersToNextFrame());
+  vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+  try {
+    const seven = Array.from({ length: 7 }, (_, index) => ({
+      id: `item-${index}`,
+      name: `Item ${index}`,
+      group: `group-${index}`,
+      groupName: `Group ${index}`,
+    }));
+    render(<FilterableList label="Sources" items={seven} onSelectionChange={vi.fn()} />, { wrapper });
+    const strip = screen.getByRole('group', { name: 'Groups' });
+    // Seven buttons two to a row make four rows, so the strip ends at the third row's bottom, and
+    // the first fit needs no frame.
+    expect(strip.style.maxBlockSize).toBe('106px');
+
+    // A wider strip fits them in three rows, so nothing is held back.  The fit reads no layout and
+    // writes no size while the notifications are delivered, and every notice shares one fit.
+    perRow = 3;
+    rect.mockClear();
+    resize();
+    expect(rect).not.toHaveBeenCalled();
+    expect(strip.style.maxBlockSize).toBe('106px');
+    nextFrame();
+    expect(strip.style.maxBlockSize).toBe('');
+    expect(rect).toHaveBeenCalledTimes(1 + seven.length);
+
+    perRow = 2;
+    resize();
+    nextFrame();
+    expect(strip.style.maxBlockSize).toBe('106px');
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    rect.mockRestore();
   }
 });

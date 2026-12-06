@@ -5,8 +5,8 @@ import { dirname, join, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PDFDocument } from 'pdf-lib';
 import type { RuntimeConfig } from '../config.js';
-import type { ThemePick } from '@riosoma/contracts';
-import { themesRoot } from '../themes/catalog.js';
+import { resolveThemeId, resolveThemePick, type ThemePick } from '@riosoma/contracts';
+import { isMosCatalog, themesRoot } from '../themes/catalog.js';
 import { escapeHtml, formatMessage } from './messages.js';
 import {
   REPORT_PDF_COPY,
@@ -17,18 +17,22 @@ import {
 } from './layout.js';
 
 export const REPORT_PRINT_STYLE = `
-body { font: 11pt var(--rio-font-body, sans-serif), NotoCJK, NotoArabic, NotoHebrew; color: #202020; background: white; }
-h1 { font-family: var(--rio-font-display, sans-serif), NotoCJK, NotoArabic, NotoHebrew; color: var(--rio-accent, #374838); }
+:root { color-scheme: light; --rio-report-paper: #fff; --rio-report-ink: #202020; --rio-report-rule: #747474; --rio-report-tint: #edf2ec; }
+body { font: 12pt/1.45 var(--rio-c-type-body-font, var(--rio-font-body, sans-serif)), NotoCJK, NotoArabic, NotoHebrew; color: var(--rio-report-ink); background: var(--rio-report-paper); }
+.report-heading { margin-block-end: var(--rio-space-4, 16px); padding-block: var(--rio-space-2, 8px); border-block-start: var(--rio-c-public-print-rule-block-start, none); border-block-end: var(--rio-c-public-print-rule-edge, 1px solid currentcolor); break-inside: avoid; }
+.report-heading > * { margin: 0; overflow-wrap: anywhere; }
+.report-heading > * + * { margin-block-start: var(--rio-space-2, 8px); }
+h1 { font-family: var(--rio-c-type-display-font, var(--rio-font-display, sans-serif)), NotoCJK, NotoArabic, NotoHebrew; font-size: clamp(22pt, var(--rio-c-type-display-size, 26pt), 32pt); font-weight: var(--rio-c-type-display-weight, 700); font-style: var(--rio-c-type-display-style, normal); letter-spacing: var(--rio-c-type-display-tracking, normal); line-height: 1.15; }
 table { border-collapse: collapse; width: 100%; table-layout: fixed; }
 .report-table + .report-table { break-before: page; }
-th, td { border: 1px solid #d8d8d8; padding: 6px; text-align: start; overflow-wrap: anywhere; }
-th { background: #edf2ec; }
+th, td { border: 1px solid var(--rio-report-rule); padding: var(--rio-space-2, 8px); text-align: start; overflow-wrap: anywhere; }
+th { background: var(--rio-report-tint); }
 thead { display: table-header-group; }
 tr { break-inside: avoid; }
-.report-group, .report-total { font-weight: bold; background: #edf2ec; }
-figure { margin: 12px 0; break-inside: avoid; }
+.report-group, .report-total { font-weight: bold; background: var(--rio-report-tint); }
+figure { margin-block: var(--rio-space-4, 16px); margin-inline: 0; break-inside: avoid; }
 img { max-width: 100%; }
-figcaption { font-size: 9pt; }
+figcaption { font-size: 9pt; margin-block-start: var(--rio-space-2, 8px); }
 @media print { * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
 `;
 
@@ -273,13 +277,17 @@ export async function renderReportPdf(
   limit: number,
   theme?: ThemePick,
 ): Promise<{ bytes: Buffer | null; notes: string[] }> {
+  const mos = isMosCatalog({ themesDir: config.themesDir });
+  const resolved = theme
+    ? (resolveThemePick(theme, { mos }) ?? { id: resolveThemeId(theme.id, { mos }), scheme: theme.scheme })
+    : undefined;
   const notes = [...layout.notes];
   let bytes: Buffer;
   if (config.pdfRendererUrl) {
-    const { css, simplified } = await printStyle(config, theme);
+    const { css, simplified } = await printStyle(config, resolved);
     if (simplified) notes.push('reports.pdf.themeAssetsUnavailable');
-    const attributes = theme
-      ? ` data-theme="${escapeHtml(theme.id)}" data-scheme="${escapeHtml(theme.scheme)}"`
+    const attributes = resolved
+      ? ` data-theme="${escapeHtml(resolved.id)}" data-scheme="${escapeHtml(resolved.scheme)}"`
       : '';
     const html = `<!doctype html><html lang="${escapeHtml(layout.locale)}"${attributes}><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:"><style>${css.replaceAll('</style', '<\\/style')}</style></head><body>${reportLayoutHtml(layout)}</body></html>`;
     const footer = formatMessage(

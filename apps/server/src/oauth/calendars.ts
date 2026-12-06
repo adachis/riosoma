@@ -6,6 +6,7 @@ import type { Actor } from '../http/policy.js';
 import { driveAccess, type DriveAccess } from './connections.js';
 import { driveFetch, providerFailed } from './drive.js';
 import { GOOGLE_API, GOOGLE_OAUTH } from './google.js';
+import type { guardedOAuthFetch } from './network.js';
 import { limited, type OAuthProvider } from './providers.js';
 
 export const googleCalendar: OAuthProvider = {
@@ -28,26 +29,39 @@ export const googleCalendar: OAuthProvider = {
 };
 
 const GRAPH = 'https://graph.microsoft.com/v1.0';
+
+export async function microsoftAccount(
+  accessToken: string,
+  signal: AbortSignal,
+  fetchAccount: typeof guardedOAuthFetch = fetch,
+) {
+  const response = await fetchAccount(`${GRAPH}/me?$select=id,displayName,mail,userPrincipalName`, {
+    headers: { authorization: `Bearer ${accessToken}` },
+    signal,
+  });
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => undefined);
+    throw providerFailed();
+  }
+  const value = z
+    .object({
+      id: z.string(),
+      displayName: z.string().nullable().optional(),
+      mail: z.string().nullable().optional(),
+      userPrincipalName: z.string().nullable().optional(),
+    })
+    .parse(await response.json());
+  const email = value.mail ?? value.userPrincipalName ?? null;
+  return { id: value.id, name: value.displayName?.trim() || email || value.id, email };
+}
+
 export const microsoftCalendar: OAuthProvider = {
   id: 'microsoft-calendar',
   authorizeUrl: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
   tokenUrl: 'https://login.microsoftonline.com/common/oauth2/v2.0/token',
   scope: 'offline_access User.Read Calendars.ReadWrite',
-  async account(accessToken, signal) {
-    const response = await fetch(`${GRAPH}/me?$select=id,displayName,mail,userPrincipalName`, {
-      headers: { authorization: `Bearer ${accessToken}` },
-      signal,
-    });
-    if (!response.ok) throw providerFailed();
-    const value = z
-      .object({
-        id: z.string(),
-        displayName: z.string(),
-        mail: z.string().nullable().optional(),
-        userPrincipalName: z.string().optional(),
-      })
-      .parse(await response.json());
-    return { id: value.id, name: value.displayName, email: value.mail ?? value.userPrincipalName ?? null };
+  account(accessToken, signal) {
+    return microsoftAccount(accessToken, signal);
   },
 };
 

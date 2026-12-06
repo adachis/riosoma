@@ -1,0 +1,13 @@
+@layer rio.app {
+  .rio-theme-preview {
+    display: none;
+    inline-size: 100%;
+    max-inline-size: 100%;
+    border: 0;
+    pointer-events: none;
+  }
+
+  .rio-theme-preview[data-ready] {
+    display: block;
+  }
+}

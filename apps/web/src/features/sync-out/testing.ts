@@ -1,6 +1,8 @@
 import type {
   DestinationPlace,
+  DestinationPlaces,
   OutboundSync,
+  SmartsheetContainer,
   SyncOutAction,
   SyncOutPreview,
   SyncOutRun,
@@ -168,6 +170,13 @@ export interface MockOptions {
   unavailable?: string | null;
   kinds?: ViewSyncOut['kinds'];
   bases?: DestinationPlace[];
+  smartsheetPlaces?: DestinationPlaces;
+  /** Scoped drill-down answers, by `${kind}:${id}` of the container the lookup names. */
+  smartsheetScoped?: Record<string, DestinationPlaces>;
+  /** Fails the first scoped call only, so a test can prove Try again recovers. */
+  smartsheetScopedError?: ErrorSpec;
+  /** Held until it resolves before any scoped call answers, to prove the loading state. */
+  smartsheetScopedGate?: Promise<void>;
   placesError?: ErrorSpec;
   preview?: SyncOutPreview;
   previewError?: ErrorSpec;
@@ -218,6 +227,7 @@ function fromCreate(input: Extract<SyncOutAction, { kind: 'create' }>['input']):
       : {
           kind: 'smartsheet' as const,
           region: input.destination.region,
+          ...(input.destination.container ? { container: input.destination.container } : {}),
           table: {
             id: null,
             name: input.destination.table.name,
@@ -254,17 +264,40 @@ export function mockSyncOut(options: MockOptions = {}) {
   const runs = options.runs ?? [];
   const bases = options.bases ?? [baseFixture()];
   const sent: SentRequest[] = [];
+  let scopedError = options.smartsheetScopedError;
 
   async function handle(url: string, init?: RequestInit): Promise<Response> {
     const method = init?.method ?? 'GET';
-    const body = init?.body ? (JSON.parse(String(init.body)) as unknown) : undefined;
+    let body: unknown;
+    if (init?.body) {
+      try {
+        body = JSON.parse(String(init.body));
+      } catch {
+        sent.push({ method, url, body: undefined });
+        return fail({ status: 400, messageKey: 'errors.internal' });
+      }
+    }
     sent.push({ method, url, body });
 
     if (url === `/api/views/${VIEW_ID}/sync-out` && method === 'GET')
       return options.listError ? fail(options.listError) : json(state);
 
-    if (url === `/api/views/${VIEW_ID}/sync-out/places`)
-      return options.placesError ? fail(options.placesError) : json({ level: 'base', places: bases });
+    if (url === `/api/views/${VIEW_ID}/sync-out/places`) {
+      const lookup = body as { kind?: string; container?: SmartsheetContainer } | undefined;
+      if (lookup?.kind === 'smartsheet' && lookup.container) {
+        if (options.smartsheetScopedGate) await options.smartsheetScopedGate;
+        if (scopedError) {
+          const spec = scopedError;
+          scopedError = undefined;
+          return fail(spec);
+        }
+        const key = `${lookup.container.kind}:${lookup.container.id}`;
+        return json(options.smartsheetScoped?.[key] ?? { level: 'table', places: [], containers: [] });
+      }
+      return options.placesError
+        ? fail(options.placesError)
+        : json(options.smartsheetPlaces ?? { level: 'base', places: bases });
+    }
 
     if (url === `/api/views/${VIEW_ID}/sync-out/preview`)
       return options.previewError ? fail(options.previewError) : json(options.preview ?? previewFixture());

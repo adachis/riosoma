@@ -10,11 +10,12 @@ import {
   type StreamPart,
 } from '@riosoma/ai';
 import { DatabaseCreate, newId, type IngestFile, type IngestSetupResult } from '@riosoma/contracts';
-import { ident, query, sql } from '@riosoma/db';
+import { ident, query, sql, withTransaction } from '@riosoma/db';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
 import { startServer, type ServerFixture } from '../../test/fixture.js';
 import { loadFields, loadTable } from '../../data/metadata.js';
 import { currentValues } from '../../data/physical/records.js';
+import { lockRetention } from '../../data/retention.js';
 import { IngestTableStore } from '../tables/store.js';
 import { footprintMine } from '../../ai/footprint.js';
 import { IngestWorker } from '../pipeline/worker.js';
@@ -625,19 +626,37 @@ async function setup() {
   }
   return { tableId, format, databaseId: input.id };
 }
-it.each(['echo', 'different'] as const)(
-  'requires two matching runs of all three setup examples with %s replies',
-  async (behavior) => {
+it.each([
+  { label: 'echo replies', behavior: 'echo', maintenance: false },
+  { label: 'different replies', behavior: 'different', maintenance: false },
+  { label: 'echo replies during database maintenance', behavior: 'echo', maintenance: true },
+] as const)(
+  'requires two matching runs of all three setup examples with $label',
+  async ({ behavior, maintenance }) => {
     const { tableId, format, databaseId } = await setup();
     mode = behavior;
-    duringCall = async () => {
-      const result = await query<{ locked: boolean }>(
+    const id = newId('command');
+    const commandLockAvailable: boolean[] = [];
+    const checkCommandLock = async () => {
+      // The command takes this lock before the database lock, which maintenance can also hold.
+      const result = await query<{ available: boolean }>(
         server.pool,
-        sql`SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND granted AND objid = (hashtextextended(${`${server.schemas.app}:database:${databaseId}`}, 0) & 4294967295)::oid) AS locked`,
+        sql`SELECT pg_try_advisory_xact_lock(hashtextextended(${`${server.schemas.app}:command:${id}`}, 0)) AS available`,
       );
-      expect(result.rows[0]!.locked).toBe(false);
+      commandLockAvailable.push(result.rows[0]!.available);
+    };
+    duringCall = async () => {
+      if (maintenance && calls.length === 1) {
+        await withTransaction(server.pool, async (db) => {
+          await lockRetention(db, server.schemas, actor().orgId, databaseId);
+          await checkCommandLock();
+        });
+      } else {
+        await checkCommandLock();
+      }
     };
     const saved = await command(tableId, 'ingest.format.rules', {
+      id,
       formatId: format.id,
       revision: format.revision,
       reading: 'ai',
@@ -646,7 +665,10 @@ it.each(['echo', 'different'] as const)(
     });
     expect(saved.status, JSON.stringify(saved)).toBe('applied');
     expect(calls).toHaveLength(6);
-    expect(saved.output!.pairs).toMatchObject({ passed: behavior === 'echo' });
+    expect(commandLockAvailable).toEqual(Array(6).fill(true));
+    expect(saved.output!.pairs, JSON.stringify(saved.output!.pairs, null, 2)).toMatchObject({
+      passed: behavior === 'echo',
+    });
     const replay = await server.app.inject({
       method: 'POST',
       url: `/api/tables/${tableId}/ingest/commands`,

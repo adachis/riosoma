@@ -1,9 +1,10 @@
-import { Command, newId } from '@riosoma/contracts';
+import { Command, LEGACY_SCHEME_REMAP, LEGACY_THEME_DEFAULTS, newId } from '@riosoma/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   clearSpill,
   forgetSpill,
   IndexedDbOutboxStore,
+  MemoryOutboxStore,
   mergeEntries,
   readSpill,
   rememberSpill,
@@ -130,5 +131,160 @@ describe('what a page leaves behind as it goes away', () => {
     const kept = [entry(3), stored[1]!, entry(1)];
     expect(mergeEntries(stored, kept).map((one) => one.order)).toEqual([1, 2, 3, 4]);
     expect(mergeEntries([], [])).toEqual([]);
+  });
+});
+
+describe('offline outbox theme normalization on replay', () => {
+  it.each(['spill', 'indexedDB'])('pins pre-upgrade theme defaults when replaying %s', async (source) => {
+    const entries = [
+      {
+        ...entry(1),
+        command: {
+          id: newId('command'),
+          groupId: newId('action'),
+          kind: 'database.update',
+          theme: { id: 'graffiti' },
+        },
+      },
+      {
+        ...entry(2),
+        command: {
+          id: newId('command'),
+          groupId: newId('action'),
+          kind: 'view.create',
+          view: {
+            id: newId('view'),
+            tableId: newId('table'),
+            name: 'Form',
+            type: 'form',
+            config: { form: { theme: { id: 'fashion' } } },
+          },
+        },
+      },
+      {
+        ...entry(3),
+        command: {
+          id: newId('command'),
+          groupId: newId('action'),
+          kind: 'view.update',
+          viewId: newId('view'),
+          config: { form: { theme: { id: 'groovy' } } },
+        },
+      },
+    ];
+    const expectedPick = (id: string) => {
+      const legacyDefault = LEGACY_THEME_DEFAULTS[id]!;
+      return { id, scheme: LEGACY_SCHEME_REMAP[id]?.[legacyDefault] ?? legacyDefault };
+    };
+
+    let replayed: OutboxEntry[];
+    if (source === 'spill') {
+      localStorage.setItem(SPILL, JSON.stringify(entries));
+      replayed = readSpill();
+    } else {
+      storedEntries(entries);
+      replayed = await new IndexedDbOutboxStore().load('usrOne', 'dbOne');
+    }
+    expect(replayed.map(({ command }) => command)).toMatchObject([
+      { kind: 'database.update', theme: expectedPick('graffiti') },
+      { kind: 'view.create', view: { config: { form: { theme: expectedPick('fashion') } } } },
+      { kind: 'view.update', config: { form: { theme: expectedPick('groovy') } } },
+    ]);
+  });
+
+  it('resolves retired and mOS-remapped theme picks across spill, IndexedDB, and MemoryOutboxStore', async () => {
+    const dbUpdate = entry(1, {
+      command: {
+        id: newId('command'),
+        groupId: newId('action'),
+        kind: 'database.update',
+        theme: { id: 'industrial-retrofuturism', scheme: 'red' },
+      },
+    });
+    const viewUpdate = entry(2, {
+      command: {
+        id: newId('command'),
+        groupId: newId('action'),
+        kind: 'view.update',
+        viewId: newId('view'),
+        config: {
+          form: {
+            theme: { id: 'retro-neo-future', scheme: 'spectrum', mode: 'crt' } as unknown as {
+              id: string;
+              scheme: string;
+            },
+          },
+        },
+      } as OutboxEntry['command'],
+    });
+    const viewCreateRetired = entry(3, {
+      command: {
+        id: newId('command'),
+        groupId: newId('action'),
+        kind: 'view.create',
+        view: {
+          id: newId('view'),
+          tableId: newId('table'),
+          name: 'Form',
+          type: 'form',
+          config: { form: { theme: { id: 'kicks', scheme: 'riot' } } },
+        },
+      } as OutboxEntry['command'],
+    });
+
+    // Spill
+    localStorage.setItem(SPILL, JSON.stringify([dbUpdate, viewUpdate, viewCreateRetired]));
+    const fromSpill = readSpill();
+    expect(fromSpill.map((e) => e.command)).toMatchObject([
+      { kind: 'database.update', theme: { id: 'industrial', scheme: 'red' } },
+      {
+        kind: 'view.update',
+        config: {
+          form: {
+            theme: { id: 'retro-neon-future', scheme: 'phosphor-crt' },
+          },
+        },
+      },
+      {
+        kind: 'view.create',
+        view: {
+          config: {
+            form: { theme: { id: 'brutalist-neo', scheme: 'signal-jade' } },
+          },
+        },
+      },
+    ]);
+
+    // IndexedDB
+    storedEntries([dbUpdate, viewUpdate, viewCreateRetired]);
+    const fromIdb = await new IndexedDbOutboxStore().load(dbUpdate.userId, dbUpdate.databaseId);
+    expect(fromIdb.map((e) => e.command)).toMatchObject([
+      { kind: 'database.update', theme: { id: 'industrial', scheme: 'red' } },
+      {
+        kind: 'view.update',
+        config: {
+          form: {
+            theme: { id: 'retro-neon-future', scheme: 'phosphor-crt' },
+          },
+        },
+      },
+      {
+        kind: 'view.create',
+        view: {
+          config: {
+            form: { theme: { id: 'brutalist-neo', scheme: 'signal-jade' } },
+          },
+        },
+      },
+    ]);
+
+    // MemoryOutboxStore
+    const mem = new MemoryOutboxStore();
+    await mem.put([dbUpdate]);
+    const fromMem = await mem.load(dbUpdate.userId, dbUpdate.databaseId);
+    expect(fromMem[0]!.command).toMatchObject({
+      kind: 'database.update',
+      theme: { id: 'industrial', scheme: 'red' },
+    });
   });
 });

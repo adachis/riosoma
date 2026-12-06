@@ -4,6 +4,8 @@ import { appConnectionContext } from './app-connections.js';
 import {
   AppError,
   APP_CATALOG,
+  appSecretFields,
+  appUsesConnection,
   SourceSecrets,
   parseRequestHeaders,
   requiredSecrets,
@@ -74,19 +76,18 @@ export async function secretsFor(source: SourceRow, key: Buffer, db?: Queryable)
 }
 
 export function checkSecrets(connection: SourceConnection, secrets: SourceSecrets): void {
+  const app = connection.kind === 'app' ? APP_CATALOG.find((app) => app.id === connection.app) : undefined;
+  const required = requiredSecrets(connection);
   if (
     connection.kind === 'app' &&
-    APP_CATALOG.find((app) => app.id === connection.app)?.connect &&
-    Object.keys(secrets).length
+    appUsesConnection(app, connection.settings) &&
+    Object.keys(secrets).some(
+      (name) => !appSecretFields(app, connection.settings).some((field) => field.name === name),
+    )
   )
     throw new AppError('validation_failed', 'sources.app.connectionSecrets');
-  const missing = requiredSecrets(connection).find((name) => !secrets[name]);
-  const field =
-    connection.kind === 'app'
-      ? APP_CATALOG.find((app) => app.id === connection.app)?.additionalSecrets?.find(
-          (secret) => secret.name === missing,
-        )
-      : undefined;
+  const missing = required.find((name) => !secrets[name]);
+  const field = app?.additionalSecrets?.find((secret) => secret.name === missing);
   if (missing)
     throw new AppError(
       'validation_failed',

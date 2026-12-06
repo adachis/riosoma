@@ -2,6 +2,7 @@
   /* The sidebar's list, after the tables. */
   .rio-automation-list {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--rio-space-1);
     margin-block-start: var(--rio-space-2);
     padding-block-start: var(--rio-space-3);
@@ -900,6 +901,10 @@
 }
 
 @layer rio.app {
+  .rio-automation-canvas {
+    /* Keep the outer screen from anchoring to content that scrolls within the canvas. */
+    overflow-anchor: none;
+  }
   .rio-automation-canvas__toolbar,
   .rio-automation-canvas__minimap,
   .rio-automation-flow__case {

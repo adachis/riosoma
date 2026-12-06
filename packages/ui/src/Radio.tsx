@@ -18,10 +18,10 @@ export interface RadioProps extends Omit<RadioFieldProps, 'className' | 'style' 
  */
 export function Radio({ description, className, children, ...rest }: RadioProps) {
   return (
-    <RadioField {...rest} className={cx('rio-radio', className)}>
-      <RadioButton className="rio-radio__control">
-        <span className="rio-radio__box" aria-hidden="true" />
-        <span className="rio-radio__label">{children}</span>
+    <RadioField {...rest} className={cx('rio-choice-field rio-radio', className)}>
+      <RadioButton className="rio-choice-field__control rio-radio__control">
+        <span className="rio-choice-field__indicator rio-radio__box" aria-hidden="true" />
+        <span className="rio-choice-field__label rio-radio__label">{children}</span>
       </RadioButton>
       {description == null ? null : <Description>{description}</Description>}
     </RadioField>

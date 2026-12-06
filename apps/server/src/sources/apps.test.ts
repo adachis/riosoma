@@ -18,6 +18,9 @@ import { installRestSources, restConnectorOptions } from './rest.js';
 const KEY = randomBytes(24).toString('hex');
 const RESPONSE_MARKER = 'permission-response-marker';
 const names = ['email', 'firstname', ...Array.from({ length: 80 }, (_, i) => `field_${i}_${'x'.repeat(35)}`)];
+const pipedrive = APP_PRESETS.find((preset) => preset.catalog.id === 'pipedrive')!;
+const pipedriveObjects = pipedrive.objects.map(({ name }) => name);
+const regionField = 'a'.repeat(40);
 let listener: Server;
 let origin: string;
 let schemaDenied = false;
@@ -86,7 +89,7 @@ beforeAll(async () => {
           ? 1
           : 2
         : 0;
-    if (retry || retryPropertyBatches.delete(propertyBatch)) {
+    if ((retry && url.pathname === '/api/v2/persons') || retryPropertyBatches.delete(propertyBatch)) {
       retry = false;
       retryAt = Date.now();
       json(429, { message: `limited ${KEY}` }, { 'retry-after': '1' });
@@ -120,10 +123,24 @@ beforeAll(async () => {
         ...(last ? {} : { paging: { next: { after: page === 1 ? 'second' : 'third' } } }),
       });
     }
+    if (url.pathname === '/v1/users/me') return json(200, { success: true, data: { id: 1, company_id: 1 } });
+    if (url.pathname.startsWith('/v1/')) return json(200, { success: true, data: null });
+    if (/^\/api\/v2\/\w+Fields$/.test(url.pathname))
+      return json(200, {
+        success: true,
+        data:
+          url.pathname === '/api/v2/personFields'
+            ? [{ field_code: regionField, field_name: 'Region', field_type: 'varchar' }]
+            : [],
+      });
     if (url.pathname.startsWith('/api/v2/'))
       return json(200, {
         success: true,
-        data: empty ? [] : [{ id: page, name: `Person ${page}` }],
+        data: empty
+          ? []
+          : url.pathname.endsWith('/followers')
+            ? [{ user_id: page }]
+            : [{ id: page, name: `Person ${page}`, custom_fields: { [regionField]: 'North' } }],
         additional_data: { next_cursor: last ? null : page === 1 ? 'second' : 'third' },
       });
     json(404, { message: `missing ${KEY}` });
@@ -163,7 +180,15 @@ function connector(presets: readonly AppPreset[] = APP_PRESETS, deadlineMs?: num
       ...(deadlineMs === undefined ? {} : { deadlineMs }),
     },
     // Only the test-owned presets change the fixed host to this test's local API.
-    presets.map((preset) => ({ ...preset, target: { ...preset.target, address: origin } })),
+    presets.map((preset) => ({
+      ...preset,
+      target: {
+        ...preset.target,
+        address: origin,
+        // Pipedrive now probes all of its collections in the local fixture.
+        requestsPerSecond: preset.catalog.id === 'pipedrive' ? 100 : preset.target.requestsPerSecond,
+      },
+    })),
   );
 }
 
@@ -201,8 +226,13 @@ describe('app sources on the server’s guarded network', () => {
     for (const app of ['hubspot', 'pipedrive']) {
       requests.length = 0;
       expect((await connector().test(context(app))).ok).toBe(true);
-      expect(requests[0]?.query.get('limit')).toBe('1');
-      expect(requests.filter((request) => request.query.get('limit') === '1')).toHaveLength(1);
+      if (app === 'hubspot') {
+        expect(requests[0]?.query.get('limit')).toBe('1');
+        expect(requests.filter((request) => request.query.get('limit') === '1')).toHaveLength(1);
+      } else {
+        expect(requests[0]?.path).toBe('/v1/users/me');
+        expect(requests.filter((request) => request.path === '/v1/users/me')).toHaveLength(1);
+      }
       expect(requests.every((request) => request.method === 'GET' && request.signed)).toBe(true);
       expect(
         requests.filter(
@@ -323,20 +353,21 @@ describe('app sources on the server’s guarded network', () => {
     const source = connector();
     const result = await source.test(context('pipedrive'));
     expect(result.ok).toBe(true);
-    expect(result.steps.at(-1)).toMatchObject({
-      status: 'skipped',
-      messageKey: 'sources.app.objectNotAllowed',
-      params: { object: 'products', permission: '', hasPermission: false },
-    });
-    expect((await source.listObjects(context('pipedrive'))).map((object) => object.name)).toEqual([
-      'persons',
-      'organizations',
-      'deals',
-      'activities',
-    ]);
+    const denied = ['products', 'productVariations', 'productFollowers'];
+    expect(result.steps.filter((step) => step.messageKey === 'sources.app.objectNotAllowed')).toEqual(
+      denied.map((object) =>
+        expect.objectContaining({
+          status: 'skipped',
+          params: { object, permission: 'products:read', hasPermission: true },
+        }),
+      ),
+    );
+    expect((await source.listObjects(context('pipedrive'))).map((object) => object.name)).toEqual(
+      pipedriveObjects.filter((name) => !denied.includes(name)),
+    );
     await expect(read('pipedrive', 'products', ['id'], source)).rejects.toMatchObject({
       messageKey: 'sources.app.objectNotAllowed',
-      params: { object: 'products', permission: '', hasPermission: false },
+      params: { object: 'products', permission: 'products:read', hasPermission: true },
     });
     expect(JSON.stringify(result)).not.toContain(RESPONSE_MARKER);
     expect(JSON.stringify(result)).not.toContain('products-read');
@@ -436,6 +467,7 @@ describe('app sources on the server’s guarded network', () => {
     };
     const preset: AppPreset = {
       ...APP_PRESETS[1]!,
+      response: undefined,
       target: { ...APP_PRESETS[1]!.target, address: `${origin}/graphql` },
       test: allowed,
       objects: [
@@ -584,17 +616,20 @@ describe('app sources on the server’s guarded network', () => {
   });
 
   it('lists Pipedrive v2 objects, follows next_cursor to null, and sends its key only in the header', async () => {
-    expect((await connector().listObjects(context('pipedrive'))).map((object) => object.name)).toEqual([
-      'persons',
-      'organizations',
-      'deals',
-      'activities',
-      'products',
-    ]);
+    expect((await connector().listObjects(context('pipedrive'))).map((object) => object.name)).toEqual(
+      pipedriveObjects,
+    );
     requests.length = 0;
-    const rows = await read('pipedrive', 'persons');
+    const column = `custom_fields_by_id.${regionField}`;
+    const rows = await read('pipedrive', 'persons', ['id', column]);
     expect(rows).toHaveLength(3);
-    expect(requests.map((request) => request.query.get('cursor'))).toEqual([null, 'second', 'third']);
+    expect(rows.map((row) => row.values[column])).toEqual(['North', 'North', 'North']);
+    expect(requests.map((request) => [request.path, request.query.get('cursor')])).toEqual([
+      ['/api/v2/personFields', null],
+      ['/api/v2/persons', null],
+      ['/api/v2/persons', 'second'],
+      ['/api/v2/persons', 'third'],
+    ]);
     expect(
       requests.every(
         (request) => request.path.startsWith('/api/v2/') && request.method === 'GET' && request.signed,
@@ -623,7 +658,13 @@ describe('app sources on the server’s guarded network', () => {
     retry = true;
     expect(await read('pipedrive', 'persons')).toHaveLength(3);
     expect(retryWait).toBeGreaterThanOrEqual(950);
-    expect(requests).toHaveLength(4);
+    expect(requests.map((request) => request.path)).toEqual([
+      '/api/v2/personFields',
+      '/api/v2/persons',
+      '/api/v2/persons',
+      '/api/v2/persons',
+      '/api/v2/persons',
+    ]);
   });
 
   it('keeps the full read deadline for retries on the first and later property batches', async () => {
@@ -783,6 +824,7 @@ describe('app sources on the server’s guarded network', () => {
   it('delegates a preset’s GraphQL query and refuses a mutation before any request', async () => {
     const preset: AppPreset = {
       ...APP_PRESETS[1]!,
+      response: undefined,
       objects: [
         {
           name: 'items',

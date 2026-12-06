@@ -7,7 +7,8 @@
   .rio-field {
     display: flex;
     flex-direction: column;
-    gap: var(--rio-space-1);
+    /* A label never sits closer than the house minimum to its control. */
+    gap: var(--rio-space-2);
     inline-size: 100%;
     min-inline-size: 0;
     color: var(--rio-text);
@@ -156,9 +157,14 @@
   .rio-field[data-disabled] .rio-field__control {
     opacity: 0.5;
   }
+  /* On phones the frame holds a fingertip-sized button between its top and bottom borders, with a
+     little room to spare.  A theme whose borders are thicker than that room makes the frame taller
+     by the difference, so the button never hangs over the border. */
   @media (max-width: 767px) {
     .rio-field[data-size] .rio-field__control {
-      min-block-size: calc(var(--rio-target-primary) + var(--rio-space-1));
+      min-block-size: calc(
+        var(--rio-target-primary) + max(var(--rio-space-1), var(--rio-c-field-block-edges, 2px))
+      );
     }
     .rio-field__action {
       min-inline-size: var(--rio-target-primary);
@@ -188,6 +194,10 @@
       outline: 2px solid Highlight;
       outline-offset: 1px;
       box-shadow: none;
+    }
+
+    .rio-field[data-invalid] .rio-field__control {
+      border-color: LinkText;
     }
 
     .rio-field[data-readonly] .rio-field__control {

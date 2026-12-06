@@ -1,11 +1,14 @@
+import { resolveScheme } from '@riosoma/tokens';
 import { useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { useId } from 'react';
-import { themeAllowed, type ThemePick } from '@riosoma/contracts';
+import { resolveThemePick, themeAllowed, type ThemePick } from '@riosoma/contracts';
 import { ListBoxItem, Select } from '@riosoma/ui';
 import type { AnchorProps } from '../../demos/anchors';
 import { themes } from '../../preferences';
 import { appliedSettings, useSession } from '../../session';
+import { ThemePreview } from './ThemePreview';
+import { ThemeSelectionFeedback, useThemeSelection } from './useThemeSelection';
 import './theme-picker.css';
 
 const INHERIT = 'inherit';
@@ -46,24 +49,27 @@ export function ThemePicker({
   const noteId = useId();
   const session = useSession();
   const allowed = appliedSettings(session)?.allowedThemes;
+  const selection = useThemeSelection();
+  const resolved = value ? (resolveThemePick(value) ?? value) : null;
   const index = useQuery({ queryKey: ['themes', 'index'], queryFn: () => themes.list(), staleTime: Infinity });
   const manifest = useQuery({
-    queryKey: ['themes', 'manifest', value?.id ?? ''],
-    queryFn: () => themes.manifest(value!.id),
-    enabled: Boolean(value),
+    queryKey: ['themes', 'manifest', resolved?.id ?? ''],
+    queryFn: () => themes.manifest(resolved!.id),
+    enabled: Boolean(resolved),
     staleTime: Infinity,
   });
-  const blocked = Boolean(value && !themeAllowed(value.id, allowed));
+  const blocked = Boolean(resolved && !themeAllowed(resolved.id, allowed));
   const choices = (index.data ?? []).filter(
-    (theme) => themeAllowed(theme.id, allowed) || theme.id === value?.id,
+    (theme) => themeAllowed(theme.id, allowed) || theme.id === resolved?.id,
   );
 
-  const chooseTheme = async (id: string) => {
+  const chooseTheme = (id: string) => {
+    selection.cancel();
     if (id === INHERIT) return onChange(null);
-    if (id === value?.id) return;
-    const next = await themes.manifest(id);
-    onChange({ id, scheme: next.defaultScheme });
+    if (id === resolved?.id) return;
+    void selection.choose(id, (next) => onChange({ id: next.id, scheme: next.defaultScheme }));
   };
+  const scheme = manifest.data && resolveScheme(manifest.data, resolved?.scheme);
 
   return (
     <div className="rio-theme-picker">
@@ -72,10 +78,12 @@ export function ThemePicker({
           <Select
             label={label}
             {...(description ? { description } : {})}
-            selectedKey={value?.id ?? INHERIT}
+            selectedKey={resolved?.id ?? INHERIT}
             isDisabled={isDisabled || !index.data}
             aria-describedby={blocked ? noteId : undefined}
-            onSelectionChange={(key) => void chooseTheme(String(key))}
+            onSelectionChange={(key) => {
+              if (key !== null) chooseTheme(String(key));
+            }}
           >
             <ListBoxItem id={INHERIT} textValue={inheritLabel}>
               {inheritLabel}
@@ -87,13 +95,17 @@ export function ThemePicker({
             ))}
           </Select>
         </div>
-        {value && manifest.data ? (
+        {resolved && manifest.data ? (
           <div className="rio-theme-picker__scheme">
             <Select
               label={t({ id: 'themes.picker.scheme', message: 'Color scheme' })}
-              selectedKey={value.scheme}
+              filterable={manifest.data.skin === 'mos'}
+              selectedKey={scheme}
               isDisabled={isDisabled}
-              onSelectionChange={(key) => onChange({ id: value.id, scheme: String(key) })}
+              onSelectionChange={(key) => {
+                selection.cancel();
+                if (key !== null) onChange({ id: resolved.id, scheme: String(key) });
+              }}
             >
               {manifest.data.schemes.map((scheme) => (
                 <ListBoxItem key={scheme.id} id={scheme.id} textValue={scheme.name}>
@@ -104,6 +116,8 @@ export function ThemePicker({
           </div>
         ) : null}
       </div>
+      <ThemeSelectionFeedback status={selection.status} />
+      {manifest.data && scheme ? <ThemePreview manifest={manifest.data} scheme={scheme} /> : null}
       {blocked ? (
         <p id={noteId} className="rio-theme-picker__note" role="note">
           {blockedNote}

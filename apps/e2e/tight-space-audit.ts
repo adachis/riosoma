@@ -56,6 +56,12 @@ export const layoutAllowlist: readonly LayoutAllowance[] = [
     reason: 'The button displays a database name, which a person can name freely.',
   },
   {
+    kind: 'wrapped',
+    selector: '.rio-db-header__name button',
+    reason:
+      'At phone width the page title steps down one type size and may take two lines before it truncates.',
+  },
+  {
     kind: 'outside',
     selector: '.rio-scan-picker__corner',
     reason: 'The crop target is centered on the page edge inside the surrounding padded dialog.',
@@ -85,6 +91,11 @@ export const layoutAllowlist: readonly LayoutAllowance[] = [
     kind: 'text-action',
     selector: '.rio-calendar-view__chip',
     reason: 'The control displays a record name, which a person can name freely.',
+  },
+  {
+    kind: 'wrapped',
+    selector: '.rio-select__trigger[data-multiline]',
+    reason: 'A chosen value too long for one line wraps on purpose, and the trigger grows to show all of it.',
   },
   {
     kind: 'text-action',

@@ -85,13 +85,17 @@ export async function plantPrivateConfiguration(server: ServerFixture, read: Fix
     previous_secret: marker('webhooks.previousSecret'),
     disabled_reason: marker('webhooks.disabledReason'),
   });
-  await insert('outbound_syncs', {
-    id: newId('outboundSync'),
+  const syncSource = {
     org_id: orgId,
     database_id: databaseId,
     table_id: read.table.id,
     view_id: read.view.id,
     created_by: member.userId,
+    enabled: false,
+  };
+  await insert('outbound_syncs', {
+    ...syncSource,
+    id: newId('outboundSync'),
     name: marker('syncs.name'),
     kind: 'airtable',
     destination: {
@@ -106,8 +110,33 @@ export async function plantPrivateConfiguration(server: ServerFixture, read: Fix
     mapping: JSON.stringify([
       { name: marker('syncs.mapping.name'), columnId: marker('syncs.mapping.columnId') },
     ]),
-    enabled: false,
     status: { error: { detail: marker('syncs.status.error.detail') } },
+  });
+  const smartsheetSyncId = newId('outboundSync');
+  await insert('outbound_syncs', {
+    ...syncSource,
+    id: smartsheetSyncId,
+    kind: 'smartsheet',
+    name: marker('syncs.smartsheet.name'),
+    destination: {
+      kind: 'smartsheet',
+      region: 'gov',
+      container: { kind: 'folder', id: marker('syncs.smartsheet.destination.container.id') },
+      table: {
+        id: marker('syncs.smartsheet.destination.table.id'),
+        name: marker('syncs.smartsheet.destination.table.name'),
+        url: marker('syncs.smartsheet.destination.table.url'),
+        created: true,
+      },
+    },
+    settings: {},
+    sealed_credential: marker('syncs.smartsheet.credential'),
+    status: {},
+  });
+  await insert('outbound_sync_rows', {
+    sync_id: smartsheetSyncId,
+    record_id: newId('record'),
+    insert_marker: marker('syncs.smartsheet.insertMarker'),
   });
   const reportId = newId('report');
   await insert('report_schedules', {

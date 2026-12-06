@@ -13,6 +13,7 @@ import { TokenSettings } from './TokenSettings';
 vi.mock('../AppearanceSettings', () => ({ AppearanceSettings: () => null }));
 vi.mock('../LanguageSettings', () => ({ LanguageSettings: () => null }));
 vi.mock('@tanstack/react-router', () => ({
+  useRouter: () => undefined,
   useLocation: () => ({ pathname: '/settings/tokens', href: '/settings/tokens' }),
   useNavigate: () => vi.fn(),
   useParams: () => ({ section: 'tokens' }),

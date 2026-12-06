@@ -67,7 +67,9 @@ function policy() {
     if (stylesheet.protocol !== 'https:' || stylesheet.hostname !== 'fonts.googleapis.com') {
       throw new Error(`Unapproved font stylesheet: ${url}`);
     }
+    if (entry.file !== hash(url) + '.css') throw new Error(`Unexpected font cache filename: ${url}`);
     const css = fs.readFileSync(path.join(__dirname, 'font-cache', entry.file), 'utf8');
+    if (hash(css) !== entry.sha256) throw new Error(`Font stylesheet fingerprint changed: ${url}`);
     for (const face of css.matchAll(/@font-face\s*\{([^{}]*)\}/gi)) {
       const family = unquote(face[1].match(/font-family\s*:\s*([^;]+)/i)[1]);
       const license = families[family];
@@ -214,7 +216,7 @@ function writeLicenses(themes, approved, output) {
   lines.push('', '## Copyright and license notices', '');
   for (const name of [...usage.keys()].sort()) {
     // Some upstream license files use Windows line endings.  The generated file always uses plain newlines.
-    const notice = approved.families[name].licenseText.replace(/\r\n?/g, '\n').trim();
+    const notice = approved.families[name].licenseText.replace(/\r\n?/g, '\n').replace(/[ \t]+$/gm, '').trim();
     lines.push(`### ${name}`, '', '```text', notice, '```', '');
   }
   fs.writeFileSync(output, lines.join('\n') + '\n');

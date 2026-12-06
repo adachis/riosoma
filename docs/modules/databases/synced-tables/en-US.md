@@ -24,6 +24,8 @@ Some sources have help of their own: Snowflake, in {{doc:snowflake-sources}}, th
 
 Open {{ui:settings.nav.sources}} and choose {{ui:sources.add}}.  Choose a source kind, enter its connection and secrets, and use {{ui:sources.test}} before saving.  Set who may use the connection.
 
+A MySQL source whose {{ui:sources.tls.mode}} is {{ui:sources.tls.disable}} or {{ui:sources.tls.prefer}} offers {{ui:sources.mysql.publicKey}} under {{ui:sources.advanced}}, which lets Riosoma fetch the server's public key over a connection without TLS so MySQL 8.4 and 9 can check the password when their cache is cold.  Someone on the network could swap in their own key and read the password, so turn on TLS instead when you can.
+
 ## Choose a source
 
 In {{ui:synced.wizard.source}}, choose an available source.  The next step lists its tables, files, or endpoints.

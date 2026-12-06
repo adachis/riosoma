@@ -1,4 +1,10 @@
-import { Command } from '@riosoma/contracts';
+import {
+  Command,
+  normalizeThemeInRecord,
+  normalizeViewConfigTheme,
+  resolveThemePick,
+  sameTheme,
+} from '@riosoma/contracts';
 import type { RunOptions } from './types';
 
 export interface OutboxEntry {
@@ -45,6 +51,35 @@ function isRunOptions(value: unknown): value is RunOptions {
   );
 }
 
+function normalizeRawOutboxCommand(raw: unknown): unknown {
+  if (!isObject(raw) || typeof raw.kind !== 'string') return raw;
+  const replay = { pinLegacyDefault: true };
+  if (raw.kind === 'database.update') return normalizeThemeInRecord(raw, 'theme', replay);
+  if (raw.kind === 'view.create' && isObject(raw.view)) {
+    const config = normalizeViewConfigTheme(raw.view.config, replay);
+    return config === raw.view.config ? raw : { ...raw, view: { ...raw.view, config } };
+  }
+  if (raw.kind === 'view.update' && isObject(raw.config)) {
+    const config = normalizeViewConfigTheme(raw.config, replay);
+    return config === raw.config ? raw : { ...raw, config };
+  }
+  return raw;
+}
+
+function normalizeOutboxCommand(command: Command): Command {
+  if (command.kind === 'database.update' && command.theme) {
+    const resolved = resolveThemePick(command.theme);
+    if (resolved && !sameTheme(resolved, command.theme)) return { ...command, theme: resolved };
+  } else if (command.kind === 'view.create' && command.view.config.form.theme) {
+    const config = normalizeViewConfigTheme(command.view.config) as typeof command.view.config;
+    if (config !== command.view.config) return { ...command, view: { ...command.view, config } };
+  } else if (command.kind === 'view.update' && command.config?.form?.theme) {
+    const config = normalizeViewConfigTheme(command.config) as typeof command.config;
+    if (config !== command.config) return { ...command, config };
+  }
+  return command;
+}
+
 function parseEntries(value: unknown): OutboxEntry[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((entry: unknown) => {
@@ -57,14 +92,14 @@ function parseEntries(value: unknown): OutboxEntry[] {
       (entry.options !== undefined && !isRunOptions(entry.options))
     )
       return [];
-    const command = Command.safeParse(entry.command);
+    const command = Command.safeParse(normalizeRawOutboxCommand(entry.command));
     if (!command.success) return [];
     return [
       {
         userId: entry.userId,
         databaseId: entry.databaseId,
         order: entry.order,
-        command: command.data,
+        command: normalizeOutboxCommand(command.data),
         ...(entry.options === undefined ? {} : { options: entry.options }),
       },
     ];
@@ -133,7 +168,8 @@ export class MemoryOutboxStore implements OutboxStore {
     return structuredClone(
       [...this.entries.values()]
         .filter((entry) => entry.userId === userId && entry.databaseId === databaseId)
-        .sort((a, b) => a.order - b.order),
+        .sort((a, b) => a.order - b.order)
+        .map((entry) => ({ ...entry, command: normalizeOutboxCommand(entry.command) })),
     );
   }
   async put(entries: readonly OutboxEntry[]): Promise<void> {

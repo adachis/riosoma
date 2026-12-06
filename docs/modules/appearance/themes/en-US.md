@@ -1,7 +1,7 @@
 ---
 id: themes
 title: Choosing a theme
-summary: Pick one of 52 themes and a color scheme to go with it.
+summary: Pick one of 47 themes and a color scheme to go with it.
 area: appearance
 order: 0
 level: simple
@@ -11,7 +11,7 @@ routes: [/settings/appearance, /settings/appearance/appearance, /settings/*/appe
 sections: [settings.appearance=changing-yours]
 ---
 
-A theme sets Riosoma's colors, fonts, and corners.  There are 52 of them, and each has several color schemes, from calm paper tones to neon.
+A theme sets Riosoma's colors, fonts, and corners.  There are 47 of them, and each has several color schemes, from calm paper tones to neon.
 
 ## Changing yours
 

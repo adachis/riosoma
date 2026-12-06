@@ -98,6 +98,7 @@ import { levelRoutes } from './auth/levels.js';
 import { ssoAdminRoutes } from './auth/sso/admin.js';
 import { ssoRoutes } from './auth/sso/flow.js';
 import { samlRoutes } from './auth/sso/saml-flow.js';
+import { appleRoutes } from './auth/sso/apple-flow.js';
 import { scimRoutes } from './auth/scim/routes.js';
 import { scimAdminRoutes } from './auth/scim/admin.js';
 import { installDomainRechecks } from './auth/scim/domains.js';
@@ -384,6 +385,7 @@ export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
   await app.register(organizationAdminRoutes);
   await app.register(ssoRoutes);
   await app.register(samlRoutes);
+  await app.register(appleRoutes);
   await app.register(ssoAdminRoutes);
   await app.register(scimRoutes);
   await app.register(scimAdminRoutes);
@@ -477,11 +479,16 @@ export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
       prefix: '/themes/',
       decorateReply: false,
       index: false,
+      preCompressed: true,
+      allowedPath: (path) => !path.endsWith('.gz'),
       cacheControl: false,
-      // Stylesheets and manifests revalidate so a rebuilt theme shows up at once; fonts and
-      // textures rarely change.
+      // Stylesheets and manifests revalidate so a rebuilt theme shows up at once.  Fonts and
+      // textures rarely change.  The plugin passes the selected file path, including .gz.
       setHeaders: (res, filePath) => {
-        res.header('cache-control', /\.(css|json)$/.test(filePath) ? 'no-cache' : 'public, max-age=86400');
+        res.header(
+          'cache-control',
+          /\.(css|json)(?:\.gz)?$/.test(filePath) ? 'no-cache' : 'public, max-age=86400',
+        );
       },
     });
   }
@@ -496,8 +503,9 @@ export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
       root,
       prefix: '/',
       index: ['index.html'],
+      preCompressed: true,
       // Send shell HTML as one string so its policy and body always describe the same read.
-      allowedPath: (path) => path.replace(/^\//, '') !== 'index.html',
+      allowedPath: (path) => path.replace(/^\//, '') !== 'index.html' && !path.endsWith('.gz'),
       // One registered read route covers assets and app links, so access inventories include them.
       wildcard: true,
       cacheControl: false,

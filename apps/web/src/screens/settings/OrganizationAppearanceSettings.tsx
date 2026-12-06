@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { faTrashCan } from '@fortawesome/free-solid-svg-icons';
 import { msg } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
@@ -9,14 +9,12 @@ import {
   type LogoChange,
   type UnitPolicyView,
   type OrganizationAppearance,
-  type OrganizationLogo as Logo,
 } from '@riosoma/contracts';
 import { Banner, Button, Heading, ListBoxItem, Select, Text, Tooltip, TooltipTrigger } from '@riosoma/ui';
 import { api } from '../../api';
 import { appliedSettings, useSession } from '../../session';
 import { themes, themeFor } from '../../preferences';
-import { OrganizationLogo } from '../../brand/OrganizationLogo';
-import { RiosomaLogo } from '../../brand/RiosomaLogo';
+import { LazyBoundary, lazyFeature } from '../../shell/lazy';
 import { Setting, defineSettingsPage } from './Setting';
 import { useSettingsDraft } from './SettingsDraft';
 import './organization-appearance.css';
@@ -33,6 +31,10 @@ const settingsPage = defineSettingsPage({
     message: 'logo brand appearance SVG PNG compact theme colors',
   }),
 });
+
+const OrganizationLogoPreviews = lazyFeature(() =>
+  import('./OrganizationLogoPreviews').then((module) => ({ default: module.OrganizationLogoPreviews })),
+);
 
 type Draft = {
   main: LogoUpload | null | undefined;
@@ -72,7 +74,6 @@ export function OrganizationAppearanceSettings() {
       : current.compact === null
         ? null
         : { key: '', type: current.compact.type, storage: 'postgres' as const };
-  const previewLogo: Logo | null = main ? { main, compact, mode: current.mode } : null;
   const mainUrl = current.main ? imageUrl(current.main) : logo ? `/api/org/logo/${logo.main.key}` : '';
   const compactUrl = current.compact
     ? imageUrl(current.compact)
@@ -167,42 +168,24 @@ export function OrganizationAppearanceSettings() {
               </ListBoxItem>
             </Select>
           </Setting>
-          <div className="rio-logo-previews">
-            {(['light', 'dark'] as const).map((appearance) => {
-              const scheme = manifest.data?.schemes.find((scheme) => scheme.appearance === appearance);
-              const inverted = manifest.data && !scheme;
-              return (
-                <div
-                  key={appearance}
-                  className="rio-logo-preview"
-                  data-scheme={scheme?.id}
-                  style={
-                    {
-                      '--rio-preview-background': inverted ? 'var(--rio-text)' : 'var(--rio-surface)',
-                      '--rio-preview-ink': inverted ? 'var(--rio-surface)' : 'var(--rio-text)',
-                    } as CSSProperties
-                  }
-                >
-                  <Text>
-                    {appearance === 'light'
-                      ? t({ id: 'branding.settings.light', message: 'Light surface' })
-                      : t({ id: 'branding.settings.dark', message: 'Dark surface' })}
-                  </Text>
-                  <div className="rio-logo-preview__art">
-                    {previewLogo ? (
-                      <OrganizationLogo
-                        logo={previewLogo}
-                        name={session?.org.name ?? ''}
-                        preview={{ main: mainUrl, compact: compactUrl }}
-                      />
-                    ) : (
-                      <RiosomaLogo />
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          {manifest.data && (
+            <LazyBoundary size="controls" fallback={<></>}>
+              <OrganizationLogoPreviews
+                manifest={manifest.data}
+                theme={theme}
+                logo={
+                  main
+                    ? {
+                        mode: current.mode,
+                        name: session?.org.name ?? '',
+                        main: mainUrl,
+                        compact: compactUrl,
+                      }
+                    : undefined
+                }
+              />
+            </LazyBoundary>
+          )}
           {main && (
             <TooltipTrigger>
               <Button

@@ -1487,7 +1487,7 @@
     "lookReason": "Decorative upright serifs preserve the original vintage display style."
   },
   {
-    "theme": "industrial-retrofuturism",
+    "theme": "industrial",
     "originalFamily": "Univers Next Pro",
     "replacement": "Roboto",
     "role": "body",
@@ -1522,7 +1522,7 @@
     ]
   },
   {
-    "theme": "industrial-retrofuturism",
+    "theme": "industrial",
     "originalFamily": "Univers Next Pro Cond",
     "replacement": "Roboto Condensed",
     "role": "condensed heading",
@@ -2107,149 +2107,6 @@
     "originalFontFamilies": [
       "DePixel"
     ]
-  },
-  {
-    "theme": "shabby-chic",
-    "originalFamily": "SC Claire",
-    "replacement": "Cormorant Unicase",
-    "role": "display",
-    "license": "OFL-1.1",
-    "originalFiles": [
-      "assets/assets/fonts/Claire-Regular.otf"
-    ],
-    "reason": "No license under the accepted terms was supplied for the bundled family.",
-    "originalWeights": [
-      400
-    ],
-    "originalFontFamilies": [
-      "Claire"
-    ]
-  },
-  {
-    "theme": "shabby-chic",
-    "originalFamily": "SC Enamored",
-    "replacement": "Shantell Sans",
-    "role": "handwritten display",
-    "license": "OFL-1.1",
-    "originalFiles": [
-      "assets/assets/fonts/Overenamored-Bold.otf",
-      "assets/assets/fonts/Overenamored.otf"
-    ],
-    "reason": "No license under the accepted terms was supplied for the bundled family.",
-    "originalWeights": [
-      400,
-      700
-    ],
-    "originalFontFamilies": [
-      "PN Overenamored"
-    ],
-    "lookReason": "Irregular handwritten forms preserve the original casual lettering."
-  },
-  {
-    "theme": "shabby-chic",
-    "originalFamily": "SC Enamored Condensed",
-    "replacement": "Londrina Solid",
-    "role": "condensed display",
-    "license": "OFL-1.1",
-    "originalFiles": [
-      "assets/assets/fonts/Overenamored-Condensed.otf"
-    ],
-    "reason": "No license under the accepted terms was supplied for the bundled family.",
-    "originalWeights": [
-      400
-    ],
-    "originalFontFamilies": [
-      "PN Overenamored Condensed"
-    ]
-  },
-  {
-    "theme": "shabby-chic",
-    "originalFamily": "SC Enamored Serif",
-    "replacement": "Cabin Sketch",
-    "role": "sketched serif display",
-    "license": "OFL-1.1",
-    "originalFiles": [
-      "assets/assets/fonts/Overenamored-Serif.otf"
-    ],
-    "reason": "No license under the accepted terms was supplied for the bundled family.",
-    "originalWeights": [
-      400
-    ],
-    "originalFontFamilies": [
-      "PN Overenamored Serif"
-    ],
-    "lookReason": "Sketched letterforms preserve the original informal serif lettering."
-  },
-  {
-    "theme": "shabby-chic",
-    "originalFamily": "SC Enamored Serif Condensed",
-    "replacement": "Shantell Sans",
-    "role": "handwritten display",
-    "license": "OFL-1.1",
-    "originalFiles": [
-      "assets/assets/fonts/Overenamored-Serif-Condensed.otf"
-    ],
-    "reason": "No license under the accepted terms was supplied for the bundled family.",
-    "originalWeights": [
-      400
-    ],
-    "originalFontFamilies": [
-      "PN Overenamored Serif Condensed"
-    ],
-    "lookReason": "Irregular handwritten forms preserve the original casual lettering."
-  },
-  {
-    "theme": "shabby-chic",
-    "originalFamily": "SC Flourishes",
-    "replacement": "Berkshire Swash",
-    "role": "ornament",
-    "license": "OFL-1.1",
-    "originalFiles": [
-      "assets/assets/fonts/ShabbyFlourishes.otf"
-    ],
-    "reason": "No license under the accepted terms was supplied for the bundled family.",
-    "originalWeights": [
-      400
-    ],
-    "originalFontFamilies": [
-      "SHABBY CHIC FLOURISHES MONGRAMS"
-    ]
-  },
-  {
-    "theme": "shabby-chic",
-    "originalFamily": "SC Lace",
-    "replacement": "Londrina Sketch",
-    "role": "hand-drawn outline",
-    "license": "OFL-1.1",
-    "originalFiles": [
-      "assets/assets/fonts/PinkRoseLace.otf"
-    ],
-    "reason": "No license under the accepted terms was supplied for the bundled family.",
-    "originalWeights": [
-      400
-    ],
-    "originalFontFamilies": [
-      "Pink Rose Lace"
-    ],
-    "lookReason": "Light outlined letters preserve the original decorative texture."
-  },
-  {
-    "theme": "shabby-chic",
-    "originalFamily": "SC Penelope",
-    "replacement": "Rye",
-    "role": "ornate slab display",
-    "license": "OFL-1.1",
-    "originalFiles": [
-      "assets/assets/fonts/Penelope-Regular.otf"
-    ],
-    "reason": "No license under the accepted terms was supplied for the bundled family.",
-    "originalWeights": [
-      400
-    ],
-    "originalFontFamilies": [
-      "Penelope"
-    ],
-    "lookReason": "Decorative slab capitals preserve the original ornamental display style."
   },
   {
     "theme": "steampunk",

@@ -92,7 +92,7 @@ export async function storeOriginal(
     type: checked.type,
   };
   if (storage !== 'postgres') onOutsideWrite(row);
-  await fileStorage(storage, db, schema, config).write(id, Readable.from([input.bytes]));
+  await fileStorage(storage, db, schema, config).write(id, Readable.from([input.bytes]), input.bytes.length);
   await query(
     db,
     sql`INSERT INTO ${ident(schema, 'files')}

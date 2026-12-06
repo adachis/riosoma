@@ -19,7 +19,7 @@ import { createRoot } from 'react-dom/client';
 import { App, createAppContext } from './App';
 import { installErrorCapture } from './features/feedback/errors';
 import { activateLocale } from './i18n';
-import { rememberedLocale, rememberLocale, themeFor } from './preferences';
+import { rememberedLocale, rememberedTheme, rememberLocale, themeFor } from './preferences';
 import { firstPaintTheme } from './shell/firstPaintTheme';
 import { appliedSettings, sessionQuery, setupStatusQuery } from './session';
 import { onPublicDomain } from './public-domain';
@@ -88,9 +88,8 @@ async function boot() {
     session?.user.locale ??
     rememberedLocale();
   rememberLocale(await activateLocale(locale));
-  if (session) await firstPaintTheme(themeFor(session.preferences, appliedSettings(session)));
-  // First-install caching must see the completed startup catalog request.
-  startServiceWorker();
+  const theme = session ? themeFor(session.preferences, appliedSettings(session)) : rememberedTheme();
+  if (theme) await firstPaintTheme(theme);
   root.render(
     <StrictMode>
       <I18nProvider i18n={i18n}>
@@ -101,6 +100,8 @@ async function boot() {
       </I18nProvider>
     </StrictMode>,
   );
+  // First-install caching must see the completed startup catalog request and does not block first render.
+  startServiceWorker();
 }
 
 void boot().catch(async (error: unknown) => {

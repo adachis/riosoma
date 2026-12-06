@@ -17,7 +17,17 @@ import {
 import { ident, query, sql } from '@riosoma/db';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
 import { startServer, type ServerFixture } from '../../test/fixture.js';
-import { AZURITE_URL, S3_URL, azureRequest, s3Request, testAzure, testS3 } from '../../test/stores.js';
+import {
+  AZURITE_URL,
+  GCS_URL,
+  S3_URL,
+  azureRequest,
+  gcsRequest,
+  s3Request,
+  testAzure,
+  testGcs,
+  testS3,
+} from '../../test/stores.js';
 import { cleanupUnattached } from './cleanup.js';
 import { CHUNK_BYTES } from './storage.js';
 import * as storageModule from './storage.js';
@@ -61,6 +71,7 @@ const kinds = [
   'local',
   ...(S3_URL ? (['s3'] as const) : []),
   ...(AZURITE_URL ? (['azure-blob'] as const) : []),
+  ...(GCS_URL ? (['gcs'] as const) : []),
 ] as const;
 
 describe.each(kinds)('%s file storage', (kind) => {
@@ -75,7 +86,9 @@ describe.each(kinds)('%s file storage', (kind) => {
         ? { filesS3: await testS3('files') }
         : kind === 'azure-blob'
           ? { filesAzure: await testAzure('files') }
-          : {};
+          : kind === 'gcs'
+            ? { filesGcs: await testGcs('files') }
+            : {};
     server = await startServer(kit, `files_${kind.replace('-', '_')}`, {
       filesStorage: kind,
       filesDir: directory,
@@ -99,6 +112,17 @@ describe.each(kinds)('%s file storage', (kind) => {
   /** What's stored: the folder's files, or the objects under the bucket's or container's prefix. */
   async function stored(): Promise<string[]> {
     if (kind === 'local' || kind === 'postgres') return readdir(directory);
+    const gcs = server.config.filesGcs;
+    if (gcs) {
+      const response = await gcsRequest(
+        gcs,
+        'GET',
+        `/storage/v1/b/${gcs.bucket}/o?prefix=${encodeURIComponent(gcs.prefix)}`,
+      );
+      const answer = (await response.json()) as { items?: Array<{ name: string }> };
+      expect(response.status).toBe(200);
+      return (answer.items ?? []).map((item) => item.name.slice(gcs.prefix.length));
+    }
     const s3 = server.config.filesS3;
     const azure = server.config.filesAzure;
     const response = s3

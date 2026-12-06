@@ -13,6 +13,13 @@ import type { Resolve } from '../automations/outbound.js';
 import type { Clock, Limiter } from '../data/imports/core/clock.js';
 
 /**
+ * The deadline the places and preview routes give a destination lookup.  Discovery must answer
+ * within it; a cosmetic pass such as Smartsheet's folder grouping stops early enough to leave room
+ * to write the response.
+ */
+export const PLACES_DEADLINE_MS = 60_000;
+
+/**
  * What a destination kind does for Sync out.  The engine reads the view, decides which rows to
  * create, update, and remove, and keeps the map of record to outside row.  An adapter knows one
  * outside system: how to list where rows can go, describe a table's columns, make a table and its
@@ -123,8 +130,9 @@ export interface DestinationContext {
 
 /** A column Riosoma wants in the destination, in terms no one service owns */
 export interface ColumnPlan {
-  /** The Riosoma field it carries, or null for the key column */
+  /** The Riosoma field it carries, or null for a column the sync manages internally */
   fieldId: string | null;
+  description?: string;
   /**
    * The field's name, cut to the destination's limit.  The name of a column that is to be made is
    * also unique among the plans and among the columns already there.
@@ -183,6 +191,7 @@ export interface OutsideColumn {
    */
   writable: boolean;
   primary: boolean;
+  description?: string;
 }
 
 export interface OutsideTable {
@@ -193,6 +202,8 @@ export interface OutsideTable {
   columns: OutsideColumn[];
   /** How many rows it holds, when the service says */
   rows: number | null;
+  /** Smartsheet's separate column for per-insert ownership markers. */
+  insertMarkerColumn?: OutsideColumn;
 }
 
 /** A field's column as a run writes it */
@@ -205,6 +216,7 @@ export interface MappedColumn {
 
 export interface RowWrite {
   recordId: string;
+  insertMarker?: string;
   /** One cell for each mapped column, in the same order */
   cells: readonly OutboundCell[];
 }
@@ -224,7 +236,12 @@ export type RowBatch =
  * in the same run.
  */
 export type RowResult =
-  | { recordId: string; outcome: 'created' | 'updated'; externalId: string }
+  | {
+      recordId: string;
+      outcome: 'created' | 'updated';
+      externalId: string;
+      numberTextValues?: number;
+    }
   | { recordId: string; outcome: 'removed' | 'gone' }
   | { recordId: string; outcome: 'failed'; problem: DestinationProblem };
 
@@ -232,11 +249,17 @@ export type RowResult =
 export interface TableClaim {
   /**
    * The sync's ID.  An adapter writes it where the service has a place for it, such as a table's
-   * description, and adopts a table by name only when it finds the ID there.
+   * description, and only adopts a table when the marker identifies it.
    */
   syncId: string;
   /** When an earlier run may have made the table, as ISO 8601, or null when none has tried */
   since: string | null;
+  /** A non-idempotent create may have been sent without its sheet ID being saved. */
+  pending?: boolean;
+  /** Saves the pending operation under the run's lease before sending a sheet create. */
+  beforeCreate?(): Promise<void>;
+  /** Clears pending only after a definitive refusal. */
+  refused?(): Promise<void>;
   /**
    * Tables other syncs in the organization already send to, by the service's own ID.  None of
    * these is ever adopted.
@@ -253,6 +276,8 @@ export interface DestinationLimits {
   columnNameLength: number;
   /** Rows one create or update request carries */
   writeBatch: number;
+  /** Approximate byte budget to keep wide batches within the request and response limits */
+  writeBatchBytes?: number;
   /** Rows one removal request names */
   removeBatch: number;
 }
@@ -275,12 +300,6 @@ export interface DestinationAdapter<K extends DestinationKind = DestinationKind>
   kind: K;
   limits: DestinationLimits;
   pacing: DestinationPacing;
-  /**
-   * Whether sending the same create twice leaves one row, as an upsert on the key column does.
-   * Where it doesn't, the engine reads the key column before every run.
-   */
-  idempotentCreates: boolean;
-
   /** Where the service's API answers, without a trailing slash.  Tests point the engine elsewhere. */
   address(where: DestinationOf<K> | LookupOf<K>): string;
   /** The headers that carry the credential */
@@ -313,6 +332,9 @@ export interface DestinationAdapter<K extends DestinationKind = DestinationKind>
    * or not at all, for a column that isn't `writable` or whose type takes neither.
    */
   fit(plan: ColumnPlan, column: OutsideColumn): SyncOutWrite | null;
+
+  /** Whether this destination uses the column as its record key. */
+  keyFits(column: OutsideColumn, mapped: boolean): boolean;
 
   /**
    * Makes the table or sheet named in `destination.table.name` with these columns, the primary
@@ -377,6 +399,8 @@ const adapters = new Map<DestinationKind, DestinationAdapter>();
 
 /** Makes a destination kind available.  A later registration for the same kind replaces it. */
 export function registerDestination<K extends DestinationKind>(adapter: DestinationAdapter<K>): void {
+  // SAFETY: the registry holds an adapter of any one kind, which the Map's value type can't express;
+  // erasing K is sound because callers fetch it by `kind` and only ever pass that kind's inputs.
   adapters.set(adapter.kind, adapter as unknown as DestinationAdapter);
 }
 

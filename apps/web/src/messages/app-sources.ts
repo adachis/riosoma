@@ -1,6 +1,159 @@
 import { msg } from '@lingui/core/macro';
 
 export const APP_SOURCE_MESSAGES = {
+  'sources.report.window': msg({ id: 'sources.report.window', message: 'Report window (days)' }),
+  'sources.report.windowHelp': msg({
+    id: 'sources.report.windowHelp',
+    message:
+      'Read up to 365 completed days.  The default is 30.  Each sync rereads three days before the previous cutoff to pick up revisions.',
+  }),
+  'sources.report.ga4.propertyId': msg({ id: 'sources.report.ga4.propertyId', message: 'Property ID' }),
+  'sources.report.ga4.propertyIdHelp': msg({
+    id: 'sources.report.ga4.propertyIdHelp',
+    message: 'Enter the numeric property ID from Google Analytics property settings.',
+  }),
+  'sources.report.auth': msg({ id: 'sources.report.auth', message: 'Sign in with' }),
+  'sources.report.ga4.authHelp': msg({
+    id: 'sources.report.ga4.authHelp',
+    message: 'Use a Google service account key or connect a Google account with access to this property.',
+  }),
+  'sources.report.serviceAccount': msg({
+    id: 'sources.report.serviceAccount',
+    message: 'Service account key',
+  }),
+  'sources.report.googleAccount': msg({ id: 'sources.report.googleAccount', message: 'Google account' }),
+  'sources.report.ga4.keyHelp': msg({
+    id: 'sources.report.ga4.keyHelp',
+    message:
+      'Paste the service account JSON key.  Enable the Google Analytics Data API and give the service account Viewer access to the property.',
+  }),
+  'sources.report.ga4.denied': msg({
+    id: 'sources.report.ga4.denied',
+    message:
+      'Google Analytics refused the service account.  Check the JSON key and the property permissions.',
+  }),
+  'sources.report.ga4.channels': msg({
+    id: 'sources.report.ga4.channels',
+    message: 'Daily sessions and users by channel',
+  }),
+  'sources.report.ga4.pages': msg({ id: 'sources.report.ga4.pages', message: 'Daily page views' }),
+  'sources.report.ga4.events': msg({ id: 'sources.report.ga4.events', message: 'Daily events by name' }),
+  'sources.report.ga4.conversions': msg({
+    id: 'sources.report.ga4.conversions',
+    message: 'Daily conversions by event',
+  }),
+  'sources.report.googleAds.customerId': msg({
+    id: 'sources.report.googleAds.customerId',
+    message: 'Customer ID',
+  }),
+  'sources.report.googleAds.customerIdHelp': msg({
+    id: 'sources.report.googleAds.customerIdHelp',
+    message: 'Choose a readable Google Ads account or enter its customer ID without hyphens.',
+  }),
+  'sources.report.googleAds.loginCustomerId': msg({
+    id: 'sources.report.googleAds.loginCustomerId',
+    message: 'Manager account ID',
+  }),
+  'sources.report.googleAds.loginCustomerIdHelp': msg({
+    id: 'sources.report.googleAds.loginCustomerIdHelp',
+    message:
+      'Enter the manager account ID without hyphens if you access this customer through a manager account.',
+  }),
+  'sources.report.googleAds.developerToken': msg({
+    id: 'sources.report.googleAds.developerToken',
+    message: 'Developer token',
+  }),
+  'sources.report.googleAds.developerTokenHelp': msg({
+    id: 'sources.report.googleAds.developerTokenHelp',
+    message:
+      'If you have a legacy developer token, you can enter it here.  Google Ads API access is managed in the Google Cloud project.',
+  }),
+  'sources.report.googleAds.developerDenied': msg({
+    id: 'sources.report.googleAds.developerDenied',
+    message: 'Google Ads refused the legacy developer token.  Check the token or remove it.',
+  }),
+  'sources.report.googleAds.projectDenied': msg({
+    id: 'sources.report.googleAds.projectDenied',
+    message:
+      'Google Ads refused access from the Google Cloud project.  Enable the Google Ads API and check the project’s access level.',
+  }),
+  'sources.report.googleAds.level.campaign': msg({
+    id: 'sources.report.googleAds.level.campaign',
+    message: 'Campaign',
+  }),
+  'sources.report.googleAds.level.ad_group': msg({
+    id: 'sources.report.googleAds.level.ad_group',
+    message: 'Ad group',
+  }),
+  'sources.report.googleAds.level.search_term_view': msg({
+    id: 'sources.report.googleAds.level.search_term_view',
+    message: 'Search terms',
+  }),
+  'sources.report.googleAds.campaign': msg({
+    id: 'sources.report.googleAds.campaign',
+    message: 'Daily campaign performance',
+  }),
+  'sources.report.googleAds.ad_group': msg({
+    id: 'sources.report.googleAds.ad_group',
+    message: 'Daily ad group performance',
+  }),
+  'sources.report.googleAds.search_term_view': msg({
+    id: 'sources.report.googleAds.search_term_view',
+    message: 'Daily search terms',
+  }),
+  'sources.report.fields': msg({
+    id: 'sources.report.fields',
+    message:
+      'The selected dimensions and metrics cannot be used together for this report level.  Remove a field or choose a different level, then try again.',
+  }),
+  'sources.report.account': msg({
+    id: 'sources.report.account',
+    message:
+      'The connected credentials cannot read this property or advertising account.  Check its ID and read permissions.',
+  }),
+  'sources.report.response': msg({
+    id: 'sources.report.response',
+    message: 'The platform returned an incomplete or unexpected report response.  Try again.',
+  }),
+  'sources.report.googleToken': msg({
+    id: 'sources.report.googleToken',
+    message: 'Google refused the sign-in request.  Check the service account key and try again.',
+  }),
+  'sources.report.missing': msg({
+    id: 'sources.report.missing',
+    message:
+      'This report is no longer available on the source.  Check the source’s account and report setup.',
+  }),
+  'sources.report.grouped': msg({
+    id: 'sources.report.grouped',
+    message:
+      'Google Analytics combined some dimension values into an (other) bucket.  Only buckets with a report date can be synced.',
+  }),
+  'sources.report.ga4.relativeDimension': msg({
+    id: 'sources.report.ga4.relativeDimension',
+    message: 'Choose dimensions with values that stay the same when the report’s start date changes.',
+  }),
+  'sources.report.thresholded': msg({
+    id: 'sources.report.thresholded',
+    message:
+      'Google Analytics may have withheld some rows to protect privacy.  Missing rows are kept during sync.',
+  }),
+  'sources.report.sampled': msg({
+    id: 'sources.report.sampled',
+    message: 'Google Analytics used a sample to produce this report.  Missing rows are kept during sync.',
+  }),
+  'sources.report.keys': msg({
+    id: 'sources.report.keys',
+    message: 'Use the report date and all its dimensions as the key.',
+  }),
+  'sources.report.precision': msg({
+    id: 'sources.report.precision',
+    message: 'A report value is too large for a number field.  Use a text field to keep its exact value.',
+  }),
+  'sources.report.nameUsed': msg({
+    id: 'sources.report.nameUsed',
+    message: 'A custom report already uses this name.',
+  }),
   'sources.app.xero.organization': msg({ id: 'sources.app.xero.organization', message: 'Organization' }),
   'sources.app.xero.organizationHelp': msg({
     id: 'sources.app.xero.organizationHelp',
@@ -577,6 +730,103 @@ export const APP_SOURCE_MESSAGES = {
     id: 'sources.app.freshdesk.helpdeskFragment',
     message: 'Remove the fragment after # from your Freshdesk helpdesk address.',
   }),
+  'sources.app.zendesk.subdomainLabel': msg({
+    id: 'sources.app.zendesk.subdomainLabel',
+    message: 'Subdomain address',
+  }),
+  'sources.app.zendesk.subdomainHelp': msg({
+    id: 'sources.app.zendesk.subdomainHelp',
+    message: 'Enter your Zendesk subdomain or its HTTPS address, such as https://your-company.zendesk.com.',
+  }),
+  'sources.app.zendesk.subdomainRequired': msg({
+    id: 'sources.app.zendesk.subdomainRequired',
+    message: 'Enter your Zendesk subdomain or address.',
+  }),
+  'sources.app.zendesk.subdomainInvalid': msg({
+    id: 'sources.app.zendesk.subdomainInvalid',
+    message: 'Enter a valid Zendesk subdomain or HTTPS address without spaces.',
+  }),
+  'sources.app.zendesk.subdomainHttps': msg({
+    id: 'sources.app.zendesk.subdomainHttps',
+    message: 'Use HTTPS for your Zendesk address.',
+  }),
+  'sources.app.zendesk.subdomainHost': msg({
+    id: 'sources.app.zendesk.subdomainHost',
+    message: 'Use your account’s address on a host ending in .zendesk.com.',
+  }),
+  'sources.app.zendesk.subdomainCredentials': msg({
+    id: 'sources.app.zendesk.subdomainCredentials',
+    message:
+      'Remove credentials from the Zendesk address.  Enter the agent email and API token in their own fields.',
+  }),
+  'sources.app.zendesk.subdomainPort': msg({
+    id: 'sources.app.zendesk.subdomainPort',
+    message: 'Remove the port from your Zendesk address.',
+  }),
+  'sources.app.zendesk.subdomainPath': msg({
+    id: 'sources.app.zendesk.subdomainPath',
+    message: 'Remove the path from your Zendesk address.',
+  }),
+  'sources.app.zendesk.subdomainQuery': msg({
+    id: 'sources.app.zendesk.subdomainQuery',
+    message: 'Remove query parameters from your Zendesk address.',
+  }),
+  'sources.app.zendesk.subdomainFragment': msg({
+    id: 'sources.app.zendesk.subdomainFragment',
+    message: 'Remove the fragment after # from your Zendesk address.',
+  }),
+  'sources.app.zendesk.emailLabel': msg({
+    id: 'sources.app.zendesk.emailLabel',
+    message: 'Agent email',
+  }),
+  'sources.app.zendesk.emailHelp': msg({
+    id: 'sources.app.zendesk.emailHelp',
+    message: 'Use the email address of the Zendesk agent or admin that owns the API token.',
+  }),
+  'sources.app.zendesk.emailRequired': msg({
+    id: 'sources.app.zendesk.emailRequired',
+    message: 'Enter your Zendesk agent email address.',
+  }),
+  'sources.app.zendesk.emailInvalid': msg({
+    id: 'sources.app.zendesk.emailInvalid',
+    message: 'Enter a valid Zendesk agent email address.',
+  }),
+  'sources.app.zendesk.tokenHelp': msg({
+    id: 'sources.app.zendesk.tokenHelp',
+    message:
+      'Use a Zendesk API token from Admin Center, Apps and integrations, APIs, API configuration.  The token carries the role of the agent or admin who creates it, and reads only what that role can read.',
+  }),
+  'sources.app.zendesk.deniedToken': msg({
+    id: 'sources.app.zendesk.deniedToken',
+    message:
+      'Zendesk refused the agent email or API token.  Check the email and create a new token in Admin Center, Apps and integrations, APIs, API configuration.',
+  }),
+  'sources.app.zendesk.tickets': msg({ id: 'sources.app.zendesk.tickets', message: 'Tickets' }),
+  'sources.app.zendesk.users': msg({ id: 'sources.app.zendesk.users', message: 'Users' }),
+  'sources.app.zendesk.organizations': msg({
+    id: 'sources.app.zendesk.organizations',
+    message: 'Organizations',
+  }),
+  'sources.app.zendesk.groups': msg({ id: 'sources.app.zendesk.groups', message: 'Groups' }),
+  'sources.app.zendesk.ticket_fields': msg({
+    id: 'sources.app.zendesk.ticket_fields',
+    message: 'Ticket fields',
+  }),
+  'sources.app.zendesk.ticket_forms': msg({
+    id: 'sources.app.zendesk.ticket_forms',
+    message: 'Ticket forms',
+  }),
+  'sources.app.zendesk.brands': msg({ id: 'sources.app.zendesk.brands', message: 'Brands' }),
+  'sources.app.zendesk.macros': msg({ id: 'sources.app.zendesk.macros', message: 'Macros' }),
+  'sources.app.zendesk.views': msg({ id: 'sources.app.zendesk.views', message: 'Views' }),
+  'sources.app.zendesk.satisfaction_ratings': msg({
+    id: 'sources.app.zendesk.satisfaction_ratings',
+    message: 'Satisfaction ratings',
+  }),
+  'sources.app.zendesk.ticket_metrics': msg({
+    id: 'sources.app.zendesk.ticket_metrics',
+    message: 'Ticket metrics',
+  }),
   'sources.app.connectionRequired': msg({
     id: 'sources.app.connectionRequired',
     message: 'Choose one of your connected accounts for this provider in this organization.',
@@ -588,6 +838,11 @@ export const APP_SOURCE_MESSAGES = {
   'sources.app.connectionRefused': msg({
     id: 'sources.app.connectionRefused',
     message: 'The service refused this account.  Connect the account again before testing or syncing.',
+  }),
+  'sources.app.appRefused': msg({
+    id: 'sources.app.appRefused',
+    message:
+      '{app} refused Riosoma’s app, so this source can’t connect right now.  An admin needs to check the app’s client ID and secret under Settings, Integrations.',
   }),
   'sources.app.reconnect': msg({
     id: 'sources.app.reconnect',
@@ -719,12 +974,29 @@ export const APP_SOURCE_MESSAGES = {
   }),
   'sources.app.pipedrive.tokenHelp': msg({
     id: 'sources.app.pipedrive.tokenHelp',
-    message: 'Use your Pipedrive personal API token from Personal preferences, API.',
+    message:
+      'Use your personal API token from Pipedrive under Personal preferences, API.  The source reads the records that your user and plan can access.  Custom columns use Pipedrive field names.',
   }),
   'sources.app.pipedrive.deniedToken': msg({
     id: 'sources.app.pipedrive.deniedToken',
     message:
       'Pipedrive refused the personal API token.  Get a new token in Pipedrive under Personal preferences, API.',
+  }),
+  'sources.app.pipedrive.projectsAccess': msg({
+    id: 'sources.app.pipedrive.projectsAccess',
+    message: 'A plan or add-on with Projects and a user who can read projects',
+  }),
+  'sources.app.pipedrive.goalsAccess': msg({
+    id: 'sources.app.pipedrive.goalsAccess',
+    message: 'A plan with Goals and a user who can read goals',
+  }),
+  'sources.app.pipedrive.mailAccess': msg({
+    id: 'sources.app.pipedrive.mailAccess',
+    message: 'Email sync and a user who can read the mailbox',
+  }),
+  'sources.app.pipedrive.installmentsAccess': msg({
+    id: 'sources.app.pipedrive.installmentsAccess',
+    message: 'Growth or higher and a user who can read deals',
   }),
   'sources.app.calendly.tokenHelp': msg({
     id: 'sources.app.calendly.tokenHelp',
@@ -892,6 +1164,15 @@ export const APP_SOURCE_MESSAGES = {
   'sources.app.discovery': msg({
     id: 'sources.app.discovery',
     message: 'The app returned invalid object or property information.',
+  }),
+  'sources.app.pipedrive.legacyCustomField': msg({
+    id: 'sources.app.pipedrive.legacyCustomField',
+    message:
+      'The saved Pipedrive column {column} uses an older mapping that cannot safely identify the custom field.  Create a new synced table and select the field again.',
+  }),
+  'sources.app.pipedrive.customColumnsDropped': msg({
+    id: 'sources.app.pipedrive.customColumnsDropped',
+    message: 'Some Pipedrive custom fields were omitted because an object can show up to 500 columns.',
   }),
   'sources.app.propertyTooLong': msg({
     id: 'sources.app.propertyTooLong',

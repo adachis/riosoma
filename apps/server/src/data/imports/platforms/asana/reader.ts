@@ -1,5 +1,6 @@
 import { isCurrencyCode, type PlatformBase } from '@riosoma/contracts';
 import { z } from 'zod';
+import type { Note } from '../../core/report.js';
 import { isRecord } from '../../core/values.js';
 import {
   asCheck,
@@ -180,17 +181,23 @@ class AsanaSource implements PlatformSource {
         sections.push(...page);
       const choices = taskChoices(sections);
       const custom: Field[] = [];
-      for await (const page of asanaPages(
-        this.client,
-        `${API}/projects/${pathId(project.id)}/custom_field_settings`,
-        z.object({ custom_field: Field }),
-        {
-          opt_fields: CUSTOM_FIELDS.split(',')
-            .map((key) => `custom_field.${key}`)
-            .join(','),
-        },
-      )) {
-        custom.push(...page.map((setting) => setting.custom_field));
+      const tableNotes: Note[] = [];
+      try {
+        for await (const page of asanaPages(
+          this.client,
+          `${API}/projects/${pathId(project.id)}/custom_field_settings`,
+          z.object({ custom_field: Field }),
+          {
+            opt_fields: CUSTOM_FIELDS.split(',')
+              .map((key) => `custom_field.${key}`)
+              .join(','),
+          },
+        )) {
+          custom.push(...page.map((setting) => setting.custom_field));
+        }
+      } catch (error) {
+        if (!(error instanceof PlatformResponseError) || error.responseStatus !== 402) throw error;
+        tableNotes.push(note('omitted', 'import.platform.report.customFieldsPremium'));
       }
       const fields: FieldPlan[] = [
         valuePlan(label(this.context, 'name'), { type: 'text', options: {} }, asText),
@@ -260,7 +267,7 @@ class AsanaSource implements PlatformSource {
             notes: [note('changed', 'import.platform.report.taskViews')],
           },
         ],
-        notes: [],
+        notes: tableNotes,
       });
     }
     const schema = { tables, notes: this.notes };

@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Tile } from '@riosoma/contracts';
+import { contrastRatio } from '@riosoma/tokens';
 import { chartOption, chartTable, type ChartData, type ChartTile } from './chart-option';
-import { FALLBACK_THEME } from './chart-theme';
+import { chartPalette, FALLBACK_THEME, watchTheme } from './chart-theme';
 
 const labels = { empty: '(Empty)', other: 'Other', value: 'Count of records' };
 function chart(patch: Partial<ChartTile> = {}): ChartTile {
@@ -48,7 +49,14 @@ const context = {
   format: (value: number | null) => String(value ?? '–'),
   animate: false,
 };
-type Series = { type: string; stack?: string; areaStyle?: unknown; radius?: unknown; data: unknown[] };
+type Series = {
+  type: string;
+  stack?: string;
+  areaStyle?: unknown;
+  radius?: unknown;
+  lineStyle?: unknown;
+  data: unknown[];
+};
 const seriesOf = (option: Record<string, unknown>) => option.series as Series[];
 
 describe('chart data', () => {
@@ -58,6 +66,26 @@ describe('chart data', () => {
     expect(table.series).toEqual([{ label: 'Count of records', values: [3, 1, 4] }]);
     expect(chartTable(split, labels).series.map((series) => series.label)).toEqual(['Ready', '(Empty)']);
   });
+});
+
+it('redraws charts when an ancestor changes schemes and stops watching on unmount', async () => {
+  const ancestor = document.createElement('div');
+  const chart = document.createElement('div');
+  ancestor.append(chart);
+  document.body.append(ancestor);
+  const redraw = vi.fn();
+  const stop = watchTheme(redraw, chart);
+  try {
+    ancestor.dataset.scheme = 'light';
+    await vi.waitFor(() => expect(redraw).toHaveBeenCalledTimes(1));
+    stop();
+    ancestor.dataset.scheme = 'dark';
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(redraw).toHaveBeenCalledTimes(1);
+  } finally {
+    stop();
+    ancestor.remove();
+  }
 });
 
 describe('chart options', () => {
@@ -161,5 +189,40 @@ describe('chart options', () => {
     expect(seriesOf(stacked).map((series) => series.stack)).toEqual(['total', 'total']);
     const lone = chartOption(chart({ stacked: true }), chartTable(single, labels), context);
     expect(seriesOf(lone)[0]!.stack).toBeUndefined();
+  });
+
+  it.each(['#f7f7f7', '#131313'])('keeps mark colors distinct and legible on %s', (surface) => {
+    const ink = surface === '#f7f7f7' ? '#000000' : '#ffffff';
+    const palette = chartPalette(['#777777', '#987ad2'], [surface, '#777777', '#bb3311'], surface, ink);
+    expect(palette.slice(0, 2)).toEqual(['#777777', '#987ad2']);
+    expect(palette).toHaveLength(4);
+    expect(palette.every((color) => contrastRatio(color, surface) >= 3)).toBe(true);
+  });
+
+  it.each(['column', 'pie', 'line'] as const)('draws solid %s marks by default', (kind) => {
+    const table = chartTable(split, labels);
+    const option = chartOption(chart({ chart: kind, stacked: true }), table, context);
+    expect(option.color).toEqual(FALLBACK_THEME.palette);
+    expect(option.aria).toMatchObject({ decal: { show: false } });
+  });
+
+  it('distinguishes stacked bars, slices, and lines even when the palette has one color', () => {
+    const theme = { ...FALLBACK_THEME, palette: [FALLBACK_THEME.text], useDecals: true };
+    const table = {
+      categories: Array.from({ length: 100 }, (_, key) => ({ key, label: String(key) })),
+      series: Array.from({ length: 100 }, (_, index) => ({
+        label: String(index),
+        values: [1, 2],
+      })),
+    };
+    for (const kind of ['column', 'pie', 'line'] as const) {
+      const option = chartOption(chart({ chart: kind, stacked: true }), table, { ...context, theme });
+      expect(option.color).toEqual(theme.palette);
+      const aria = option.aria as { label: { enabled: boolean }; decal: { decals: unknown[] } };
+      expect(aria.label.enabled).toBe(false);
+      expect(new Set(aria.decal.decals.map((decal) => JSON.stringify(decal))).size).toBe(100);
+    }
+    const lines = seriesOf(chartOption(chart({ chart: 'line' }), table, { ...context, theme }));
+    expect(new Set(lines.map((line) => JSON.stringify(line.lineStyle))).size).toBe(100);
   });
 });

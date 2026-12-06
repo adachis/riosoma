@@ -51,6 +51,41 @@ function fixture() {
 }
 
 describe('pooled drawing', () => {
+  it('keeps the seam and alternate paint attached to virtual positions in both directions', () => {
+    const { viewport, frame, renderer } = fixture();
+    const paintedRow = (index: number) =>
+      viewport.querySelector<HTMLElement>(`.rio-grid__row[data-rio-row="${index}"]`)!;
+    const seam = (row: HTMLElement) => row.querySelector<HTMLElement>('[data-frozen-edge]');
+    renderer.draw(frame);
+    expect(paintedRow(0)).not.toHaveProperty('dataset.alternate');
+    expect(seam(paintedRow(0))?.dataset.rioCol).toBe('0');
+    expect(paintedRow(1).dataset.alternate).toBe('');
+    expect(paintedRow(1).style.blockSize).toBe('32px');
+
+    renderer.draw({
+      ...frame,
+      options: { ...frame.options, direction: 'rtl' },
+      frozen: 2,
+      frozenColumns: { start: 0, end: 2 },
+      columns: { start: 2, end: 2 },
+      rows: { start: 5, end: 7 },
+      scrollY: 160,
+    });
+    expect(paintedRow(5).dataset.alternate).toBe('');
+    expect(paintedRow(6)).not.toHaveProperty('dataset.alternate');
+    expect(paintedRow(5).style.blockSize).toBe('32px');
+    expect(seam(paintedRow(5))?.dataset.rioCol).toBe('1');
+    expect(seam(paintedRow(5))?.style.transform).toBe('translateX(-100px)');
+
+    renderer.draw({
+      ...frame,
+      frozen: 0,
+      frozenColumns: { start: 0, end: 0 },
+      columns: { start: 0, end: 2 },
+    });
+    expect(viewport.querySelector('[data-frozen-edge]')).toBeNull();
+  });
+
   it('identifies overscan cells and redraws them as they enter the viewport without invalidating other rows', () => {
     const { frame, renderer, host } = fixture();
     renderer.draw({ ...frame, rows: { start: 0, end: 3 }, height: 32 });

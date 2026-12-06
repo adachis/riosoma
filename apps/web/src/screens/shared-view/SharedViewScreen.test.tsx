@@ -375,6 +375,11 @@ describe('the shared grid', () => {
     expect(within(dialog).getByText('1')).toBeTruthy();
     expect(within(dialog).getByText('Done')).toBeTruthy();
     expect(within(dialog).queryByRole('textbox')).toBeNull();
+    const value = within(dialog).getByText('Done');
+    const copy = new Event('copy', { bubbles: true, cancelable: true });
+    value.dispatchEvent(copy);
+    expect(copy.defaultPrevented).toBe(true);
+    expect(dialog.closest('.rio-shared-view__record-locked')).not.toBeNull();
   });
 });
 
@@ -509,6 +514,25 @@ describe('the page around the view', () => {
       'This browser didn’t remember the password.  Allow cookies for this site, then try again.',
     );
     expect(screen.getByRole('heading', { name: 'This view has a password' })).toBeTruthy();
+  });
+
+  it('leaves focus with the host until a visitor tabs into an embedded password prompt', async () => {
+    const host = vi.spyOn(window, 'top', 'get').mockReturnValue({} as Window);
+    try {
+      const server = serve(shared('grid', [NAME]));
+      server.password = 'garden gate 42';
+      renderSharing(<SharedViewPage linkId={LINK} />, null);
+
+      const field = await screen.findByLabelText('Password');
+      expect(field.closest('main')?.hasAttribute('data-framed')).toBe(true);
+      expect(screen.getByRole('button', { name: 'Open view' })).toHaveProperty('disabled', true);
+      expect(document.activeElement).not.toBe(field);
+      expect(screen.queryByText('Launch plan')).toBeNull();
+      await userEvent.setup().tab();
+      expect(document.activeElement).toBe(field);
+    } finally {
+      host.mockRestore();
+    }
   });
 
   it('downloads the view as CSV when copying is allowed', async () => {

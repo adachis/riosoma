@@ -192,3 +192,71 @@ for (const phone of [false, true])
       'true',
     );
   });
+
+for (const phone of [false, true])
+  test(`long link choices never overlap in a grid cell on ${phone ? 'phone' : 'desktop'}`, async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize(phone ? { width: 390, height: 844 } : { width: 1440, height: 1000 });
+    await signIn(page);
+    const roles = [
+      'Senior customer support specialist',
+      'Mobile engineer',
+      'QA engineer',
+      'Product manager, growth',
+      'Office coordinator and marketing assistant',
+      'Frontend engineer',
+      'Account executive',
+      'Brand designer',
+    ];
+    const database = await createDatabase(page, 'Long links', [
+      { name: 'Candidates', fields: [{ name: 'Name', type: 'text' }], records: [{ Name: 'Candidate' }] },
+      {
+        name: 'Roles',
+        fields: [
+          { name: 'Name', type: 'text' },
+          { name: 'Team', type: 'text' },
+        ],
+        records: roles.map((name, index) => ({ Name: name, Team: `Team number ${index} with a long name` })),
+      },
+    ]);
+    const candidates = database.tables.Candidates!;
+    const rolesTable = database.tables.Roles!;
+    await runCommands(page, database.id, [
+      {
+        kind: 'field.create',
+        tableId: candidates.id,
+        field: {
+          id: newId('fld'),
+          name: 'Role',
+          type: 'link',
+          options: { linkedTableId: rolesTable.id, displayFieldIds: [rolesTable.fields.Team] },
+        },
+      },
+    ]);
+    await visit(page, `${base()}/${database.id}/${candidates.id}/${candidates.viewId}`);
+    const grid = page.locator('.rio-grid__scroller');
+    await grid.locator('[data-rio-row="0"][data-rio-col="0"]').click();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    const picker = page.locator('.rio-link-picker');
+    await expect(picker.getByRole('option')).toHaveCount(roles.length);
+    // Every rendered choice keeps its own space, so a wrapped name never covers the next one.
+    const collisions = await picker.getByRole('option').evaluateAll((options) => {
+      const boxes = options.map((option) => option.getBoundingClientRect());
+      const found: string[] = [];
+      for (const [index, box] of boxes.entries())
+        for (const other of boxes.slice(index + 1))
+          if (
+            box.left < other.right - 0.5 &&
+            other.left < box.right - 0.5 &&
+            box.top < other.bottom - 0.5 &&
+            other.top < box.bottom - 0.5
+          )
+            found.push(`${box.top}-${box.bottom} and ${other.top}-${other.bottom}`);
+      const clipped = options.filter((option) => option.scrollHeight > option.clientHeight + 1).length;
+      return { found, clipped };
+    });
+    expect(collisions).toEqual({ found: [], clipped: 0 });
+  });

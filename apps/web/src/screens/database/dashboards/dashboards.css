@@ -1,3 +1,5 @@
+@import '../data-table.css';
+
 @layer rio.app {
   .rio-dashboard {
     display: flex;
@@ -67,6 +69,8 @@
     background: var(--rio-surface-sunken);
   }
   .rio-dashboard-tile {
+    --rio-dashboard-panel-fill: var(--rio-c-card-panel-fill, var(--rio-c-card-fill, var(--rio-surface)));
+
     position: relative;
     display: flex;
     flex-direction: column;
@@ -75,9 +79,12 @@
     min-inline-size: 0;
     min-block-size: 0;
     overflow: hidden;
-    background: var(--rio-surface);
-    border: 1px solid var(--rio-border);
-    border-radius: var(--rio-radius);
+    background: var(--rio-dashboard-panel-fill);
+    color: var(--rio-aa-text);
+    border: var(--rio-c-card-panel-edge, var(--rio-c-card-edge, 1px solid var(--rio-aa-border)));
+    border-radius: var(--rio-c-card-panel-radius, var(--rio-c-card-radius, var(--rio-radius)));
+    box-shadow: var(--rio-c-card-panel-shadow, var(--rio-c-card-shadow, none));
+    font-family: var(--rio-c-type-body-font, var(--rio-font-body));
   }
   .rio-dashboard-tile[data-editing] {
     border-style: dashed;
@@ -86,7 +93,7 @@
   .rio-dashboard-tile[data-dragging] {
     z-index: var(--rio-z-sticky);
     border-style: solid;
-    border-color: var(--rio-accent);
+    border-color: var(--rio-aa-focus);
     box-shadow: var(--rio-shadow-3);
   }
   .rio-dashboard-tile__header {
@@ -94,18 +101,23 @@
     z-index: 2;
     display: flex;
     align-items: center;
-    gap: var(--rio-space-1);
+    gap: var(--rio-space-2);
     flex: none;
     min-block-size: 36px;
-    padding-block-start: var(--rio-space-2);
-    padding-inline: var(--rio-space-3) var(--rio-space-2);
+    padding-block: var(--rio-space-2);
+    padding-inline: var(--rio-space-3);
+    border-block-end: var(--rio-c-card-heading-separator, 1px solid var(--rio-border));
+    background: var(--rio-c-card-heading-fill, var(--rio-dashboard-panel-fill));
   }
   .rio-dashboard-tile__title {
     flex: 1;
     min-inline-size: 0;
     margin: 0;
-    font-size: var(--rio-text-sm);
-    font-weight: var(--rio-weight-bold);
+    font-family: var(--rio-c-card-heading-type-font, var(--rio-font-display));
+    font-size: var(--rio-c-card-heading-type-size, var(--rio-text-md));
+    font-weight: var(--rio-c-card-heading-type-weight, var(--rio-weight-bold));
+    letter-spacing: var(--rio-c-card-heading-type-tracking, normal);
+    text-transform: var(--rio-c-card-heading-type-case, none);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -165,10 +177,10 @@
   }
   .rio-dashboard-number__value {
     margin: 0;
-    font-family: var(--rio-font-display);
+    font-family: var(--rio-c-type-figure-font, var(--rio-font-display));
     font-size: clamp(var(--rio-text-2xl), 40cqb, calc(var(--rio-text-3xl) * 2));
     font-variant-numeric: tabular-nums;
-    font-weight: var(--rio-weight-bold);
+    font-weight: var(--rio-c-type-figure-weight, var(--rio-weight-bold));
     line-height: var(--rio-leading-tight);
     /* The tile shrinks the text until the whole number shows, so nothing is cut to an ellipsis. */
     overflow: hidden;
@@ -195,22 +207,15 @@
     flex: 1;
     min-block-size: 0;
     overflow: auto;
-    border-radius: var(--rio-radius);
-  }
-  .rio-dashboard-table:focus-visible {
-    outline: none;
-    box-shadow: var(--rio-focus-ring);
   }
   .rio-dashboard-table table {
     inline-size: 100%;
     border-collapse: collapse;
-    font-size: var(--rio-text-sm);
   }
   .rio-dashboard-table th,
   .rio-dashboard-table td {
     padding-block: var(--rio-space-1);
     padding-inline: var(--rio-space-2);
-    border-block-end: 1px solid var(--rio-border);
     text-align: start;
   }
   .rio-dashboard-table td,
@@ -223,9 +228,6 @@
   .rio-dashboard-table thead th {
     position: sticky;
     inset-block-start: 0;
-    background: var(--rio-surface);
-    color: var(--rio-aa-text-muted);
-    font-weight: var(--rio-weight-medium);
   }
 
   /* Each number in a chart's table opens the records behind it. */
@@ -499,6 +501,16 @@
 
   /* Phones get one column: tiles keep their heights and stack in reading order. */
   @media (max-width: 767px) {
+    /* The name steps down one type size and may take two lines before it truncates.  Even one
+       unbroken token wraps to fill those lines before the clamp applies. */
+    .rio-dashboard__title {
+      font-size: var(--rio-text-md);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
     .rio-dashboard-grid {
       grid-template-columns: minmax(0, 1fr);
       padding: var(--rio-space-3);

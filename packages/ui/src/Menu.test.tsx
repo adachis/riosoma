@@ -71,6 +71,23 @@ describe('Menu', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  it('inherits the nested scheme when rendering its list in a portal', async () => {
+    render(
+      <div data-scheme="inside" data-testid="scope">
+        <MenuTrigger>
+          <Button>Actions</Button>
+          <Menu aria-label="Actions">
+            <MenuItem id="rename">Rename</MenuItem>
+          </Menu>
+        </MenuTrigger>
+      </div>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Actions' }));
+    const surface = screen.getByRole('menu').closest('.rio-menu-popover');
+    expect(surface?.getAttribute('data-scheme')).toBe('inside');
+    expect(screen.getByTestId('scope').contains(surface)).toBe(false);
+  });
+
   it('runs an action from the keyboard and closes', async () => {
     const user = userEvent.setup();
     const onAction = vi.fn();

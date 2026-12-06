@@ -117,11 +117,21 @@ function orders(res: ServerResponse, style: string, url: URL, base: string) {
       const next = after + 5 < ORDERS.length ? String(after + 5) : null;
       return send(res, 200, { data: slice, meta: { next } });
     }
+    case 'repeated-cursor':
+    case 'nonempty-repeated-cursor': {
+      const last = style === 'nonempty-repeated-cursor' ? [{ id: 24 }] : [];
+      const data = url.searchParams.has('after') ? last : ORDERS;
+      return send(res, 200, { data, meta: { next: 'last' } });
+    }
     case 'next': {
       const page = number('p', 0);
       const slice = ORDERS.slice(page * 7, page * 7 + 7);
       const next = (page + 1) * 7 < ORDERS.length ? `${base}/next?p=${page + 1}` : null;
       return send(res, 200, { results: slice, next });
+    }
+    case 'repeated-next': {
+      const results = url.searchParams.has('p') ? [] : ORDERS;
+      return send(res, 200, { results, next: `${base}/repeated-next?p=1` });
     }
     case 'link': {
       const page = number('p', 0);
@@ -525,6 +535,45 @@ describe('paging', () => {
     expect(preview.rows).toHaveLength(3);
     expect(preview.rowEstimate).toBe(23);
     expect(await api.keyCandidates(ctx, ORDERS_OBJECT.object)).toContainEqual(['id']);
+  });
+
+  it.each([
+    {
+      pointer: 'cursor',
+      endpoint: {
+        path: '/orders/repeated-cursor',
+        records: 'data',
+        paging: { style: 'cursor', cursorPath: 'meta.next', param: 'after' },
+      },
+      query: '?after=last',
+    },
+    {
+      pointer: 'next URL',
+      endpoint: {
+        path: '/orders/repeated-next',
+        records: 'results',
+        paging: { style: 'next-url', nextPath: 'next' },
+      },
+      query: '?p=1',
+    },
+  ])('keeps all rows when an empty last page repeats its $pointer', async ({ endpoint, query }) => {
+    const ids = everyRow(connector(), context('none', endpoint), ['id']).then((rows) =>
+      rows.map((row) => row.values.id),
+    );
+    await expect(ids).resolves.toEqual(ORDERS.map((order) => order.id));
+    expect(requests.map((entry) => entry.search)).toEqual(['', query]);
+  });
+
+  it('rejects a repeated cursor on a non-empty page', async () => {
+    const ctx = context('none', {
+      path: '/orders/nonempty-repeated-cursor',
+      records: 'data',
+      paging: { style: 'cursor', cursorPath: 'meta.next', param: 'after' },
+    });
+    await expect(everyRow(connector(), ctx, ['id'])).rejects.toMatchObject({
+      messageKey: 'sources.rest.pagingLoop',
+    });
+    expect(requests.map((entry) => entry.search)).toEqual(['', '?after=last']);
   });
 
   it('finds records at a path and says where lists are when the path is wrong', async () => {

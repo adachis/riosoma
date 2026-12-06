@@ -66,9 +66,31 @@ describe('importing from other tools, from home', () => {
       'Notion',
       'monday.com',
       'Smartsheet',
+      'Microsoft Access',
+      'FileMaker',
     ]);
     await user.click(screen.getByRole('menuitem', { name: 'Baserow' }));
     expect(await screen.findByRole('dialog', { name: 'Import from Baserow' })).toBeDefined();
+  });
+
+  it('pluralizes the FileMaker file selection and includes the DDR filename', async () => {
+    search.current = { new: 'filemaker' };
+    const user = userEvent.setup();
+    setup();
+    const tables = await screen.findByLabelText('Table XML exports (FMPXMLRESULT)');
+    const ddr = screen.getByLabelText('Database Design Report XML (optional)');
+    const first = new File(['<FMPXMLRESULT/>'], 'first.xml', { type: 'application/xml' });
+    const second = new File(['<FMPXMLRESULT/>'], 'second.xml', { type: 'application/xml' });
+    await user.upload(tables, first);
+    expect(screen.getByText('1 file selected: first.xml')).toBeDefined();
+    await user.upload(tables, [first, second]);
+    expect(screen.getByText('2 files selected: first.xml, second.xml')).toBeDefined();
+    await user.upload(ddr, new File(['<FMPREPORT/>'], 'design.xml', { type: 'application/xml' }));
+    expect(
+      screen.getByText(
+        '2 table files and a Database Design Report selected: first.xml, second.xml, design.xml',
+      ),
+    ).toBeDefined();
   });
 
   it('opens for ?new=teable, which the palette sends', async () => {
@@ -126,10 +148,12 @@ describe('the palette', () => {
       importNotion: 'Import a database from Notion',
       importMonday: 'Import a board from monday.com',
       importSmartsheet: 'Import a sheet from Smartsheet',
+      importAccess: 'Import a database from Microsoft Access',
+      importFilemaker: 'Import exports from FileMaker',
     });
     result.current.find((item) => item.id === 'importGrist')!.run();
     expect(navigate).toHaveBeenCalledWith({ to: '/', search: { new: 'grist' } });
-    for (const platform of ['clickup', 'asana']) {
+    for (const platform of ['clickup', 'asana', 'access', 'filemaker']) {
       result.current
         .find((item) => item.id === `import${platform[0]!.toUpperCase()}${platform.slice(1)}`)!
         .run();

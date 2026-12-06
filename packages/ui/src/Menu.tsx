@@ -63,6 +63,7 @@ export function Menu<T extends object>({
   const sortableOpen = includeSortableActions && (isOpen ?? trigger?.isOpen ?? true);
   return (
     <ListPopover
+      className="rio-menu-popover"
       isNonModal={isNonModal ?? (isOpen === undefined ? undefined : true)}
       triggerRef={triggerRef}
       isOpen={isOpen}

@@ -353,7 +353,7 @@ export function RecordCard({
                 />
                 <Tooltip>{nextLabel}</Tooltip>
               </TooltipTrigger>
-              {row && (
+              {row ? (
                 <MenuTrigger>
                   <Button icon={faEllipsis} variant="quiet" aria-label={moreLabel} />
                   <Menu aria-label={moreLabel}>
@@ -404,6 +404,14 @@ export function RecordCard({
                     )}
                   </Menu>
                 </MenuTrigger>
+              ) : (
+                <Button
+                  icon={faEllipsis}
+                  variant="quiet"
+                  isDisabled
+                  aria-hidden="true"
+                  className="rio-record-card__menu-placeholder"
+                />
               )}
               <Button
                 icon={faXmark}

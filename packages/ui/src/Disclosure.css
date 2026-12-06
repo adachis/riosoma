@@ -1,8 +1,12 @@
 @layer rio.components {
+  /* A disclosure is a container, so it takes the theme's card corner.  The control radius is a
+     pill in some themes, and a pill-shaped panel cuts across its own content. */
   .rio-disclosure {
+    --rio-disclosure-radius: var(--rio-c-card-radius, var(--rio-radius));
+
     min-inline-size: 0;
     border: 1px solid var(--rio-border);
-    border-radius: var(--rio-radius);
+    border-radius: var(--rio-disclosure-radius);
     background-color: var(--rio-surface);
   }
 
@@ -13,13 +17,24 @@
     font-weight: var(--rio-weight-medium);
   }
 
-  /* The trigger is the library's quiet button stretched over the row; it keeps the container's
-     rounded start corners so the hover tint does not spill past them. */
+  /* The trigger is the library's quiet button stretched over the row. */
   .rio-disclosure .rio-disclosure__trigger {
     inline-size: 100%;
     justify-content: flex-start;
-    border-start-start-radius: var(--rio-radius);
-    border-start-end-radius: var(--rio-radius);
+  }
+
+  /* The trigger takes the container's corners so the hover tint does not spill past them.  The
+     shorthand accepts every form a theme gives the card corner, including elliptical and per-corner
+     values.  The mOS skin rounds buttons from `:root[data-theme-skin='mos'] .rio-button`, three
+     selectors deep, so these name four to win whatever order the stylesheets load in. */
+  .rio-disclosure .rio-disclosure__heading .rio-disclosure__trigger.rio-button {
+    border-radius: var(--rio-disclosure-radius);
+  }
+
+  /* Open, the panel's rule runs under the trigger, so its lower corners are square. */
+  .rio-disclosure[data-expanded] .rio-disclosure__heading .rio-disclosure__trigger.rio-button {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
   }
 
   .rio-disclosure .rio-disclosure__trigger .rio-button__content {

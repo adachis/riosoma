@@ -2,7 +2,8 @@ import { readdirSync } from 'node:fs';
 
 const catalogs = readdirSync(new URL('../apps/web/src/locales/', import.meta.url), { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
-  .map((entry) => entry.name);
+  .map((entry) => entry.name)
+  .sort();
 const source = 'en-US';
 const pseudo = ['en-XA', 'en-XB'];
 

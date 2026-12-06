@@ -2,7 +2,7 @@
   "swagger": "2.0",
   "info": {
     "title": "Riosoma REST API",
-    "version": "0.95.0"
+    "version": "0.96.0-rc.1"
   },
   "basePath": "/",
   "schemes": ["https"],
@@ -7584,6 +7584,12 @@
                         "required": ["added", "changed", "removed", "unchanged", "overridesCleared", "ms"],
                         "additionalProperties": false,
                         "x-nullable": true
+                      },
+                      "warnings": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
                       },
                       "progress": {
                         "type": "object",

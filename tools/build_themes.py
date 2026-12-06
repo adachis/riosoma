@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build uniform Riosoma themes from the raw design systems in design-systems/.
+"""Build uniform Riosoma themes from the mOS projection and the legacy design systems.
 
 Every design system becomes one Riosoma theme with the same switching contract:
 
@@ -15,6 +15,7 @@ Usage:
 import argparse
 import json
 import os
+from pathlib import Path
 import posixpath
 import re
 import shutil
@@ -24,6 +25,8 @@ import sys
 import semantic
 import remote_fonts
 import font_policy
+import mos_components
+import mos_themes
 from urllib.parse import urlsplit
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -702,11 +705,20 @@ def main():
 
     config = json.load(open(CONFIG, encoding='utf-8'))
     sources = {r['slug']: r for r in read_tsv(os.path.join(SRC, 'SOURCES.tsv'))}
+    mos_adapter = json.loads(mos_themes.CONFIG.read_text(encoding='utf-8'))
+    mos_sources = mos_themes.load_lock(mos_adapter)
+    legacy_sources = {entry.get('legacyId', theme): theme for theme, entry in mos_adapter.items()}
+    sources = {legacy_sources.get(slug, slug): row for slug, row in sources.items()}
+    if set(mos_sources) - set(sources):
+        raise ValueError('mOS style allowlist contains a theme outside the Riosoma catalog')
     os.makedirs(OUT, exist_ok=True)
 
     if args.refresh_fonts:
         urls = set()
         for slug in sources:
+            if slug in mos_adapter:
+                urls.update(url for url, _ in mos_adapter[slug]['fontSources'])
+                continue
             tokens, imports = load_order(slug)
             texts = imports + [open(os.path.join(SRC, slug, f), encoding='utf-8').read() for f in tokens]
             for text in texts:
@@ -717,11 +729,17 @@ def main():
             replacement_url = font_policy.stylesheet_url(slug)
             if replacement_url:
                 urls.add(replacement_url)
-        remote_fonts.refresh(urls)
+        remote_fonts.refresh(urls, extend=True)
+        mos_sources = mos_themes.load_lock(mos_adapter)
 
     themes, failures, prose_references = {}, {}, {}
     for slug, source in sorted(sources.items()):
-        css, theme, problems = build_theme(slug, source['name'], source, config.get(slug, {}), prose_references)
+        if slug in mos_sources:
+            css, theme, problems = mos_themes.build(slug, mos_sources[slug], mos_adapter[slug],
+                                                    prose_references, scope_prose)
+            css = mos_components.append(css, mos_sources[slug])
+        else:
+            css, theme, problems = build_theme(slug, source['name'], source, config.get(slug, {}), prose_references)
         old = os.path.join(OUT, slug, 'theme.json')
         if os.path.exists(old):
             previous_theme = json.load(open(old, encoding='utf-8'))
@@ -737,7 +755,7 @@ def main():
                     if marker in old_css:
                         css = css.rstrip()[:-1] + '\n' + marker + old_css.split(marker, 1)[1]
             for s in theme['schemes']:
-                if previous.get(s['id']):
+                if previous.get(s['id']) and 'appearance' not in s:
                     s['appearance'] = previous[s['id']]
         os.makedirs(os.path.join(OUT, slug), exist_ok=True)
         with open(os.path.join(OUT, slug, 'theme.css'), 'w', encoding='utf-8') as fh:
@@ -754,7 +772,14 @@ def main():
         manifests = json.dumps({k: {'defaultScheme': t['defaultScheme'], 'schemes': [s['id'] for s in t['schemes']],
                                     'modes': t['modes'], 'defaultMode': t['defaultMode'], 'surfaces': t['surfaces'],
                                     'legibilityOnColors': t['legibilityOnColors'],
-                                    'backgroundVar': config.get(k, {}).get('backgroundVar'),
+                                    'backgroundVar': '--rio-bg' if k in mos_sources else config.get(k, {}).get('backgroundVar'),
+                                    'schemeAliases': t.get('schemeAliases', {}),
+                                    'legacyDefaultScheme': t.get('legacyDefaultScheme'),
+                                    'legacyModeAliases': t.get('legacyModeAliases', {}),
+                                    'schemeSelectors': mos_components.scheme_selectors(mos_sources[k]) if k in mos_sources else None,
+                                    'defaultSchemes': t.get('defaultSchemes'),
+                                    'skinRoles': list(mos_themes.roles(mos_adapter[k]['profile'])) if k in mos_sources else [],
+                                    'appearances': {s['id']: s.get('appearance') for s in t['schemes']} if k in mos_sources else {},
                                     'assets': t['assets'], 'remoteFonts': t['remoteFonts'],
                                     'proseReference': prose_references[k],
                                     'semantic': {tok: kind for tok, (kind, _, _) in semantic.TOKENS.items()}}
@@ -792,11 +817,23 @@ def main():
             json.dump(stable_color_precision(theme), fh, indent=2, ensure_ascii=False)
             fh.write('\n')
     index = [{'id': t['id'], 'name': t['name'], 'css': f'{t["id"]}/theme.css', 'manifest': f'{t["id"]}/theme.json',
-              'defaultScheme': t['defaultScheme'], 'schemeCount': len(t['schemes']), 'modes': t['modes']}
+              'defaultScheme': t['defaultScheme'], 'schemeCount': len(t['schemes']), 'modes': t['modes'],
+              **({'defaultSchemes': t['defaultSchemes']} if 'defaultSchemes' in t else {})}
              for t in themes.values()]
     with open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8') as fh:
-        json.dump({'themes': index}, fh, indent=2, ensure_ascii=False)
+        json.dump({'system': 'mos', 'themes': index}, fh, indent=2, ensure_ascii=False)
         fh.write('\n')
+    renamed = {old: new for old, new in legacy_sources.items() if old != new}
+    for old in renamed:
+        for name in ('theme.css', 'theme.json'):
+            (Path(OUT) / old / name).unlink(missing_ok=True)
+    aliases = {
+        'themes': renamed,
+        'legacyDefaults': {slug: value['legacyDefaultScheme'] for slug, value in mos_sources.items()},
+        'schemes': {slug: value['aliases'] for slug, value in mos_sources.items() if value['aliases']},
+        'modes': {slug: value['legacyModes'] for slug, value in mos_sources.items() if value['legacyModes']},
+    }
+    (Path(OUT) / 'aliases.json').write_text(json.dumps(aliases, indent=2) + '\n', encoding='utf-8')
 
     shutil.copyfile(os.path.join(ROOT, 'tools', 'themes-readme.md'), os.path.join(OUT, 'README.md'))
     font_policy.write_removals(OUT)

@@ -1,18 +1,20 @@
 import { canManageSources, canManageSso, canManageSignInPolicy, canManageIntegrations } from './access';
 import { LazyBoundary, lazyFeature } from '../../shell/lazy';
+import { faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 
 import { ownsServer, runsServer } from '../../features/updates/api';
 import { canOpenUnits } from './units/access';
 
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useLocation, useNavigate } from '@tanstack/react-router';
-import { useEffect, useRef } from 'react';
+import { Link, useLocation, useNavigate, useRouter } from '@tanstack/react-router';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { SessionInfo } from '@riosoma/contracts';
 import { HAS_LANGUAGE_CHOICE } from '@riosoma/i18n';
-import { Heading, toast } from '@riosoma/ui';
+import { Heading, Button, toast } from '@riosoma/ui';
 import { canUseTokens, useSession } from '../../session';
 import { canManagePeople } from '../../session';
+import { usePhone } from '../../shell/useMediaQuery';
 
 import { tokensQuery } from './tokens/query';
 
@@ -24,11 +26,13 @@ import { canReadFeedback, countFeedback, feedbackCountKey } from '../../features
 
 import { useLevel } from '../../levels/context';
 import './SettingsScreen.css';
+import './settings.mos.css';
 
 import { organizationRole } from './units/access';
 import { SettingsSearch } from './SettingsSearch';
 import { settingHref, visibleSettings } from './registry';
 import { resolveSettingsPath } from './paths';
+import { withSettingsReturn } from '../../shell/settings-return';
 import { useSettingTarget } from './useSettingTarget';
 import { SettingsDraftPage } from './SettingsDraft';
 import { HelpButton } from '../../docs/HelpButton';
@@ -307,6 +311,19 @@ const ALLOWED: Record<Section, (session: SessionInfo | null) => boolean> = {
 /** How often the count beside the feedback inbox looks for news while settings are open */
 const COUNT_EVERY_MS = 60_000;
 
+/**
+ * Where the phone's section list was scrolled.  The list and an open section are different routes,
+ * so the screen remounts between them; the position waits here for the way back.
+ */
+const listScroll: Record<string, number> = {};
+
+/**
+ * The section link that opened the phone's current section.  On the way back, focus returns to it
+ * without scrolling, so the list's saved position holds.  Like the scroll, it waits across the
+ * remount between the two levels.
+ */
+const listFocus: Record<string, string> = {};
+
 export function SettingsScreen() {
   const { t } = useLingui();
   const session = useSession();
@@ -314,10 +331,48 @@ export function SettingsScreen() {
   const location = useLocation();
   const navigate = useNavigate();
   const body = useRef<HTMLElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
   const repaired = useRef('');
   const settingsAddress = /^\/(?:settings|admin)(\/|$)/.test(location.pathname);
   const resolved = resolveSettingsPath(location.pathname, visibleSettings(session));
   const parts = location.pathname.split('/').filter(Boolean);
+  // Below the phone breakpoint settings are two levels: the section list, then one section with a
+  // way back.  The address chooses the level, so links and search results open their section.
+  const phone = usePhone();
+  const areaBase = parts[0] === 'admin' ? '/admin' : '/settings';
+  const sectionChosen = parts.length > 1;
+  const showList = !phone || !sectionChosen;
+  const showBody = !phone || sectionChosen;
+  const listLevel = phone && !sectionChosen;
+  const router = useRouter({ warn: false });
+  // The list's position is read as a navigation begins, before the router's own scroll reset, and
+  // restored before the list paints on the way back.
+  useLayoutEffect(() => {
+    if (!listLevel) return;
+    const main = document.querySelector<HTMLElement>('.rio-shell__main');
+    if (!main) return;
+    const saved = listScroll[areaBase] ?? 0;
+    main.scrollTop = saved;
+    // The router applies its own scroll cache just after the commit; the list's position wins.
+    const frame = requestAnimationFrame(() => {
+      main.scrollTop = saved;
+    });
+    const remember = () => {
+      listScroll[areaBase] = main.scrollTop;
+    };
+    const unsubscribe = router?.subscribe('onBeforeLoad', remember);
+    return () => {
+      cancelAnimationFrame(frame);
+      unsubscribe?.();
+    };
+  }, [listLevel, areaBase, router]);
+  const area = parts[0] === 'admin' ? 'admin' : 'personal';
+  const visible = visibleSettings(session);
+  // Administration sections link into the administration area, so opening one and going back stays
+  // there; personal sections keep their personal address.
+  const adminSettingFor = (item: Section) =>
+    area === 'admin' ? visible.find((entry) => entry.area === 'admin' && entry.page === item) : undefined;
+  const sectionLevel = phone && sectionChosen;
   const canonical = visibleSettings(session).find(
     (setting) =>
       setting.area === (parts[0] === 'admin' ? 'admin' : 'personal') &&
@@ -383,6 +438,24 @@ export function SettingsScreen() {
   const current: Section = (SECTIONS as readonly string[]).includes(section)
     ? (section as Section)
     : 'appearance';
+  // Switching levels moves keyboard focus into the destination: the section's heading on the way
+  // in, and the link it came from on the way back.  Both use preventScroll so the list's saved
+  // position holds.  A search result that names a setting lets useSettingTarget focus it instead.
+  const hasTarget = Boolean(resolved.target);
+  useEffect(() => {
+    if (!sectionLevel || hasTarget || !listFocus[areaBase]) return;
+    const heading = document.getElementById('settings-title');
+    (heading ?? back.current)?.focus({ preventScroll: true });
+  }, [sectionLevel, areaBase, current, hasTarget]);
+  useEffect(() => {
+    if (!listLevel) return;
+    const origin = listFocus[areaBase];
+    if (!origin) return;
+    delete listFocus[areaBase];
+    document
+      .querySelector<HTMLElement>(`.rio-settings__link[data-section="${origin}"]`)
+      ?.focus({ preventScroll: true });
+  }, [listLevel, areaBase]);
   const labels: Record<Section, string> = {
     'organization-appearance': t({ id: 'branding.settings.title', message: 'Organization appearance' }),
     rio: t({ id: 'settings.rio.title', message: 'Rio' }),
@@ -429,142 +502,191 @@ export function SettingsScreen() {
   return (
     <SettingsDraftPage page={current}>
       <div className="rio-settings">
-        <SettingsSearch />
-        <nav
-          className="rio-settings__nav"
-          aria-label={t({ id: 'settings.nav', message: 'Settings sections' })}
-        >
-          <Heading level={2}>
-            <Trans id="shell.nav.settings">Settings</Trans>
-          </Heading>
-          <ul>
-            {sections.map((s) => (
-              <li key={s}>
-                <Link
-                  to="/settings/$section"
-                  params={{ section: s }}
-                  search={(previous) => ({ returnTo: previous.returnTo })}
-                  className="rio-settings__link"
-                  onMouseEnter={() => SECTION_COMPONENTS[s].preload()}
-                  onFocus={() => SECTION_COMPONENTS[s].preload()}
-                >
-                  {labels[s]}
-                  {s === 'feedback' && waiting > 0 ? (
-                    <span className="rio-feedback-inbox__badge">
-                      {waiting}
-                      <span className="rio-visually-hidden">
-                        {' '}
-                        <Trans id="settings.nav.feedback.new">new</Trans>
-                      </span>
-                    </span>
-                  ) : null}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <section
-          ref={body}
-          className="rio-settings__body rio-settings__content"
-          aria-labelledby="settings-title"
-        >
-          <div
-            className="rio-help-heading"
-            {...(settingsHelp[current] ? anchor(settingsHelp[current].anchorId) : {})}
+        {showList && <SettingsSearch />}
+        {showList && (
+          <nav
+            className="rio-settings__nav rio-rail-nav"
+            aria-label={t({ id: 'settings.nav', message: 'Settings sections' })}
           >
-            <Heading level={1} id="settings-title">
-              {current === 'people' ? t({ id: 'people.title', message: 'People' }) : labels[current]}
+            <Heading level={2}>
+              <Trans id="shell.nav.settings">Settings</Trans>
             </Heading>
-            {settingsHelp[current] && (
-              <HelpButton
-                subject={labels[current]}
-                moduleId={settingsHelp[current].id}
-                section={settingsHelp[current].section}
-              />
-            )}
+            <ul>
+              {sections.map((s) => {
+                const adminSetting = adminSettingFor(s);
+                const label = (
+                  <>
+                    {labels[s]}
+                    {s === 'feedback' && waiting > 0 ? (
+                      <span className="rio-feedback-inbox__badge">
+                        {waiting}
+                        <span className="rio-visually-hidden">
+                          {' '}
+                          <Trans id="settings.nav.feedback.new">new</Trans>
+                        </span>
+                      </span>
+                    ) : null}
+                  </>
+                );
+                const remember = () => {
+                  listFocus[adminSetting ? '/admin' : '/settings'] = s;
+                };
+                const preload = () => SECTION_COMPONENTS[s].preload();
+                return (
+                  <li key={s}>
+                    {adminSetting ? (
+                      <Link
+                        to="/admin/$"
+                        params={{ _splat: `${adminSetting.section}/${adminSetting.page}` }}
+                        search={(previous) => ({ returnTo: previous.returnTo })}
+                        className="rio-settings__link"
+                        data-section={s}
+                        onClick={remember}
+                        onMouseEnter={preload}
+                        onFocus={preload}
+                      >
+                        {label}
+                      </Link>
+                    ) : (
+                      <Link
+                        to="/settings/$section"
+                        params={{ section: s }}
+                        search={(previous) => ({ returnTo: previous.returnTo })}
+                        className="rio-settings__link"
+                        data-section={s}
+                        onClick={remember}
+                        onMouseEnter={preload}
+                        onFocus={preload}
+                      >
+                        {label}
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        )}
+        {phone && sectionChosen && (
+          <div className="rio-settings__back">
+            <Button
+              variant="quiet"
+              icon={faArrowLeft}
+              primaryAction
+              ref={back}
+              data-settings-back
+              onPress={() => void navigate({ to: withSettingsReturn(areaBase, location.search.returnTo) })}
+            >
+              <Trans id="settings.back">All settings</Trans>
+            </Button>
           </div>
-          <LazyBoundary key={current}>
-            {current === 'organization-appearance' ? (
-              <OrganizationAppearanceSettings />
-            ) : current === 'audit' ? (
-              <AuditSettings />
-            ) : current === 'updates' ? (
-              <UpdateSettings />
-            ) : current === 'telemetry' ? (
-              <TelemetrySettings />
-            ) : current === 'org-units' ? (
-              <UnitSettings />
-            ) : current === 'connected-apps' ? (
-              <OAuthGrants />
-            ) : current === 'mcp' ? (
-              <McpSettings />
-            ) : current === 'oauth-apps' ? (
-              <OAuthApps />
-            ) : current === 'knowledge' ? (
-              <PersonalLibrary />
-            ) : current === 'memories' ? (
-              <PersonalMemories />
-            ) : current === 'rio' ? (
-              <RioSettings />
-            ) : current === 'ai' ? (
-              <AiSettings />
-            ) : current === 'people' ? (
-              <PeopleSettings />
-            ) : current === 'sso' ? (
-              <SsoSettings />
-            ) : current === 'scim' ? (
-              <ScimSettings />
-            ) : current === 'security' ? (
-              <SecuritySettings />
-            ) : current === 'classification' || current === 'retention' ? (
-              <GovernanceSettings mode={current} />
-            ) : current === 'credential-vaults' ? (
-              <CredentialSettings />
-            ) : current === 'files' ? (
-              <FileSettings />
-            ) : current === 'sign-in-policy' ? (
-              <SignInPolicySettings />
-            ) : current === 'public-sharing' ? (
-              <PublicSharingSettings />
-            ) : current === 'calendar-feeds' ? (
-              <CalendarFeedSettings />
-            ) : current === 'connected-accounts' ? (
-              <ConnectedAccounts />
-            ) : current === 'custom-domains' ? (
-              <CustomDomainsSettings />
-            ) : current === 'integrations' ? (
-              <IntegrationsSettings />
-            ) : current === 'tokens' ? (
-              <TokenSettings />
-            ) : current === 'source-drivers' ? (
-              <DriversSettings />
-            ) : current === 'sources' ? (
-              <SourcesSettings />
-            ) : current === 'snapshots' ? (
-              <SnapshotSettings />
-            ) : current === 'export-and-import' ? (
-              <OrganizationArchives />
-            ) : current === 'feedback' ? (
-              <FeedbackInbox />
-            ) : current === 'my-feedback' ? (
-              <SentFeedback />
-            ) : current === 'notifications' ? (
-              <NotificationSettings />
-            ) : current === 'reports' ? (
-              <ReportSettings />
-            ) : current === 'profile' ? (
-              <ProfileSettings />
-            ) : current === 'appearance' ? (
-              <AppearanceSettings />
-            ) : current === 'celebrations' ? (
-              <CelebrationSettings />
-            ) : current === 'levels' ? (
-              <LevelSettings />
-            ) : (
-              <LanguageSettings />
-            )}
-          </LazyBoundary>
-        </section>
+        )}
+        {showBody && (
+          <section
+            ref={body}
+            className="rio-settings__body rio-settings__content"
+            aria-labelledby="settings-title"
+          >
+            <div
+              className="rio-help-heading"
+              {...(settingsHelp[current] ? anchor(settingsHelp[current].anchorId) : {})}
+            >
+              <Heading level={1} id="settings-title" tabIndex={-1}>
+                {current === 'people' ? t({ id: 'people.title', message: 'People' }) : labels[current]}
+              </Heading>
+              {settingsHelp[current] && (
+                <HelpButton
+                  subject={labels[current]}
+                  moduleId={settingsHelp[current].id}
+                  section={settingsHelp[current].section}
+                />
+              )}
+            </div>
+            <div className="rio-settings__panel rio-card-frame">
+              <LazyBoundary key={current}>
+                {current === 'organization-appearance' ? (
+                  <OrganizationAppearanceSettings />
+                ) : current === 'audit' ? (
+                  <AuditSettings />
+                ) : current === 'updates' ? (
+                  <UpdateSettings />
+                ) : current === 'telemetry' ? (
+                  <TelemetrySettings />
+                ) : current === 'org-units' ? (
+                  <UnitSettings />
+                ) : current === 'connected-apps' ? (
+                  <OAuthGrants />
+                ) : current === 'mcp' ? (
+                  <McpSettings />
+                ) : current === 'oauth-apps' ? (
+                  <OAuthApps />
+                ) : current === 'knowledge' ? (
+                  <PersonalLibrary />
+                ) : current === 'memories' ? (
+                  <PersonalMemories />
+                ) : current === 'rio' ? (
+                  <RioSettings />
+                ) : current === 'ai' ? (
+                  <AiSettings />
+                ) : current === 'people' ? (
+                  <PeopleSettings />
+                ) : current === 'sso' ? (
+                  <SsoSettings />
+                ) : current === 'scim' ? (
+                  <ScimSettings />
+                ) : current === 'security' ? (
+                  <SecuritySettings />
+                ) : current === 'classification' || current === 'retention' ? (
+                  <GovernanceSettings mode={current} />
+                ) : current === 'credential-vaults' ? (
+                  <CredentialSettings />
+                ) : current === 'files' ? (
+                  <FileSettings />
+                ) : current === 'sign-in-policy' ? (
+                  <SignInPolicySettings />
+                ) : current === 'public-sharing' ? (
+                  <PublicSharingSettings />
+                ) : current === 'calendar-feeds' ? (
+                  <CalendarFeedSettings />
+                ) : current === 'connected-accounts' ? (
+                  <ConnectedAccounts />
+                ) : current === 'custom-domains' ? (
+                  <CustomDomainsSettings />
+                ) : current === 'integrations' ? (
+                  <IntegrationsSettings />
+                ) : current === 'tokens' ? (
+                  <TokenSettings />
+                ) : current === 'source-drivers' ? (
+                  <DriversSettings />
+                ) : current === 'sources' ? (
+                  <SourcesSettings />
+                ) : current === 'snapshots' ? (
+                  <SnapshotSettings />
+                ) : current === 'export-and-import' ? (
+                  <OrganizationArchives />
+                ) : current === 'feedback' ? (
+                  <FeedbackInbox />
+                ) : current === 'my-feedback' ? (
+                  <SentFeedback />
+                ) : current === 'notifications' ? (
+                  <NotificationSettings />
+                ) : current === 'reports' ? (
+                  <ReportSettings />
+                ) : current === 'profile' ? (
+                  <ProfileSettings />
+                ) : current === 'appearance' ? (
+                  <AppearanceSettings />
+                ) : current === 'celebrations' ? (
+                  <CelebrationSettings />
+                ) : current === 'levels' ? (
+                  <LevelSettings />
+                ) : (
+                  <LanguageSettings />
+                )}
+              </LazyBoundary>
+            </div>
+          </section>
+        )}
       </div>
     </SettingsDraftPage>
   );

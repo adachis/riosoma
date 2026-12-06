@@ -123,3 +123,38 @@ test('Shift+Tab leaves the link editor for the previous cell', async ({ page }) 
   await expect(editor).toHaveCount(0);
   await expect(grid.locator('[data-rio-row="0"][data-rio-col="0"]')).toHaveAttribute('aria-selected', 'true');
 });
+
+test('a 32px grid row centers inline text and shows one validation border', async ({ page }) => {
+  await signIn(page);
+  const database = await createDatabase(page, 'Inline editor sizing', [
+    {
+      name: 'Records',
+      fields: [
+        { name: 'Name', type: 'text' },
+        { name: 'Amount', type: 'number' },
+      ],
+      records: [{ Name: 'First', Amount: 42 }],
+    },
+  ]);
+  const grid = await openTable(page, database, 'Records');
+  const cell = grid.locator('[data-rio-row="0"][data-rio-col="1"]');
+  await expect.poll(async () => (await cell.boundingBox())?.height).toBe(32);
+  await cell.dblclick();
+  const editor = page.locator('.rio-grid__input');
+  await expect(editor).toBeFocused();
+  const metrics = await editor.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const top = parseFloat(style.borderBlockStartWidth) + parseFloat(style.paddingBlockStart);
+    const height = element.getBoundingClientRect().height;
+    return { height, centerOffset: top + parseFloat(style.lineHeight) / 2 - height / 2 };
+  });
+  expect(metrics.height).toBe(32);
+  expect(Math.abs(metrics.centerOffset)).toBeLessThanOrEqual(1);
+
+  await editor.fill('invalid');
+  await editor.press('Enter');
+  await expect(editor).toHaveAttribute('aria-invalid', 'true');
+  await expect(editor).toHaveCSS('border-top-style', 'solid');
+  await expect(editor).toHaveCSS('outline-style', 'none');
+  await expect(editor).toHaveCSS('box-shadow', 'none');
+});

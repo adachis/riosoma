@@ -123,9 +123,16 @@ function stylesheet(manifest, contexts) {
   const rules = [];
   const rule = (selectors, values) => rules.push(`${selectors.join(', ')} {\n` +
     Object.entries(values).map(([key, value]) => `  ${key}: ${value};`).join('\n') + '\n}');
+  if (manifest.defaultSchemes) {
+    const [hosts] = manifest.schemeSelectors ?? [[':root', '[data-scheme]']];
+    rule([`:where(${hosts.join(', ')})`], contexts[manifest.defaultScheme].default.default);
+  }
   for (const scheme of manifest.schemes) {
-    const schemeSelector = `[data-scheme="${scheme}"]`;
-    const roots = scheme === manifest.defaultScheme ? [':root:where(:not([data-scheme]))'] : [];
+    const selector = (id) => `[data-scheme="${id}"]`;
+    const schemes = [scheme, ...Object.keys(manifest.schemeAliases || {})
+      .filter((alias) => manifest.schemeAliases[alias] === scheme)];
+    const roots = scheme === manifest.defaultScheme && !manifest.defaultSchemes
+      ? [':root:where(:not([data-scheme]))'] : [];
     const base = contexts[scheme].default;
     const values = { ...base.default };
     // Surface palettes inherit with their scheme, so surface-only containers
@@ -133,7 +140,9 @@ function stylesheet(manifest, contexts) {
     for (const surface of manifest.surfaces || []) {
       for (const [key, color] of Object.entries(base[surface])) values[`${key}-surface-${surface}`] = color;
     }
-    rule([...roots, schemeSelector], values);
+    if (scheme !== manifest.defaultScheme || !manifest.defaultSchemes) {
+      rule(manifest.schemeSelectors?.[1][scheme] ?? [...roots, ...schemes.map(selector)], values);
+    }
     for (const mode of manifest.modes || []) {
       const modeValues = { ...contexts[scheme][mode].default };
       for (const surface of manifest.surfaces || []) {
@@ -141,7 +150,7 @@ function stylesheet(manifest, contexts) {
           modeValues[`${key}-surface-${surface}`] = color;
         }
       }
-      rule([...roots, schemeSelector].map((sel) => `${sel}[data-mode="${mode}"]`), modeValues);
+      rule([...roots, ...schemes.map(selector)].map((sel) => `${sel}[data-mode="${mode}"]`), modeValues);
     }
   }
   for (const surface of manifest.surfaces || []) {
@@ -196,4 +205,14 @@ function check(snapshot, result, location, expected) {
   }
 }
 
-module.exports = { variables, marker, tier, stylesheet, check };
+function checkSkinSurfaces(snapshot, roles, result, scheme) {
+  for (const [role, text] of Object.entries(roles)) {
+    const fill = snapshot.skin[role];
+    const ink = snapshot.aa[`--rio-aa-${text}`];
+    if (fill && ink && ratio(ink, composite(fill, snapshot.rio.bg)) < 4.5) {
+      result.errors.push(`--rio-aa-${text} fails 4.5:1 against ${role} in ${scheme}`);
+    }
+  }
+}
+
+module.exports = { variables, marker, tier, stylesheet, check, checkSkinSurfaces };

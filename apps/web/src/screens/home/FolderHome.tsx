@@ -287,7 +287,7 @@ export function FolderHome({
           }}
         >
           <nav
-            className="rio-home-files__sidebar"
+            className="rio-home-files__sidebar rio-rail-nav"
             aria-label={t({ id: 'home.navigation', message: 'Files' })}
           >
             {links.map((link) => (
@@ -316,6 +316,7 @@ export function FolderHome({
                     <a
                       href={`/home/folders/${folder.id}`}
                       title={folder.name}
+                      aria-current={folder.id === folderId ? 'page' : undefined}
                       onClick={(event) => navigateOnPlainClick(event, () => go(`/home/folders/${folder.id}`))}
                     >
                       {folder.name}
@@ -428,7 +429,13 @@ export function FolderHome({
                   }
                 >
                   {(folder) => (
-                    <HomeDragItem key={folder.id} id={folder.id} name={folder.name} as="li">
+                    <HomeDragItem
+                      key={folder.id}
+                      id={folder.id}
+                      name={folder.name}
+                      as="li"
+                      className="rio-card-frame"
+                    >
                       <HomeDropTarget parentId={folder.id}>
                         <FolderRow
                           name={folder.name}

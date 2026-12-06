@@ -7,6 +7,7 @@ import {
   AppError,
   GridConfig,
   RecordsQuery,
+  normalizeViewConfigTheme,
   cellValue,
   isSignatureValue,
   toKeyed,
@@ -329,7 +330,7 @@ export class RecordReader {
     }
     if (input.fields)
       fields = fields.filter((f) => input.fields!.includes(f.id) || input.fields!.includes(f.name));
-    const config = GridConfig.parse(view?.config ?? {});
+    const config = GridConfig.parse(normalizeViewConfigTheme(view?.config ?? {}));
     // The caller's sort wins, as in Airtable's API, and the view's sorts break ties.
     if (input.sort?.length) config.groups = [];
     config.sorts = [

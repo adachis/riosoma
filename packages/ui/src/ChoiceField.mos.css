@@ -1,0 +1,35 @@
+@layer rio.components {
+  @media (forced-colors: none) {
+    .rio-choice-field {
+      font-weight: var(--rio-c-check-label-weight, var(--rio-weight-regular));
+    }
+
+    .rio-choice-field__indicator {
+      box-shadow:
+        var(--rio-choice-interaction-shadow, 0 0 transparent), var(--rio-choice-shadow, 0 0 transparent);
+      transition:
+        background-color var(--rio-duration-fast) var(--rio-ease-standard),
+        border-color var(--rio-duration-fast) var(--rio-ease-standard),
+        box-shadow var(--rio-duration-fast) var(--rio-ease-standard),
+        translate var(--rio-duration-fast) var(--rio-ease-standard);
+    }
+
+    .rio-choice-field:not([data-disabled], [data-readonly]) .rio-choice-field__control[data-hovered] {
+      --rio-choice-interaction-shadow: 0 0 0 1px var(--rio-aa-border);
+    }
+
+    .rio-choice-field:not([data-disabled], [data-readonly]) .rio-choice-field__control[data-pressed] {
+      --rio-choice-interaction-shadow: 0 0 0 1px var(--rio-aa-focus);
+
+      & .rio-choice-field__indicator {
+        translate: 0 var(--rio-choice-press, 1px);
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rio-choice-field {
+      --rio-choice-press: 0px;
+    }
+  }
+}

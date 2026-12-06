@@ -6,6 +6,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   LIMITS,
   APP_CATALOG,
+  appConnectionSchema,
+  appSecretFields,
+  appUsesConnection,
+  type ReportSetupOperation,
+  type ReportSetupResult,
   type AppCatalogEntry,
   requiredSecrets,
   serviceAccountEmailOf,
@@ -46,6 +51,7 @@ import { SecretField } from './SecretField';
 import { AppSourceAccount } from './AppSourceAccount';
 import { useConnection } from '../../../files/pickers/ConnectPrompt';
 import { AppSourceFields } from './AppSourceFields';
+import { AppReportFields } from './AppReportFields';
 import { SourceConnectionForm } from './SourceConnectionForm';
 import { TestSteps } from './TestSteps';
 import { WebhookPanel } from './WebhookPanel';
@@ -163,6 +169,10 @@ export function useSourceForm({
     };
   });
   const [secrets, setSecrets] = useState<Partial<Record<SecretName, string>>>({});
+  // An app that offers both signs in through a connected account or a pasted key.
+  const [accountAuth, setAccountAuth] = useState(
+    () => source?.connection.kind !== 'app' || Boolean(source.connection.settings.connectionId),
+  );
   const [removed, setRemoved] = useState<ReadonlySet<SecretName>>(() => new Set());
   const [replacing, setReplacing] = useState<ReadonlySet<SecretName>>(() => new Set());
   const [result, setResult] = useState<SourceTestResult | null>(null);
@@ -175,26 +185,46 @@ export function useSourceForm({
   }, [kind]);
 
   const app = kind === 'app' ? appCatalog.find((app) => app.id === values.app) : undefined;
-  const connection = kind ? toConnection(kind, values, appCatalog) : null;
+  const offersKeyOrAccount = Boolean(app?.secret && app.connect && !app.connect.whenSetting);
+  const useAccount = offersKeyOrAccount ? accountAuth : appUsesConnection(app, values.appSettings);
+  // A key sign-in carries no account reference, so the stored connection cannot switch identities.
+  const appSettings =
+    app && !useAccount
+      ? Object.fromEntries(
+          Object.entries(values.appSettings).filter(
+            ([key]) => key !== 'connectionId' && key !== 'connectedBy',
+          ),
+        )
+      : values.appSettings;
+  const connection = kind ? toConnection(kind, { ...values, appSettings }, appCatalog) : null;
   // The shape of the connection decides which secrets to ask for, so they appear before every
   // field is filled in; the connection above decides what may actually be saved.
   const shape = kind && kind !== 'app' ? probeConnection(kind, values) : null;
-  const appSecrets = app?.secret ? [app.secret, ...(app.additionalSecrets ?? [])] : [];
-  const accounts = useConnection(app?.connect?.provider);
+  const appSecrets = appSecretFields(app, appSettings).filter(
+    (secret) => !useAccount || secret !== app?.secret,
+  );
+  const provider = useAccount ? app?.connect?.provider : undefined;
+  const accounts = useConnection(provider);
   const secretNames = app ? appSecrets.map((secret) => secret.name) : secretNamesFor(shape);
   const stored = source?.secrets ?? [];
-  const required = app ? secretNames : shape ? requiredSecrets(shape) : [];
+  const required = app
+    ? appSecrets.flatMap(({ name, optional }) => (optional ? [] : [name]))
+    : shape
+      ? requiredSecrets(shape)
+      : [];
   const missing = required.filter((name) => !secrets[name] && !(stored.includes(name) && !removed.has(name)));
   // A new source needs everything its connection asks for; an edit may save a source whose secret
   // was just removed, and the server says when that has gone too far.
+  const accountReady =
+    !provider ||
+    (accounts.connection?.available === true &&
+      accounts.connection.account?.id === values.appSettings.connectionId &&
+      !accounts.connection.account?.needsReconnect);
   const ready =
     Boolean(kind) &&
     connection !== null &&
     values.name.trim() !== '' &&
-    (!app?.connect ||
-      (accounts.connection?.available === true &&
-        accounts.connection.account?.id === values.appSettings.connectionId &&
-        !accounts.connection.account?.needsReconnect)) &&
+    accountReady &&
     (Boolean(source) || missing.length === 0);
 
   // An API endpoint's first page is read with the address, sign-in, and secrets in the dialog.  A
@@ -308,6 +338,9 @@ export function useSourceForm({
       if (value) changed[name] = value;
       else if (removed.has(name) && stored.includes(name)) changed[name] = null;
     }
+    // Switching to a connected account retires the key the source no longer signs in with.
+    if (offersKeyOrAccount && useAccount && app?.secret && stored.includes(app.secret.name))
+      changed[app.secret.name] = null;
     return {
       name: values.name.trim(),
       description: values.description.trim(),
@@ -479,6 +512,22 @@ export function useSourceForm({
             rows={2}
             isDisabled={busy}
           />
+          {offersKeyOrAccount ? (
+            <RadioGroup
+              label={t({ id: 'sources.app.authMode', message: 'How to sign in' })}
+              value={accountAuth ? 'account' : 'key'}
+              onChange={(mode) => {
+                setAccountAuth(mode === 'account');
+                setResult(null);
+              }}
+              isDisabled={busy}
+            >
+              <Radio value="account">
+                {t({ id: 'sources.app.authAccount', message: 'Connected account' })}
+              </Radio>
+              <Radio value="key">{t({ id: 'sources.app.authKey', message: 'API key' })}</Radio>
+            </RadioGroup>
+          ) : null}
           {app ? (
             <AppSourceFields
               app={app}
@@ -521,10 +570,10 @@ export function useSourceForm({
               }
             />
           ) : null}
-          {app?.connect ? (
+          {provider ? (
             <AppSourceAccount
-              key={app.id}
-              provider={app.connect.provider}
+              key={app?.id}
+              provider={provider}
               connection={accounts.connection}
               loaded={accounts.loaded}
               value={values.appSettings.connectionId ?? ''}
@@ -576,7 +625,7 @@ export function useSourceForm({
                       setResult(null);
                     }}
                   />
-                  {app ? (
+                  {app?.keyUrl ? (
                     <a
                       className="rio-sources__app-key-link"
                       {...anchor('sources.app.createKey')}
@@ -593,6 +642,41 @@ export function useSourceForm({
               );
             })}
           </div>
+          {app?.report ? (
+            <AppReportFields
+              // A different sign-in starts the panel over.  Account and window changes keep the draft.
+              key={JSON.stringify([
+                app.id,
+                values.appSettings.auth ?? '',
+                values.appSettings.connectionId ?? '',
+              ])}
+              catalog={app.report}
+              accountId={values.appSettings.propertyId ?? values.appSettings.customerId}
+              reports={values.appReports}
+              onReports={(appReports) => change({ appReports })}
+              onAccount={(value) =>
+                change({ appSettings: { ...values.appSettings, [app.report!.accountPicker!]: value } })
+              }
+              canRead={accountReady && missing.length === 0 && connection !== null}
+              canListAccounts={accountReady && missing.length === 0}
+              isDisabled={busy}
+              load={(action: ReportSetupOperation, signal) => {
+                const draft = appConnectionSchema([app], {
+                  allowMissingReportAccount: action.kind === 'accounts',
+                }).safeParse({ kind: 'app', app: app.id, settings: values.appSettings });
+                if (!draft.success) throw new Error(draft.error.issues[0]?.message);
+                const useStored =
+                  source &&
+                  appSecrets.some(({ name }) => !typed[name] && stored.includes(name) && !removed.has(name));
+                return api<ReportSetupResult>(
+                  useStored
+                    ? `/api/sources/${encodeURIComponent(source.id)}/report-setup`
+                    : '/api/sources/report-setup',
+                  { body: { connection: draft.data, secrets: typed, action }, signal },
+                );
+              }}
+            />
+          ) : null}
           {shareEmail ? <ShareWith email={shareEmail} /> : null}
           {kind === 'airtable' ? (
             <AirtableBasesPicker

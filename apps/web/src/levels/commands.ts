@@ -100,6 +100,8 @@ const PLATFORM_IMPORTS: Record<ImportPlatform, MessageDescriptor> = {
   notion: msg({ id: 'import.platform.palette.notion', message: 'Import a database from Notion' }),
   monday: msg({ id: 'import.platform.palette.monday', message: 'Import a board from monday.com' }),
   smartsheet: msg({ id: 'import.platform.palette.smartsheet', message: 'Import a sheet from Smartsheet' }),
+  access: msg({ id: 'import.platform.palette.access', message: 'Import a database from Microsoft Access' }),
+  filemaker: msg({ id: 'import.platform.palette.filemaker', message: 'Import exports from FileMaker' }),
 };
 
 const COMMANDS = new Map<PlaceKey, PlaceCommand>([

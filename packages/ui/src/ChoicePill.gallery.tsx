@@ -45,8 +45,7 @@ export const gallery: GalleryEntry = {
       id: 'clipped',
       render: () => (
         <>
-          {/* The narrow box is the example's, standing in for a grid cell: the name is longer than
-              the room it has, so the pill clips and the tooltip carries the rest. */}
+          {/* In a narrow space the dense pill clips and the standard pill wraps. */}
           <span style={{ display: 'inline-block', inlineSize: '130px' }}>
             <ChoicePill size="sm" name="Deployed to production" color="green" />
           </span>

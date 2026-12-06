@@ -67,6 +67,27 @@ describe('API source frame extensions', () => {
     );
   });
 
+  it('stops at an empty offset page without a continuation', async () => {
+    const requested: string[] = [];
+    const connector = createRestConnector({
+      network: networkFor((request) => {
+        const offset = request.url.searchParams.get('offset')!;
+        requested.push(offset);
+        return { body: { items: offset === '0' ? [{ id: 1 }] : [] } };
+      }),
+    });
+    const ctx = context(
+      { method: 'none' },
+      {},
+      { style: 'offset', limit: 1, continuation: [{ morePath: 'more', offsetPath: 'next' }] },
+    );
+    const records = [];
+    for await (const page of connector.records(ctx, select)) records.push(...page);
+
+    expect(requested).toEqual(['0', '1']);
+    expect(records).toEqual([{ id: 1 }]);
+  });
+
   it('sends a scheme before a header key and can send the sealed value as the basic user name', async () => {
     const secret = fresh();
     for (const auth of [

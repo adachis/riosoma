@@ -127,12 +127,36 @@ describe('single sign-on administration', () => {
       enabled: false,
     });
 
+    const github = await create(server, idp, {
+      kind: 'github',
+      name: 'GitHub',
+      issuer: 'https://evil.test',
+    });
+    expect(github.statusCode).toBe(200);
+    expect(github.json<SsoProvider>()).toEqual({
+      id: expect.stringMatching(/^[0-9A-Za-z]{16}$/),
+      kind: 'github',
+      name: 'GitHub',
+      issuer: 'https://github.com',
+      tenant: null,
+      clientId: idp.clientId,
+      hasSecret: true,
+      allowedDomains: [],
+      autoCreate: false,
+      linkByEmail: true,
+      enabled: true,
+      redirectUri: `${BASE}/api/auth/sso/callback`,
+      createdAt: expect.any(String),
+      identities: 0,
+    });
+
     const listed = await call(server, 'GET', '/api/admin/sso');
     expect(listed.json<SsoProvider[]>().map((provider) => provider.name)).toEqual([
       'Google',
       'Microsoft',
       'Contoso',
       'Acme',
+      'GitHub',
     ]);
     const edited = await call(server, 'PATCH', `/api/admin/sso/${created.id}`, {
       name: 'Google Workspace',

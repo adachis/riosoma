@@ -1,4 +1,4 @@
-import type { Readable } from 'node:stream';
+import { Readable } from 'node:stream';
 import { AppError, newId, type AttachmentMeta } from '@riosoma/contracts';
 import { withTransaction } from '@riosoma/db';
 import type { FastifyInstance } from 'fastify';
@@ -74,13 +74,15 @@ export interface Attachment {
   filename: unknown;
   /** What the source says its size is, when it says */
   size: number | null;
+  /** Inline bytes when the source already extracted the file locally (for example Access attachments) */
+  bytes?: Buffer;
   /** Sent with the download, and after a redirect only while it stays on the same origin */
   headers?: Record<string, string>;
   /** Attachment routes allowed on the initial request and every redirect */
   allowUrl?(url: URL): boolean;
   /** A source file that could not be resolved safely, retained for the report */
   problem?: 'blocked' | 'failed';
-  /** Resolves short-lived signed URLs after this download has reserved its allowance. */
+  /** Resolves short-lived URLs or local file contents after this download reserves its allowance. */
   prepare?(): Promise<Attachment>;
 }
 
@@ -181,15 +183,25 @@ export class FileDownloads<Key> {
           return null;
         }
       }
-      const got = await download(attachment.url, {
-        resolve: this.options.resolve,
-        allowPrivate: (url) => this.options.allowPrivate(url),
-        maxBytes: reserved,
-        signal,
-        ...(attachment.allowUrl ? { allowUrl: attachment.allowUrl } : {}),
-        ...(attachment.headers ? { headers: attachment.headers } : {}),
-      });
-      const file = await storeFile(app, owner, target, safeFileName(attachment.filename), got.body);
+      let body: Readable;
+      if (attachment.bytes) {
+        if (attachment.bytes.length > reserved) {
+          this.problem(key, room < limits.fileBytes ? 'budget' : 'tooLarge');
+          return null;
+        }
+        body = Readable.from([attachment.bytes]);
+      } else {
+        const got = await download(attachment.url, {
+          resolve: this.options.resolve,
+          allowPrivate: (url) => this.options.allowPrivate(url),
+          maxBytes: reserved,
+          signal,
+          ...(attachment.allowUrl ? { allowUrl: attachment.allowUrl } : {}),
+          ...(attachment.headers ? { headers: attachment.headers } : {}),
+        });
+        body = got.body;
+      }
+      const file = await storeFile(app, owner, target, safeFileName(attachment.filename), body);
       this.files++;
       this.bytes += file.size;
       return file.id;

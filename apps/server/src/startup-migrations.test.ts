@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import pg from 'pg';
@@ -49,6 +49,9 @@ async function until(check: () => Promise<boolean> | boolean, what: string, ms =
 it('keeps background jobs off app tables until migrations have been applied', async () => {
   const database = await kit.createDatabase('boot');
   const configDir = mkdtempSync(join(tmpdir(), 'rio-boot-'));
+  const themesDir = join(configDir, 'themes');
+  mkdirSync(themesDir);
+  writeFileSync(join(themesDir, 'index.json'), JSON.stringify({ themes: [] }));
   const schemas = { app: 'boot_app', data: 'boot_data', audit: 'boot_audit' };
   const profile: DatabaseProfile = { ...database.profile, schemas };
   const config: RuntimeConfig = {
@@ -60,6 +63,7 @@ it('keeps background jobs off app tables until migrations have been applied', as
       NODE_ENV: 'production',
     }),
     logLevel: 'silent',
+    themesDir,
     libraryIndexPollMs: FAST,
     embeddingsPollMs: FAST,
     aiFieldsPollMs: FAST,
@@ -123,6 +127,10 @@ it('keeps background jobs off app tables until migrations have been applied', as
     await blocker.query('ROLLBACK');
     blocking = false;
     expect(await opening).toBe('opened');
+    const remap = await ctx.pool!.query('SELECT id FROM "boot_app".schema_migrations WHERE id = $1', [
+      '0156_mos_theme_remap',
+    ]);
+    expect(remap.rowCount).toBe(1);
     phase = 'open';
 
     // Once migrations are in, the indexer runs as usual.

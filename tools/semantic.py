@@ -6,7 +6,7 @@ build_themes.py appends the mapping to each theme.css and records it in theme.js
 import re
 
 # Each token lists candidate source names in priority order.  A candidate matches a theme variable
-# exactly or after the theme's own prefix (--k-bg matches "bg" in Kicks).  Element hints (what the
+# exactly or after the theme's own prefix (--gl-bg matches "bg" in Glitch).  Element hints (what the
 # theme's own body, h1, code, and a rules use) outrank the lists.  tools/theme_config.json can
 # override any token per theme under "semantic".
 TOKENS = {
@@ -52,8 +52,17 @@ FALLBACKS = {'surface': 'bg', 'text-muted': 'text', 'border': 'text', 'on-accent
 # Status colors a theme doesn't define fall back to plain, legible defaults.
 LITERAL_FALLBACKS = {'font-body': 'system-ui, sans-serif', 'font-mono': 'ui-monospace, monospace', 'radius': '0px',
                      'success': '#2f9e56', 'warning': '#c77700', 'danger': '#d92d20'}
-# Variable prefixes that some systems put on every token (Kicks uses --k-bg, Glitch --gl-bg, and so on).
-PREFIXES = ['k-', 'gl-', 'gf-', 'gv-', 'bp-', 'nb-', 'nt-', 's7-', 'neu-', 'ds-']
+
+# The mOS registry has explicit roles.  Keep this mapping separate from legacy name matching.
+MOS_TOKENS = {
+    'bg': 'canvas', 'surface': 'panel-solid', 'text': 'text-primary', 'text-muted': 'text-muted',
+    'border': 'border', 'accent': 'accent-fill', 'on-accent': 'on-accent', 'link': 'accent-ink',
+    'focus': 'focus-ring', 'success': 'ok-fill', 'warning': 'warn-fill', 'danger': 'bad-fill',
+    'info': 'info-fill', 'font-body': 'font-sans', 'font-display': 'font-display',
+    'font-mono': 'font-mono', 'radius': 'control-radius',
+}
+# Variable prefixes that some systems put on every token (Glitch uses --gl-bg, Graffiti --gf-bg, and so on).
+PREFIXES = ['gl-', 'gf-', 'gv-', 'bp-', 'nb-', 'nt-', 's7-', 'neu-', 'ds-']
 ELEMENT_RULES = {  # hint name: (selectors, property)
     'body-bg': (('html', 'body'), ('background', 'background-color')),
     'body-color': (('html', 'body'), ('color',)),

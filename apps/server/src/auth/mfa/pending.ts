@@ -11,9 +11,11 @@ import {
 import type { Queryable } from '@riosoma/db';
 import { z } from 'zod';
 import type { AppContext } from '../../app.js';
+import { dataStore } from '../../data/context.js';
 import { clearEmailFailures } from '../attempts.js';
 import { auditEvent, authDatabase, randomToken } from '../database.js';
 import { createSession, sendSession, type CreatedSession, type Identity } from '../sessions.js';
+import { appleProviderFingerprint, lockProvider } from '../sso/store.js';
 import { clearCookie, readCookie, writeCookie, type SealedCookie } from './cookies.js';
 import {
   hasSecondStep,
@@ -40,6 +42,7 @@ const Pending = z.object({
   method: z.enum(['password', 'link', 'invitation', 'sso']),
   /** The identity provider a single sign-on came through, which the session stays tied to */
   providerId: z.string().min(1).max(100).optional(),
+  appleProviderFingerprint: z.string().length(43).optional(),
   credentialVersion: z.number().int().default(0),
   expires: z.number().int(),
 });
@@ -99,6 +102,7 @@ export async function afterFirstStep(
   request: FastifyRequest,
   method: FirstStep,
   providerId?: string,
+  appleFingerprint?: string,
 ): Promise<FirstStepOutcome> {
   refuseDemoAccount(ctx.config, identity.email);
   const { app: schema, audit } = authDatabase(ctx);
@@ -136,6 +140,7 @@ export async function afterFirstStep(
     stage: has ? 'verify' : 'setup',
     method,
     ...(method === 'sso' && providerId ? { providerId } : {}),
+    ...(appleFingerprint ? { appleProviderFingerprint: appleFingerprint } : {}),
     credentialVersion: identity.credentialVersion ?? 0,
     expires: Date.now() + PENDING_SECONDS * 1000,
   };
@@ -157,6 +162,26 @@ export function sendFirstStep(
   if ('session' in outcome) return sendSession(request, reply, outcome.session);
   writeCookie(ctx, request, reply, PENDING_COOKIE, outcome.pending, PENDING_SECONDS);
   return { secondStep: outcome.secondStep };
+}
+
+/** Rechecks the provider under its row lock before taking the sign-in attempt locks. */
+export async function lockPendingProvider(
+  db: Queryable,
+  ctx: AppContext,
+  pending: Pending,
+  identity: Identity,
+): Promise<void> {
+  if (pending.method !== 'sso') return;
+  const { schemas } = dataStore(ctx);
+  const provider =
+    pending.providerId && (await lockProvider(db, schemas, pending.providerId, identity.orgId));
+  if (
+    !provider ||
+    !provider.enabled ||
+    (provider.kind === 'apple' ? appleProviderFingerprint(provider) : undefined) !==
+      pending.appleProviderFingerprint
+  )
+    throw new AppError('unauthenticated', 'mfa.pending.expired');
 }
 
 /**

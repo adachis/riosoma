@@ -14,6 +14,7 @@ import {
   EMPTY_STACK,
   GridConfig,
   isShareableViewType,
+  normalizeViewConfigTheme,
   SHARED_VIEW_LIMITS,
   requiredFieldIds,
   sharedFieldIds,
@@ -258,7 +259,7 @@ export async function loadLiveShare(db: Queryable, schemas: DataSchemas, linkId:
       name: row.view_name,
       type: row.view_type,
       // Parsing fills defaults added since the view was saved.
-      config: GridConfig.parse(row.view_config ?? {}),
+      config: GridConfig.parse(normalizeViewConfigTheme(row.view_config ?? {})),
       position: Number(row.view_position),
       createdBy: row.view_created_by,
       createdAt: row.view_created_at.toISOString(),

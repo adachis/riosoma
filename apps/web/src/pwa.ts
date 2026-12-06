@@ -1,5 +1,5 @@
 import { onPublicDomain } from './public-domain';
-import { reloadPage } from './asset-recovery';
+import { onPageOutdated, reloadPage } from './asset-recovery';
 import { trustedScriptURL } from './security/trusted-script-url';
 
 /**
@@ -53,6 +53,8 @@ export function markPageOutdated(): void {
   };
   for (const listener of listeners) listener(pendingUpdate);
 }
+
+onPageOutdated(markPageOutdated);
 
 /**
  * A view shared by link never installs the app: its page can sit inside another site's page, and

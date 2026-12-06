@@ -75,6 +75,28 @@ describe('Button', () => {
     expect(screen.getByRole('button', { name: 'Cancel' }).hasAttribute('data-primary-action')).toBe(false);
   });
 
+  it.each(['ltr', 'rtl'])('retains the full label and blocks activation when disabled in %s', async (dir) => {
+    const user = userEvent.setup();
+    const onPress = vi.fn();
+    const label = 'Save changes to the database shared with the entire workspace';
+    render(
+      <div dir={dir}>
+        <Button variant="primary" isDisabled onPress={onPress}>
+          {label}
+        </Button>
+        <Button>Continue</Button>
+      </div>,
+    );
+    const button = screen.getByRole('button', { name: label });
+    await user.hover(button);
+    await user.click(button);
+    await user.tab();
+
+    expect(onPress).not.toHaveBeenCalled();
+    expect(button.hasAttribute('data-pressed')).toBe(false);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Continue' }));
+  });
+
   it('ignores presses while pending and keeps its label for assistive tech', async () => {
     const onPress = vi.fn();
     render(

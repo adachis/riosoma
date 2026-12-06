@@ -53,6 +53,7 @@ export interface ChartOptionContext {
 }
 
 const axisLine = (theme: ChartTheme) => ({ lineStyle: { color: theme.border } });
+const symbols = ['circle', 'rect', 'triangle', 'diamond', 'roundRect', 'pin'] as const;
 
 /** Builds the chart for a tile: the type it asks for, stacked when it asks, in the theme's colors. */
 /** The tile settings that change how a chart draws, as opposed to what it counts */
@@ -62,11 +63,27 @@ export function chartOption(tile: ChartStyle, table: ChartTable, context: ChartO
   const { theme, format } = context;
   const round = tile.chart === 'pie' || tile.chart === 'donut';
   const split = table.series.length > 1;
+  const marks = round ? table.categories.length : table.series.length;
   const common: ChartOption = {
     color: theme.palette,
     animation: context.animate,
-    // The tile draws its own accessible description and data table, in the app's own words.
-    aria: { enabled: false },
+    // Keep the app's accessible description and data table.  Decals also appear in the legend.
+    aria: {
+      enabled: marks > 1,
+      label: { enabled: false },
+      decal: {
+        show: theme.useDecals,
+        decals: theme.useDecals
+          ? Array.from({ length: marks }, (_, index) => ({
+              color: theme.surface,
+              symbol: index % 2 === 0 ? 'rect' : 'circle',
+              dashArrayX: [2 + (index % 3), 3],
+              dashArrayY: [1, 2 + (Math.floor(index / 6) % 4)],
+              rotation: (Math.floor(index / 2) % 5) * (Math.PI / 5),
+            }))
+          : [],
+      },
+    },
     textStyle: { color: theme.text, fontFamily: theme.font },
     tooltip: {
       trigger: round || tile.chart === 'scatter' ? 'item' : 'axis',
@@ -76,7 +93,7 @@ export function chartOption(tile: ChartStyle, table: ChartTable, context: ChartO
       className: 'rio-chart-tooltip',
       backgroundColor: theme.surface,
       borderColor: theme.border,
-      textStyle: { color: theme.text, fontFamily: theme.font },
+      textStyle: { color: theme.text, fontFamily: theme.font, fontSize: 16 },
       valueFormatter: (value: unknown) => format(typeof value === 'number' ? value : null),
     },
     legend: {
@@ -132,7 +149,7 @@ export function chartOption(tile: ChartStyle, table: ChartTable, context: ChartO
     type: 'value',
     ...(wholeSteps ? { minInterval: 1 } : {}),
     axisLine: axisLine(theme),
-    splitLine: { lineStyle: { color: theme.border, type: 'dashed' } },
+    splitLine: { lineStyle: { color: theme.border, type: 'dashed', opacity: 0.45 } },
     axisLabel: {
       color: theme.muted,
       fontFamily: theme.font,
@@ -159,7 +176,7 @@ export function chartOption(tile: ChartStyle, table: ChartTable, context: ChartO
     xAxis: horizontal ? valueAxis : categoryAxis,
     // Bars read top to bottom in category order.
     yAxis: horizontal ? { ...categoryAxis, inverse: true } : valueAxis,
-    series: table.series.map((series) => ({
+    series: table.series.map((series, index) => ({
       name: series.label,
       type:
         tile.chart === 'bar' || tile.chart === 'column'
@@ -170,9 +187,20 @@ export function chartOption(tile: ChartStyle, table: ChartTable, context: ChartO
       ...(stacked ? { stack: 'total' } : {}),
       ...(tile.chart === 'area' ? { areaStyle: { opacity: 0.25 } } : {}),
       ...(tile.chart === 'line' || tile.chart === 'area'
-        ? { showSymbol: table.categories.length <= 40 }
+        ? {
+            showSymbol: table.categories.length <= 40,
+            symbol: symbols[index % symbols.length],
+            lineStyle: {
+              type: !theme.useDecals || index === 0 ? 'solid' : [2 + (index % 6), 2 + Math.floor(index / 6)],
+            },
+          }
         : {}),
-      ...(tile.chart === 'scatter' ? { symbolSize: 10 } : {}),
+      ...(tile.chart === 'scatter' ? { symbol: symbols[index % symbols.length], symbolSize: 10 } : {}),
+      ...(!stacked && (horizontal || tile.chart === 'column')
+        ? {
+            itemStyle: { borderRadius: theme.barRadius },
+          }
+        : {}),
       emphasis: { focus: 'series' },
       data: numericKeys
         ? series.values.map((value, index) => [table.categories[index]!.key, value])

@@ -1,6 +1,6 @@
 # Cloud drives
 
-People can add attachments from Dropbox, Box, and Google Drive once an admin registers an app with each provider.  Each person then connects their own account, with OAuth 2 and PKCE, and Riosoma copies only the files they pick into its own file storage, through the same size limit, type detection, and previews as an upload.
+People can add attachments from Dropbox, Box, Google Drive, and Microsoft OneDrive and SharePoint once an admin registers an app with each provider.  Each person then connects their own account, with OAuth 2 and PKCE, and Riosoma copies only the files they pick into its own file storage, through the same size limit, type detection, and previews as an upload.
 
 Each provider's app can come from the server's settings or from admin settings:
 
@@ -18,6 +18,7 @@ Every provider sends people back to one address per provider on this server's ba
 | Dropbox | `https://riosoma.example.com/api/oauth/callback/dropbox` |
 | Box | `https://riosoma.example.com/api/oauth/callback/box` |
 | Google Drive | `https://riosoma.example.com/api/oauth/callback/google` |
+| OneDrive and SharePoint | `https://riosoma.example.com/api/oauth/callback/microsoft-onedrive` |
 
 Register it exactly, with the scheme and no trailing slash.  Set `RIOSOMA_BASE_URL` before registering, since the address comes from it.
 
@@ -48,6 +49,15 @@ Google Drive needs an OAuth client and an API key from the same Google Cloud pro
 While Google Drive is set up and turned on, the content security policy lets the app load Google's Picker script from `https://apis.google.com` and open its frame from `https://docs.google.com`.  Otherwise the policy names no Google host at all.  The Picker's script loads only when someone opens it.
 
 Google Docs, Sheets, and Slides are exported when they're copied, as PDF unless the person chooses Word, Excel, or PowerPoint.  Google exports files up to 10 MB this way.
+
+## OneDrive and SharePoint
+
+1. In the [Microsoft Entra admin center](https://entra.microsoft.com), register an app under **App registrations** with **Web** redirect URI `https://riosoma.example.com/api/oauth/callback/microsoft-onedrive`.
+2. Choose **Accounts in any organizational directory and personal Microsoft accounts** (multitenant) to allow both work/school and personal accounts, or **Accounts in this organizational directory only** for a single tenant (and enter the **Directory (tenant) ID**).
+3. Under **API permissions**, add delegated Microsoft Graph permissions `offline_access`, `User.Read`, `Files.Read.All`, and `Sites.Read.All`.
+4. Create a client secret and copy the **Application (client) ID** and secret into `RIOSOMA_MICROSOFT_ONEDRIVE_CLIENT_ID` and `RIOSOMA_MICROSOFT_ONEDRIVE_CLIENT_SECRET` (and optionally `RIOSOMA_MICROSOFT_ONEDRIVE_TENANT_ID`), or into Integrations.
+
+Riosoma browses OneDrive and SharePoint using its own UI and Microsoft Graph on the server without loading any third-party picker script.
 
 ## Testing an app
 
@@ -84,3 +94,11 @@ Register an Intuit OAuth app with the callback address shown under Settings, Int
 QuickBooks Online requests `com.intuit.quickbooks.accounting`, `openid`, `profile`, and `email`.  The accounting scope permits writes at Intuit, but Riosoma reads records through GET queries.  The company selected during consent is kept with the account.  Choose Production for live companies, which is the default, or Sandbox for companies connected with development credentials.  Intuit uses separate [OpenID identity services](https://static.developer.intuit.com/output_html/qbo/docs/develop/authentication-and-authorization/openid-connect.html) for production and sandbox credentials.
 
 A permission refusal leaves the affected object out and explains the provider's refusal.  A revoked or expired connection asks its owner to connect again.  Both accounting providers rotate refresh credentials, and Riosoma preserves the newest value for scheduled syncs.
+
+## Pipedrive app sources
+
+Register a Pipedrive OAuth app with the callback address shown under Settings, Integrations, such as `https://riosoma.example.com/api/oauth/callback/pipedrive`.  Enter its credentials there, or set `RIOSOMA_PIPEDRIVE_CLIENT_ID` and `RIOSOMA_PIPEDRIVE_CLIENT_SECRET`.  Server settings take precedence.
+
+Scopes are fixed on the app at Pipedrive rather than requested during connecting, so grant the app the read scopes the objects need, such as `deals:read`, `contacts:read`, and `activities:read`.  Objects the token's scopes do not cover are reported as not allowed while the rest stay readable.  A Pipedrive source can still use a personal API token instead of a connected account.
+
+Pipedrive answers with the company's own API host, and Riosoma keeps it with the connection only when it is an `https` address on a real `pipedrive.com` subdomain with no port, path, query, or credentials.  Every request goes to that host through the same guarded network as other app sources.  A refresh that names a different company host updates the stored one.  Disconnecting asks Pipedrive to revoke the refresh token.

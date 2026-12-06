@@ -19,7 +19,7 @@ export async function checkFileStorage(
   const key = `riosoma-check-${randomBytes(8).toString('hex')}`;
   const bytes = randomBytes(64);
   try {
-    await storage.write(key, Readable.from([bytes]));
+    await storage.write(key, Readable.from([bytes]), bytes.length);
     const chunks: Buffer[] = [];
     for await (const chunk of storage.read(key)) chunks.push(chunk as Buffer);
     if (!Buffer.concat(chunks).equals(bytes)) throw new StorageServiceError(200, 'ReadBackMismatch');

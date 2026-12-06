@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { createPool, migrate } from '@riosoma/db';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
-import { MIGRATIONS } from './index.js';
+import { migration as m0077 } from './0077_public_sharing.js';
+import { migrationsBefore, migrationsThrough } from './migrations.test-helpers.js';
 
 let kit: TestPostgres;
 
@@ -25,11 +26,7 @@ it('turns off embed rules that no longer name exact origins, and records each on
   const app = `"${schemas.app}"`;
   const audit = `"${schemas.audit}"`;
   try {
-    await migrate(
-      pool,
-      schemas,
-      MIGRATIONS.filter((migration) => migration.id < '0073'),
-    );
+    await migrate(pool, schemas, migrationsBefore(m0077.id));
     await pool.query(`INSERT INTO ${app}.orgs (id, name) VALUES ('o1', 'One'), ('o2', 'Two')`);
     await pool.query(
       `INSERT INTO ${app}.databases (id, org_id, name) VALUES ('d1', 'o1', 'Garden'), ('d2', 'o2', 'Yard')`,
@@ -69,7 +66,7 @@ it('turns off embed rules that no longer name exact origins, and records each on
       );
     }
 
-    await migrate(pool, schemas, MIGRATIONS);
+    await migrate(pool, schemas, migrationsThrough(m0077.id));
 
     const settings = await pool.query<{ id: string; settings: Record<string, unknown> }>(
       `SELECT id, settings FROM ${app}.shared_views ORDER BY id`,

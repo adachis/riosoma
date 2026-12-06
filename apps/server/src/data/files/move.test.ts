@@ -11,7 +11,7 @@ import { AttachmentMeta, newId } from '@riosoma/contracts';
 import { ident, query, sql } from '@riosoma/db';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
 import { startServer, type ServerFixture } from '../../test/fixture.js';
-import { AZURITE_URL, S3_URL, testAzure, testS3 } from '../../test/stores.js';
+import { AZURITE_URL, GCS_URL, S3_URL, testAzure, testGcs, testS3 } from '../../test/stores.js';
 import { moveFiles, MoveRunning, removeOldCopies } from './move.js';
 import { CHUNK_BYTES, outsideStorage, type StorageKind } from './storage.js';
 
@@ -33,6 +33,7 @@ const targets = [
   'local',
   ...(S3_URL ? (['s3'] as const) : []),
   ...(AZURITE_URL ? (['azure-blob'] as const) : []),
+  ...(GCS_URL ? (['gcs'] as const) : []),
 ] as const;
 
 describe.each(targets)('moving files from PostgreSQL to %s', (target) => {
@@ -45,7 +46,9 @@ describe.each(targets)('moving files from PostgreSQL to %s', (target) => {
         ? { filesS3: await testS3('move') }
         : target === 'azure-blob'
           ? { filesAzure: await testAzure('move') }
-          : {};
+          : target === 'gcs'
+            ? { filesGcs: await testGcs('move') }
+            : {};
     server = await startServer(kit, `move_${target.replace('-', '_')}`, {
       filesStorage: 'postgres',
       filesDir: directory,

@@ -50,7 +50,9 @@ export interface SyncJob {
 }
 
 /** What staging found: rows to apply, or a source that said nothing changed since the last sync. */
-type Staged = { changed: true; validators: Validators | null; incremental?: boolean } | { changed: false };
+type Staged =
+  | { changed: true; validators: Validators | null; incremental?: boolean; warnings?: string[] }
+  | { changed: false };
 
 function context(ctx: AppContext, db: CommandContext['db'], job: SyncJob): CommandContext {
   return {
@@ -212,6 +214,7 @@ async function stage(
     types[key] ??= described.find((column) => column.name === key)?.suggested?.type ?? 'text';
   let validators: Validators | null = null;
   let incremental = false;
+  const warnings: string[] = [];
   const batches = connector.read(connection, job.settings.select, {
     columns,
     types,
@@ -224,6 +227,7 @@ async function stage(
     onValidators: (given) => {
       validators = Object.keys(given).length ? given : null;
     },
+    onWarning: (messageKey) => warnings.push(messageKey),
   });
   const iterator = batches[Symbol.asyncIterator]();
   // Counts rows across batches, so the apply can add new records in the order the source gave them.
@@ -311,7 +315,7 @@ async function stage(
     // Do not let an unresponsive remote iterator hold shutdown past its deadline.
     void iterator.return?.().catch(() => undefined);
   }
-  return { changed: true, validators, incremental };
+  return { changed: true, validators, incremental, warnings };
 }
 
 async function selectChoices(c: CommandContext, fields: StoredField[], token: string): Promise<void> {
@@ -417,9 +421,14 @@ async function apply(
       // Items that scroll out of a feed stay, unless the table says to remove them.
       const removes = removesMissing(settings, settings.sourceKind);
       const incremental = staged.changed && staged.incremental === true;
-      const missing = incremental
-        ? sql`EXISTS (SELECT 1 FROM ${ident(schemas.app, 'source_stage')} s WHERE s.token = ${token} AND s.source_key = r.__source_key AND s.values = 'null'::jsonb)`
-        : sql`NOT EXISTS (SELECT 1 FROM ${ident(schemas.app, 'source_stage')} s WHERE s.token = ${token} AND s.source_key = r.__source_key)`;
+      const range = staged.changed ? staged.validators?.reportRange : undefined;
+      const stagedKey = sql`SELECT 1 FROM ${ident(schemas.app, 'source_stage')} s WHERE s.token = ${token} AND s.source_key = r.__source_key`;
+      // A report is authoritative only for the dates in the completed request.
+      const missing = range
+        ? sql`(r.__source_key::jsonb ->> 0) BETWEEN ${range.start} AND ${range.end} AND NOT EXISTS (${stagedKey})`
+        : incremental
+          ? sql`EXISTS (${stagedKey} AND s.values = 'null'::jsonb)`
+          : sql`NOT EXISTS (${stagedKey})`;
       const counts = await query<{ total: string; removing: string }>(
         db,
         sql`SELECT count(*) AS total,
@@ -661,6 +670,7 @@ async function apply(
           // A table switched to Live while this sync ran doesn't sync again.
           nextSyncAt,
           stats,
+          ...(staged.warnings?.length ? { warnings: staged.warnings } : {}),
           error: null,
           held: null,
         },

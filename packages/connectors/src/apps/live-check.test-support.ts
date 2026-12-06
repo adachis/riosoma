@@ -27,7 +27,7 @@ export async function checkLiveApp(
   app: string,
   secrets: ConnectorContext['secrets'],
   settings: Record<string, string> = {},
-  key = 'id',
+  keysByObject: string | Readonly<Record<string, string>> = 'id',
   allowNoObjects = false,
   source?: Connector,
 ) {
@@ -40,10 +40,20 @@ export async function checkLiveApp(
   const result = await connector.test(context);
   expect(result.ok).toBe(true);
   const objects = await connector.listObjects(context);
+  const skipped = result.steps.filter(
+    (step) => step.status === 'skipped' && step.messageKey === 'sources.app.objectNotAllowed',
+  );
+  if (typeof keysByObject !== 'string') {
+    const readable = new Set(objects.map(({ name }) => name));
+    for (const name of Object.keys(keysByObject)) {
+      if (readable.has(name)) continue;
+      expect(skipped.find((step) => step.params?.object === name)?.params).toMatchObject({
+        permission: expect.any(String),
+        hasPermission: true,
+      });
+    }
+  }
   if (allowNoObjects && !objects.length) {
-    const skipped = result.steps.filter(
-      (step) => step.status === 'skipped' && step.messageKey === 'sources.app.objectNotAllowed',
-    );
     expect(skipped.length).toBeGreaterThan(0);
     for (const step of skipped) {
       expect(typeof step.params?.object).toBe('string');
@@ -52,6 +62,8 @@ export async function checkLiveApp(
     }
   } else expect(objects.length).toBeGreaterThan(0);
   for (const object of objects) {
+    const key = typeof keysByObject === 'string' ? keysByObject : keysByObject[object.name]!;
+    expect(key).toEqual(expect.any(String));
     expect(typeof object.name).toBe('string');
     expect(object.schema).toBeNull();
     expect(object.type).toBe('endpoint');

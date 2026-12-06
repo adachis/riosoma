@@ -131,6 +131,9 @@ it('shows the requested files and accessible breadcrumbs at deep links', () => {
   expect(screen.queryByRole('button', { name: 'Drafts' })).toBeNull();
   expect(screen.queryByText('Budget')).toBeNull();
   view.show(`/home/folders/${child.id}`);
+  const files = screen.getByRole('navigation', { name: 'Files' });
+  expect(within(files).getByRole('link', { name: 'Drafts' }).getAttribute('aria-current')).toBe('page');
+  expect(within(files).getByRole('link', { name: 'Projects' }).hasAttribute('aria-current')).toBe(false);
   const path = screen.getByRole('navigation', { name: 'Folder path' });
   expect(within(path).getByRole('link', { name: 'Projects' }).getAttribute('href')).toBe(
     `/home/folders/${parent.id}`,

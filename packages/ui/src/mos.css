@@ -1,0 +1,11 @@
+@import './mos-components.css';
+@import './ChoiceField.mos.css';
+@import './Checkbox.mos.css';
+
+@layer rio.components {
+  @media (forced-colors: none) {
+    :root[data-theme-skin='mos'] .rio-heading {
+      font-weight: var(--rio-skin-heading-weight);
+    }
+  }
+}

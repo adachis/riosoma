@@ -7,6 +7,7 @@ import { useParams } from '@tanstack/react-router';
 import { I18nProvider as LocaleProvider } from 'react-aria-components';
 import {
   BookingPageId,
+  resolveThemePick,
   type BookingSlot,
   type CellValue,
   type PublicBookingPage,
@@ -53,9 +54,10 @@ export function BookingPageView({ pageId }: { pageId: string }) {
   });
   const failure = page.error instanceof ApiError ? page.error.info : null;
   const missing = !known || failure?.code === 'not_found';
+  const picked = page.data?.theme ? (resolveThemePick(page.data.theme) ?? page.data.theme) : null;
   const theme: ThemeChoice | null = page.data
-    ? page.data.theme
-      ? { theme: page.data.theme.id, scheme: page.data.theme.scheme }
+    ? picked
+      ? { theme: picked.id, scheme: picked.scheme }
       : DEFAULT_THEME
     : missing || page.isError
       ? DEFAULT_THEME

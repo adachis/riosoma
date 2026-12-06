@@ -246,6 +246,10 @@ describe('PDF reports', () => {
       expect(html).toContain('--rio-accent: #123456');
       expect(html).toContain('letter-spacing: 1px');
       expect(html).toContain('table-header-group');
+      expect(html).toContain('<header class="report-heading">');
+      expect(html).toContain('--rio-c-public-print-rule-edge');
+      expect(html).toContain('--rio-report-paper: #fff; --rio-report-ink: #202020');
+      expect(html).toContain("default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:");
       expect(html).toContain('data-theme="document" data-scheme="paper"');
       expect(html).toContain('Customer');
       expect(html).toContain('Stage: Ready');

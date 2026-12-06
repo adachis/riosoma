@@ -1,7 +1,7 @@
 import { faCopy, faTrashCan } from '@fortawesome/free-solid-svg-icons';
 import { useSettingsSection } from '../SettingsDraft';
 import { msg } from '@lingui/core/macro';
-import { Setting, defineSettingsPage } from '../Setting';
+import { Setting, SettingItem, defineSettingItems, defineSettingsPage } from '../Setting';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -9,10 +9,11 @@ import {
   SsoProviderCreate,
   SsoProviderUpdate,
   type OidcKind,
+  type SsoKind,
   type SsoProvider,
   type SsoTestResult,
 } from '@riosoma/contracts';
-import { Banner, Button, Checkbox, Form, Switch, TextField, toast } from '@riosoma/ui';
+import { Banner, Button, Checkbox, Form, SecretArea, Switch, TextField, toast } from '@riosoma/ui';
 import { api, ApiError } from '../../../api';
 import { useServerMessage } from '../../../messages/useServerMessage';
 import { useSession } from '../../../session';
@@ -24,6 +25,13 @@ const tenantHelp = msg({
   message: 'Leave empty to allow any work or school account.',
 });
 
+const appleFields = {
+  team: msg({ id: 'sso.apple.teamId', message: 'Apple Team ID' }),
+  services: msg({ id: 'sso.apple.servicesId', message: 'Apple Services ID' }),
+  key: msg({ id: 'sso.apple.keyId', message: 'Apple Key ID' }),
+  privateKey: msg({ id: 'sso.apple.privateKey', message: 'Apple private key (.p8)' }),
+};
+
 const settingsPage = defineSettingsPage({
   area: 'admin',
   section: 'security',
@@ -32,8 +40,16 @@ const settingsPage = defineSettingsPage({
   roles: ['security'],
 });
 
+const credentialSettings = defineSettingItems(settingsPage, {
+  'provider-client-id': { label: msg({ id: 'sso.field.clientId', message: 'Client ID' }) },
+  'provider-secret': { label: msg({ id: 'sso.field.clientSecret', message: 'Client secret' }) },
+  'provider-apple-services-id': { label: appleFields.services },
+  'provider-apple-private-key': { label: appleFields.privateKey },
+});
+
 /** The issuer a provider signs in against, worked out the way the server does, for a test. */
-export function issuerFor(kind: OidcKind, issuer: string, tenant: string): string {
+export function issuerFor(kind: OidcKind | 'apple', issuer: string, tenant: string): string {
+  if (kind === 'apple') return 'https://appleid.apple.com';
   if (kind === 'google') return 'https://accounts.google.com';
   if (kind === 'microsoft')
     return `https://login.microsoftonline.com/${tenant.trim() || 'organizations'}/v2.0`;
@@ -64,8 +80,10 @@ export function fieldKeys(error: Issues): Record<string, string> {
   return fields;
 }
 
+export type OAuthSsoKind = Exclude<SsoKind, 'saml'>;
+
 export interface ProviderFormProps {
-  kind: OidcKind;
+  kind: OAuthSsoKind;
   /** The provider being edited, or a new one when left out */
   provider?: SsoProvider;
   /** The callback address to register with the provider */
@@ -98,6 +116,8 @@ export function ProviderForm({
   const [issuer, setIssuer] = useState(provider?.kind === 'oidc' ? provider.issuer : '');
   const [tenant, setTenant] = useState(provider?.tenant ?? '');
   const [clientId, setClientId] = useState(provider?.clientId ?? '');
+  const [teamId, setTeamId] = useState(provider?.appleTeamId ?? '');
+  const [keyId, setKeyId] = useState(provider?.appleKeyId ?? '');
   const [secret, setSecret] = useState('');
   const [replacing, setReplacing] = useState(false);
   const [domains, setDomains] = useState(provider?.allowedDomains.join(', ') ?? '');
@@ -108,6 +128,7 @@ export function ProviderForm({
 
   // The server never sends a stored secret to a new issuer, so moving one needs the secret again.
   const moving = kind === 'oidc' && provider !== undefined && issuer.trim() !== provider.issuer;
+  const apple = kind === 'apple';
   const askSecret = !provider || replacing || moving || Boolean(secret);
 
   const save = useMutation({
@@ -125,6 +146,10 @@ export function ProviderForm({
           ? saved.allowedDomains.join(', ')
           : current,
       );
+      setTeamId((current) =>
+        current.trim() === submitted.appleTeamId ? (saved.appleTeamId ?? '') : current,
+      );
+      setKeyId((current) => (current.trim() === submitted.appleKeyId ? (saved.appleKeyId ?? '') : current));
       setSecret((current) => (current === submitted.clientSecret ? '' : current));
       setReplacing(false);
       await onSaved(saved);
@@ -132,7 +157,9 @@ export function ProviderForm({
   });
   const test = useMutation({
     mutationFn: () =>
-      api<SsoTestResult>('/api/admin/sso/test', { body: { issuer: issuerFor(kind, issuer, tenant) } }),
+      api<SsoTestResult>('/api/admin/sso/test', {
+        body: { issuer: issuerFor(kind as OidcKind, issuer, tenant) },
+      }),
   });
 
   const serverFields = save.error instanceof ApiError ? (save.error.info.fields ?? {}) : {};
@@ -151,6 +178,7 @@ export function ProviderForm({
       enabled,
       ...(kind === 'oidc' && issuer.trim() ? { issuer: issuer.trim() } : {}),
       ...(kind === 'microsoft' ? { tenant: tenant.trim() } : {}),
+      ...(apple ? { appleTeamId: teamId.trim(), appleKeyId: keyId.trim() } : {}),
       ...(askSecret && secret ? { clientSecret: secret } : {}),
     };
     // The contract is the rule book: what it would refuse never reaches the server.
@@ -186,7 +214,9 @@ export function ProviderForm({
     toast.show({ tone: 'success', title: t({ id: 'sso.copied', message: 'Copied' }) });
   }
 
-  const secretLabel = t({ id: 'sso.field.clientSecret', message: 'Client secret' });
+  const clientSetting = credentialSettings[apple ? 'provider-apple-services-id' : 'provider-client-id'];
+  const secretSetting = credentialSettings[apple ? 'provider-apple-private-key' : 'provider-secret'];
+  const secretLabel = t(secretSetting.label);
   const tested = test.data;
 
   const pageDraft = useSettingsSection({
@@ -197,6 +227,8 @@ export function ProviderForm({
         issuer.trim(),
         tenant.trim(),
         clientId.trim(),
+        teamId.trim(),
+        keyId.trim(),
         domainList(domains),
         autoCreate,
         linkByEmail,
@@ -208,6 +240,8 @@ export function ProviderForm({
           provider?.kind === 'oidc' ? provider.issuer : '',
           provider?.tenant ?? '',
           provider?.clientId ?? '',
+          provider?.appleTeamId ?? '',
+          provider?.appleKeyId ?? '',
           provider?.allowedDomains ?? [],
           provider?.autoCreate ?? false,
           provider?.linkByEmail ?? true,
@@ -220,6 +254,8 @@ export function ProviderForm({
       setIssuer(provider?.kind === 'oidc' ? provider.issuer : '');
       setTenant(provider?.tenant ?? '');
       setClientId(provider?.clientId ?? '');
+      setTeamId(provider?.appleTeamId ?? '');
+      setKeyId(provider?.appleKeyId ?? '');
       setSecret('');
       setReplacing(false);
       setDomains(provider?.allowedDomains.join(', ') ?? '');
@@ -300,13 +336,35 @@ export function ProviderForm({
           />
         </Setting>
       ) : null}
-      <Setting
-        page={settingsPage}
-        id="provider-client-id"
-        label={msg({ id: 'sso.field.clientId', message: 'Client ID' })}
-      >
+      {apple ? (
+        <>
+          <Setting page={settingsPage} id="provider-apple-team-id" label={appleFields.team}>
+            <TextField
+              label={t(appleFields.team)}
+              value={teamId}
+              onChange={setTeamId}
+              maxLength={10}
+              isRequired
+              isReadOnly={!owner}
+              {...problem(fields.appleTeamId)}
+            />
+          </Setting>
+          <Setting page={settingsPage} id="provider-apple-key-id" label={appleFields.key}>
+            <TextField
+              label={t(appleFields.key)}
+              value={keyId}
+              onChange={setKeyId}
+              maxLength={10}
+              isRequired
+              isReadOnly={!owner}
+              {...problem(fields.appleKeyId)}
+            />
+          </Setting>
+        </>
+      ) : null}
+      <SettingItem definition={clientSetting}>
         <TextField
-          label={t({ id: 'sso.field.clientId', message: 'Client ID' })}
+          label={t(clientSetting.label)}
           value={clientId}
           onChange={setClientId}
           maxLength={500}
@@ -314,13 +372,19 @@ export function ProviderForm({
           isReadOnly={!owner}
           {...problem(fields.clientId)}
         />
-      </Setting>
-      <Setting
-        page={settingsPage}
-        id="provider-secret"
-        label={msg({ id: 'sso.field.clientSecret', message: 'Client secret' })}
-      >
-        {askSecret ? (
+      </SettingItem>
+      <SettingItem definition={secretSetting}>
+        {askSecret && apple ? (
+          <SecretArea
+            label={secretLabel}
+            value={secret}
+            onChange={setSecret}
+            isRequired={!provider}
+            autoFocus={replacing}
+            autoComplete="off"
+            {...problem(fields.clientSecret)}
+          />
+        ) : askSecret ? (
           <TextField
             label={secretLabel}
             type="password"
@@ -343,7 +407,7 @@ export function ProviderForm({
             </Button>
           </div>
         )}
-      </Setting>
+      </SettingItem>
       <div className="rio-sso__callback">
         <div className="rio-sso__callback-field">
           <TextField
@@ -415,13 +479,15 @@ export function ProviderForm({
       {tested && !tested.ok ? <ErrorBanner error={{ key: tested.messageKey ?? 'errors.internal' }} /> : null}
       <ErrorBanner error={errorInfo(test.error ?? save.error)} />
       <div className="rio-sso__buttons">
-        <Button
-          isPending={test.isPending}
-          isDisabled={kind === 'oidc' && !issuer.trim()}
-          onPress={() => test.mutate()}
-        >
-          <Trans id="sso.test">Test</Trans>
-        </Button>
+        {kind !== 'github' ? (
+          <Button
+            isPending={test.isPending}
+            isDisabled={kind === 'oidc' && !issuer.trim()}
+            onPress={() => test.mutate()}
+          >
+            <Trans id="sso.test">Test</Trans>
+          </Button>
+        ) : null}
         {onDelete ? (
           <Button
             variant="danger"

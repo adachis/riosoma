@@ -1,11 +1,11 @@
 import {
   OverlayArrow as AriaOverlayArrow,
-  Popover as AriaPopover,
   type PopoverProps as AriaPopoverProps,
   type PopoverRenderProps,
 } from 'react-aria-components';
 import type { ReactNode } from 'react';
 import { cx } from './cx';
+import { ScopedPopover } from './ScopedPopover';
 import './Popover.css';
 
 export interface PopoverProps extends Omit<AriaPopoverProps, 'className' | 'children'> {
@@ -25,7 +25,7 @@ export interface PopoverProps extends Omit<AriaPopoverProps, 'className' | 'chil
  */
 export function Popover({ arrow = false, className, children, ...rest }: PopoverProps) {
   return (
-    <AriaPopover {...rest} className={cx('rio-popover', className)}>
+    <ScopedPopover {...rest} className={cx('rio-popover', className)}>
       {(values: PopoverRenderProps) => (
         <>
           {arrow ? (
@@ -40,6 +40,6 @@ export function Popover({ arrow = false, className, children, ...rest }: Popover
           </div>
         </>
       )}
-    </AriaPopover>
+    </ScopedPopover>
   );
 }

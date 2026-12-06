@@ -73,6 +73,7 @@ const CASES: ReadonlyArray<{
       database: 'shop',
       user: 'reader',
       tls: { mode: 'verify-full' },
+      allowPublicKeyRetrieval: false,
     },
     location: ['mysql.internal', 'shop'],
   },
@@ -517,6 +518,24 @@ describe('source connection drafts', () => {
   it.each(CASES)('says where a $kind points', ({ connection, location }) => {
     expect(locationOf(connection)).toEqual(location);
     expect(locationOf(null)).toEqual([]);
+  });
+
+  it('round-trips MySQL public key retrieval through save and reload', () => {
+    const on = draft('mysql', {
+      host: 'db',
+      database: 'd',
+      user: 'u',
+      tlsMode: 'disable',
+      allowPublicKeyRetrieval: true,
+    });
+    const connection = toConnection('mysql', on);
+    expect(connection).toMatchObject({ allowPublicKeyRetrieval: true, tls: { mode: 'disable' } });
+    expect(fromConnection(connection!).allowPublicKeyRetrieval).toBe(true);
+    // Off by default, and a stored source that predates the field reads as off.
+    const plain = toConnection('mysql', draft('mysql', { host: 'db', database: 'd', user: 'u' }));
+    expect(fromConnection(plain!).allowPublicKeyRetrieval).toBe(false);
+    const { allowPublicKeyRetrieval: _omit, ...stored } = plain as Record<string, unknown>;
+    expect(fromConnection(stored as SourceConnection).allowPublicKeyRetrieval).toBe(false);
   });
 
   it('asks a webhook for its signing secret only while it checks signatures, and a feed for optional headers', () => {

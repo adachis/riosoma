@@ -174,7 +174,7 @@ export const ArchiveAttachment = z.object({
   width: z.number().int().nullable(),
   height: z.number().int().nullable(),
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
-  storage: z.enum(['postgres', 'local', 's3', 'azure-blob']),
+  storage: z.enum(['postgres', 'local', 's3', 'azure-blob', 'gcs']),
   storageKey: z.string().min(1).max(200),
   createdAt: z.string(),
   createdBy: z.string().nullable(),

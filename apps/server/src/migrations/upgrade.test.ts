@@ -13,7 +13,10 @@ import { createPool, migrate, type Migration } from '@riosoma/db';
 import { NOTIFICATION_KINDS, newId } from '@riosoma/contracts';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
 import { MIGRATIONS } from './index.js';
+import { SHIPPED_095 } from './shipped.test-helpers.js';
+import { migrationsBefore, migrationsThrough } from './migrations.test-helpers.js';
 import { m0133 } from './0133_notification_kinds.js';
+import { m0155 } from './0155_gcs_storage.js';
 
 let kit: TestPostgres;
 beforeAll(async () => {
@@ -40,6 +43,50 @@ it('runs the full migration set again without applying anything or throwing', as
   }
 });
 
+it('upgrades populated storage tables and reruns cleanly', async () => {
+  const database = await kit.createDatabase('gcs_upgrade');
+  const beforeGcs = migrationsBefore(m0155.id);
+  const throughGcs = migrationsThrough(m0155.id);
+  const schemas = { app: 'store_app', data: 'store_data', audit: 'store_audit' };
+  const pool = createPool({ ...database.profile, schemas });
+  try {
+    await migrate(pool, schemas, beforeGcs);
+    await pool.query(`
+      INSERT INTO store_app.users (id, email, name) VALUES ('user', 'tests@example.test', 'Fixture');
+      INSERT INTO store_app.orgs (id, name) VALUES ('org', 'Fixture');
+      INSERT INTO store_app.databases (id, org_id, name) VALUES ('db', 'org', 'Fixture');
+      INSERT INTO store_app.tables (id, org_id, database_id, name, primary_field_id, position)
+        VALUES ('table', 'org', 'db', 'Fixture', 'field', 1);
+      INSERT INTO store_app.fields (id, org_id, table_id, name, type, column_name, position)
+        VALUES ('field', 'org', 'table', 'Fixture', 'text', 'field', 1);
+
+      INSERT INTO store_app.files (id, org_id, table_id, field_id, name, size, type, sha256, storage, storage_key)
+        VALUES ('file', 'org', 'table', 'field', 'Fixture', 1, 'text/plain', 'abc', 'local', 'old_file');
+      INSERT INTO store_app.file_moves (file_id, storage, storage_keys) VALUES ('file', 'postgres', ARRAY['old_move']);
+      INSERT INTO store_app.file_uploads (id, org_id, created_by, table_id, field_id, record_id, name, metadata, length, storage)
+        VALUES ('upload', 'org', 'user', 'table', 'field', 'record', 'Fixture', '', 1, 'azure-blob');
+      INSERT INTO store_app.ingest_original_deletions (id, org_id, storage, storage_key, size_bytes)
+        VALUES ('original', 'org', 's3', 'old_original', 1);
+    `);
+    const tables = ['files', 'file_moves', 'file_uploads', 'ingest_original_deletions'];
+    const storedKinds = async () =>
+      Promise.all(
+        tables.map(
+          async (table) => (await pool.query(`SELECT storage FROM store_app."${table}"`)).rows[0]?.storage,
+        ),
+      );
+    expect((await migrate(pool, schemas, throughGcs)).applied).toEqual([m0155.id]);
+    expect(await storedKinds()).toEqual(['local', 'postgres', 'azure-blob', 's3']);
+    for (const table of tables) await pool.query(`UPDATE store_app."${table}" SET storage = 'gcs'`);
+    expect((await migrate(pool, schemas, throughGcs)).applied).toEqual([]);
+    await pool.query(m0155.sql.replaceAll('{{app}}', 'store_app'));
+    expect(await storedKinds()).toEqual(['gcs', 'gcs', 'gcs', 'gcs']);
+  } finally {
+    await pool.end();
+    await database.drop();
+  }
+});
+
 it('upgrades expiry defaults to elapsed time across daylight-saving changes', async () => {
   const database = await kit.createDatabase('expiry_upgrade');
   const pool = createPool(database.profile);
@@ -47,9 +94,9 @@ it('upgrades expiry defaults to elapsed time across daylight-saving changes', as
     await migrate(
       pool,
       database.profile.schemas,
-      MIGRATIONS.filter((entry) => entry.id !== '0150_elapsed_expiry'),
+      migrationsThrough(SHIPPED_095).filter((entry) => entry.id !== '0150_elapsed_expiry'),
     );
-    expect((await migrate(pool, database.profile.schemas, MIGRATIONS)).applied).toEqual([
+    expect((await migrate(pool, database.profile.schemas, migrationsThrough(SHIPPED_095))).applied).toEqual([
       '0150_elapsed_expiry',
     ]);
     const db = await pool.connect();
@@ -103,7 +150,7 @@ it('adds demo session fields after shipped migrations and preserves existing rea
     await migrate(
       pool,
       database.profile.schemas,
-      MIGRATIONS.filter((entry) => entry.id !== '0134_demo_sessions'),
+      migrationsThrough(SHIPPED_095).filter((entry) => entry.id !== '0134_demo_sessions'),
     );
     await pool.query(`INSERT INTO ${app}.users (id, email) VALUES ($1, $2)`, [
       userId,
@@ -115,7 +162,7 @@ it('adds demo session fields after shipped migrations and preserves existing rea
       [sessionId, userId, randomBytes(32).toString('hex'), randomBytes(32).toString('base64url')],
     );
     const shipped = await pool.query(`SELECT id, checksum FROM ${app}.schema_migrations ORDER BY id`);
-    expect((await migrate(pool, database.profile.schemas, MIGRATIONS)).applied).toEqual([
+    expect((await migrate(pool, database.profile.schemas, migrationsThrough(SHIPPED_095))).applied).toEqual([
       '0134_demo_sessions',
     ]);
     const session = await pool.query(`SELECT id, demo, demo_address FROM ${app}.sessions WHERE id = $1`, [
@@ -146,10 +193,10 @@ it('adds missing notification kinds without dropping a kind from a later migrati
   };
   try {
     await migrate(pool, database.profile.schemas, [
-      ...MIGRATIONS.filter((migration) => migration.id !== m0133.id),
+      ...migrationsThrough(SHIPPED_095).filter((migration) => migration.id !== m0133.id),
       future,
     ]);
-    const migrations = [...MIGRATIONS, future];
+    const migrations = [...migrationsThrough(SHIPPED_095), future];
     expect((await migrate(pool, database.profile.schemas, migrations)).applied).toEqual([m0133.id]);
     await pool.query(`INSERT INTO ${app}.orgs (id, name) VALUES ('org', 'Organization');
       INSERT INTO ${app}.users (id, email) VALUES ('user', 'user@example.test');`);
@@ -234,12 +281,12 @@ it('upgrades the shipped schema to ingest storage and starts with ordinary legac
   const appSchema = `"${database.profile.schemas.app}"`;
   const configDir = mkdtempSync(join(tmpdir(), 'rio-ingest-upgrade-'));
   try {
-    // 0138 shipped before 0137, so a real database held everything through 0138 except 0137.
+    // 0138 shipped before 0137, so a real database held everything before 0139 except 0137.
     // Nothing numbered after that existed yet, and a later migration may build on 0137.
     await migrate(
       pool,
       database.profile.schemas,
-      MIGRATIONS.filter((entry) => entry.id !== '0137_ingest_tables' && entry.id < '0139'),
+      migrationsBefore('0139_ingest_row_writer').filter((entry) => entry.id !== '0137_ingest_tables'),
     );
     await pool.query(`INSERT INTO ${appSchema}.orgs (id, name) VALUES ('legacy-org', 'Legacy');
       INSERT INTO ${appSchema}.databases (id, org_id, name) VALUES ('legacy-db', 'legacy-org', 'Legacy');
@@ -283,5 +330,42 @@ it('upgrades the shipped schema to ingest storage and starts with ordinary legac
     await pool.end();
     await database.drop();
     rmSync(configDir, { recursive: true, force: true });
+  }
+});
+
+it.each([false, true])('updates only the platform allowlist (0153 already applied: %s)', async (applied) => {
+  const database = await kit.createDatabase('file_import_platforms');
+  const { schemas } = database.profile;
+  const app = `"${schemas.app}"`;
+  const pool = createPool(database.profile);
+  const migration = MIGRATIONS.find((candidate) => candidate.id === '0153_file_import_platforms')!;
+  try {
+    await pool.query(`
+      CREATE SCHEMA ${app};
+      CREATE TABLE ${app}.platform_imports (
+        platform text CONSTRAINT platform_imports_platform_check
+          CHECK (platform IN ('nocodb', 'baserow', 'custom-platform')),
+        status text DEFAULT 'ok'
+      );
+    `);
+    if (applied) await migrate(pool, schemas, [migration]);
+    await pool.query(`
+      ALTER TABLE ${app}.platform_imports ADD CONSTRAINT aaa_platform_status
+        CHECK (platform <> '' AND status = 'ok');
+    `);
+    expect(await migrate(pool, schemas, [migration])).toEqual(
+      applied ? { applied: [], alreadyApplied: 1 } : { applied: [migration.id], alreadyApplied: 0 },
+    );
+    await pool.query(`INSERT INTO ${app}.platform_imports (platform)
+      VALUES ('access'), ('filemaker'), ('custom-platform')`);
+    await expect(
+      pool.query(`INSERT INTO ${app}.platform_imports (platform, status) VALUES ('access', 'bad')`),
+    ).rejects.toMatchObject({ constraint: 'aaa_platform_status' });
+    await expect(
+      pool.query(`INSERT INTO ${app}.platform_imports (platform) VALUES ('unknown')`),
+    ).rejects.toMatchObject({ constraint: 'platform_imports_platform_check' });
+  } finally {
+    await pool.end();
+    await database.drop();
   }
 });

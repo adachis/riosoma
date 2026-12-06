@@ -49,6 +49,8 @@ export interface OAuthProvider {
   authorizeParams?: Record<string, string>;
   /** Query values retained inside sealed credentials after the callback. */
   callbackValues?: readonly string[];
+  /** Values the token answer itself carries, such as the company's own API address. */
+  tokenValues?(body: Readonly<Record<string, unknown>>, previous?: OAuthTokens): Record<string, string>;
   /** Providers can report a refused code in a successful HTTP answer. */
   invalidCodeErrors?: readonly string[];
   invalidClientErrors?: readonly string[];

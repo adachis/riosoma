@@ -1,6 +1,6 @@
 {
   "name": "@riosoma/connectors",
-  "version": "0.95.0",
+  "version": "0.96.0-rc.1",
   "private": true,
   "type": "module",
   "exports": {
@@ -37,7 +37,7 @@
   },
   "devDependencies": {
     "@riosoma/testkit": "workspace:*",
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.4",
     "@types/pg": "8.23.1"
   }
 }

@@ -5056,7 +5056,7 @@ msgid "branding.settings.compact"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: apps/web/src/screens/settings/OrganizationAppearanceSettings.tsx
+#: apps/web/src/screens/settings/OrganizationLogoPreviews.tsx
 msgid "branding.settings.dark"
 msgstr ""
 
@@ -5076,7 +5076,7 @@ msgid "branding.settings.keywords"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: apps/web/src/screens/settings/OrganizationAppearanceSettings.tsx
+#: apps/web/src/screens/settings/OrganizationLogoPreviews.tsx
 msgid "branding.settings.light"
 msgstr ""
 
@@ -9144,6 +9144,11 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/server.ts
+msgid "drives.connect.domain"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
 msgid "drives.connect.failed"
 msgstr ""
 
@@ -9241,6 +9246,26 @@ msgstr ""
 #. js-lingui-explicit-id
 #: apps/web/src/files/pickers/ConnectPrompt.tsx
 msgid "drives.name.google"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/files/pickers/ConnectPrompt.tsx
+msgid "drives.name.googleAds"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/files/pickers/ConnectPrompt.tsx
+msgid "drives.name.googleAnalytics"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/files/pickers/ConnectPrompt.tsx
+msgid "drives.name.microsoftOnedrive"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/files/pickers/ConnectPrompt.tsx
+msgid "drives.name.pipedrive"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -15079,7 +15104,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: apps/web/src/screens/home/DatabaseCard.tsx
-#: apps/web/src/screens/HomeScreen.tsx
+#: apps/web/src/screens/home/DeleteDatabaseDialog.tsx
 msgid "home.card.delete"
 msgstr ""
 
@@ -15137,13 +15162,13 @@ msgid "home.default.view"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: apps/web/src/screens/HomeScreen.tsx
+#: apps/web/src/screens/home/DeleteDatabaseDialog.tsx
 msgid "home.delete.body"
 msgstr ""
 
 #. js-lingui-explicit-id
-#. placeholder {0}: deleting?.name ?? ''
-#: apps/web/src/screens/HomeScreen.tsx
+#. placeholder {0}: database.name
+#: apps/web/src/screens/home/DeleteDatabaseDialog.tsx
 msgid "home.delete.title"
 msgstr ""
 
@@ -15575,6 +15600,16 @@ msgstr ""
 #. js-lingui-explicit-id
 #: apps/web/src/screens/home/DatabaseCard.tsx
 msgid "home.updated"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
+msgid "import.access.fileLabel"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
+msgid "import.access.intro"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -16423,6 +16458,21 @@ msgid "import.fieldName"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
+msgid "import.filemaker.ddrLabel"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
+msgid "import.filemaker.intro"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
+msgid "import.filemaker.tablesLabel"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: apps/web/src/screens/import/useImportFile.ts
 msgid "import.fileUnreadable"
 msgstr ""
@@ -16715,6 +16765,30 @@ msgid "import.platform.fields.url"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "import.platform.fileComplexity"
+msgstr ""
+
+#. js-lingui-explicit-id
+#. placeholder {0}: tableFiles.length
+#. placeholder {1}: tableFiles.map((file) => file.name).join(', ')
+#: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
+msgid "import.platform.filesSelected"
+msgstr ""
+
+#. js-lingui-explicit-id
+#. placeholder {0}: tableFiles.length
+#. placeholder {1}: [...tableFiles, ddrFile].map((file) => file.name).join(', ')
+#: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
+msgid "import.platform.filesSelectedWithDdr"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "import.platform.fileTooLarge"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
 msgid "import.platform.find"
 msgstr ""
@@ -16745,6 +16819,11 @@ msgid "import.platform.makeToken"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "import.platform.malformedFile"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: apps/web/src/screens/home/DatabaseList.tsx
 msgid "import.platform.menu"
 msgstr ""
@@ -16766,6 +16845,11 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: apps/web/src/levels/commands.ts
+msgid "import.platform.palette.access"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/levels/commands.ts
 msgid "import.platform.palette.asana"
 msgstr ""
 
@@ -16777,6 +16861,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: apps/web/src/levels/commands.ts
 msgid "import.platform.palette.clickup"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/levels/commands.ts
+msgid "import.platform.palette.filemaker"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -16820,6 +16909,11 @@ msgid "import.platform.password"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "import.platform.passwordProtected"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
 msgid "import.platform.preview"
 msgstr ""
@@ -16850,6 +16944,26 @@ msgstr ""
 #. js-lingui-explicit-id
 #: apps/web/src/messages/server.ts
 msgid "import.platform.rateLimited"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/reportMessages.ts
+msgid "import.platform.report.accessCompositeRelationships"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/reportMessages.ts
+msgid "import.platform.report.accessLinkedTablesSkipped"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/reportMessages.ts
+msgid "import.platform.report.accessOleSkipped"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/reportMessages.ts
+msgid "import.platform.report.accessSystemTablesSkipped"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -16939,6 +17053,11 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: apps/web/src/screens/import/platforms/reportMessages.ts
+msgid "import.platform.report.customFieldsPremium"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/reportMessages.ts
 msgid "import.platform.report.dateRangeText"
 msgstr ""
 
@@ -16975,6 +17094,21 @@ msgstr ""
 #. js-lingui-explicit-id
 #: apps/web/src/screens/import/platforms/reportMessages.ts
 msgid "import.platform.report.exact"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/reportMessages.ts
+msgid "import.platform.report.filemakerContainerText"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/reportMessages.ts
+msgid "import.platform.report.filemakerRelationshipsOutside"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/reportMessages.ts
+msgid "import.platform.report.filemakerRepeatingText"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -17119,6 +17253,11 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: apps/web/src/screens/import/platforms/reportMessages.ts
+msgid "import.platform.report.numberPrecisionText"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/reportMessages.ts
 msgid "import.platform.report.numberShowAs"
 msgstr ""
 
@@ -17155,6 +17294,16 @@ msgstr ""
 #. js-lingui-explicit-id
 #: apps/web/src/screens/import/platforms/reportMessages.ts
 msgid "import.platform.report.predecessorSchedule"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/reportMessages.ts
+msgid "import.platform.report.primaryCut"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/import/platforms/reportMessages.ts
+msgid "import.platform.report.primaryShortened"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -17518,6 +17667,11 @@ msgid "import.platform.signInWith"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "import.platform.stagingFull"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
 msgid "import.platform.taskSelection"
 msgstr ""
@@ -17554,6 +17708,11 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: apps/web/src/screens/home/DatabaseList.tsx
+msgid "import.platform.tool.access"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/home/DatabaseList.tsx
 msgid "import.platform.tool.asana"
 msgstr ""
 
@@ -17565,6 +17724,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: apps/web/src/screens/home/DatabaseList.tsx
 msgid "import.platform.tool.clickup"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/home/DatabaseList.tsx
+msgid "import.platform.tool.filemaker"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -17604,6 +17768,11 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/server.ts
+msgid "import.platform.tooManyFiles"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
 msgid "import.platform.unavailable"
 msgstr ""
 
@@ -17615,6 +17784,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: apps/web/src/messages/server.ts
 msgid "import.platform.unreadable"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "import.platform.uploadUnavailable"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -17838,21 +18012,25 @@ msgid "import.smartsheet.previewHelp"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
 #: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
 msgid "import.smartsheet.region"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
 #: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
 msgid "import.smartsheet.region.au"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
 #: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
 msgid "import.smartsheet.region.eu"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
 #: apps/web/src/screens/import/platforms/PlatformImportDialog.tsx
 msgid "import.smartsheet.region.us"
 msgstr ""
@@ -26045,6 +26223,11 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: apps/web/src/palette/CommandPalette.tsx
+msgid "palette.placeholder.short"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/palette/CommandPalette.tsx
 msgid "palette.title"
 msgstr ""
 
@@ -30688,6 +30871,11 @@ msgid "settings.appearance.theme"
 msgstr "テーマ"
 
 #. js-lingui-explicit-id
+#: apps/web/src/screens/settings/SettingsScreen.tsx
+msgid "settings.back"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: apps/web/src/features/celebrations/CelebrationSettings.tsx
 msgid "settings.celebrations.level"
 msgstr ""
@@ -32327,7 +32515,7 @@ msgid "shareView.unavailableHelp"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: apps/web/src/shell/QuickAppearance.tsx
+#: apps/web/src/features/themes/useThemeSelection.tsx
 msgid "shell.appearance.failed"
 msgstr ""
 
@@ -33425,6 +33613,11 @@ msgid "signIn.sso"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: apps/web/src/screens/SsoSignIn.tsx
+msgid "signIn.sso.apple"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: apps/web/src/screens/database/interfaces/SitePublisher.tsx
 msgid "sites.addHeaderButton"
 msgstr ""
@@ -34477,6 +34670,11 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts
+msgid "sources.app.appRefused"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
 msgid "sources.app.atlassian.deniedToken"
 msgstr ""
 
@@ -34561,8 +34759,23 @@ msgid "sources.app.atlassian.tokenHelp"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/SourceForm.tsx
+msgid "sources.app.authAccount"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts
 msgid "sources.app.authenticate"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/SourceForm.tsx
+msgid "sources.app.authKey"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/SourceForm.tsx
+msgid "sources.app.authMode"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -35109,7 +35322,37 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts
+msgid "sources.app.pipedrive.customColumnsDropped"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
 msgid "sources.app.pipedrive.deniedToken"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.pipedrive.goalsAccess"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.pipedrive.installmentsAccess"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.pipedrive.legacyCustomField"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.pipedrive.mailAccess"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.pipedrive.projectsAccess"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -35600,6 +35843,146 @@ msgstr ""
 #. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts
 msgid "sources.app.xero.TrackingCategories"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.brands"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.deniedToken"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.emailHelp"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.emailInvalid"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.emailLabel"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.emailRequired"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.groups"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.macros"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.organizations"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.satisfaction_ratings"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.subdomainCredentials"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.subdomainFragment"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.subdomainHelp"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.subdomainHost"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.subdomainHttps"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.subdomainInvalid"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.subdomainLabel"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.subdomainPath"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.subdomainPort"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.subdomainQuery"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.subdomainRequired"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.ticket_fields"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.ticket_forms"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.ticket_metrics"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.tickets"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.tokenHelp"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.users"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.views"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -37668,6 +38051,16 @@ msgid "sources.mongodb.useSrv.hint"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/SourceConnectionForm.tsx
+msgid "sources.mysql.publicKey"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/SourceConnectionForm.tsx
+msgid "sources.mysql.publicKey.hint"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: apps/web/src/messages/server.ts
 msgid "sources.nosql.addressInvalid"
 msgstr ""
@@ -37920,6 +38313,271 @@ msgstr ""
 #. js-lingui-explicit-id
 #: apps/web/src/messages/server.ts
 msgid "sources.remote.reply"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.account"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/AppReportFields.tsx
+msgid "sources.report.add"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.auth"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/AppReportFields.tsx
+msgid "sources.report.chooseAdsAccount"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/AppReportFields.tsx
+msgid "sources.report.custom"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/AppReportFields.tsx
+msgid "sources.report.daily"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/AppReportFields.tsx
+msgid "sources.report.dimensions"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.fields"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/AppReportFields.tsx
+msgid "sources.report.findAccounts"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.ga4.authHelp"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.ga4.channels"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.ga4.conversions"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.ga4.denied"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.ga4.events"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.ga4.keyHelp"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.ga4.pages"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.ga4.propertyId"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.ga4.propertyIdHelp"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.ga4.relativeDimension"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAccount"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.ad_group"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.campaign"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.customerId"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.customerIdHelp"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.developerDenied"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.developerToken"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.developerTokenHelp"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.level.ad_group"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.level.campaign"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.level.search_term_view"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.loginCustomerId"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.loginCustomerIdHelp"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.projectDenied"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleAds.search_term_view"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.googleToken"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.grouped"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/database/synced/SyncWizard.tsx
+msgid "sources.report.keyHelp"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.keys"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/AppReportFields.tsx
+msgid "sources.report.level"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/AppReportFields.tsx
+msgid "sources.report.loadFields"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/AppReportFields.tsx
+msgid "sources.report.metrics"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.missing"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/AppReportFields.tsx
+msgid "sources.report.name"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.nameUsed"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/AppReportFields.tsx
+msgid "sources.report.noAccounts"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.precision"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sources/AppReportFields.tsx
+msgid "sources.report.remove"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.response"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.sampled"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.serviceAccount"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.thresholded"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.window"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.report.windowHelp"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -38524,6 +39182,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: apps/web/src/messages/server.ts
 msgid "sources.test.lists"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "sources.test.mysqlPublicKey"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -39415,6 +40078,26 @@ msgid "sso.add"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sso/ProviderForm.tsx
+msgid "sso.apple.keyId"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sso/ProviderForm.tsx
+msgid "sso.apple.privateKey"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sso/ProviderForm.tsx
+msgid "sso.apple.servicesId"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sso/ProviderForm.tsx
+msgid "sso.apple.teamId"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: apps/web/src/screens/settings/sso/SsoSettings.tsx
 msgid "sso.column.people"
 msgstr ""
@@ -39531,6 +40214,16 @@ msgstr ""
 #: apps/web/src/screens/settings/sso/ProviderForm.tsx
 #: apps/web/src/screens/settings/sso/SamlProviderForm.tsx
 msgid "sso.invalidDraft"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sso/SsoSettings.tsx
+msgid "sso.kind.apple"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/screens/settings/sso/SsoSettings.tsx
+msgid "sso.kind.github"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -40856,14 +41549,12 @@ msgid "syncOut.form.name.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: apps/web/src/features/sync-out/SyncOutEdit.tsx
-#: apps/web/src/features/sync-out/SyncOutSetup.tsx
+#: apps/web/src/features/sync-out/words.ts
 msgid "syncOut.form.removeMissing"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: apps/web/src/features/sync-out/SyncOutEdit.tsx
-#: apps/web/src/features/sync-out/SyncOutSetup.tsx
+#: apps/web/src/features/sync-out/words.ts
 msgid "syncOut.form.removeMissing.help"
 msgstr ""
 
@@ -41093,6 +41784,11 @@ msgid "syncOut.setup.error.find.airtable"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
+msgid "syncOut.setup.error.find.smartsheet"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: apps/web/src/features/sync-out/SyncOutEdit.tsx
 #: apps/web/src/features/sync-out/SyncOutSetup.tsx
 msgid "syncOut.setup.error.name"
@@ -41101,6 +41797,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: apps/web/src/features/sync-out/SyncOutSetup.tsx
 msgid "syncOut.setup.error.targetName.airtable"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
+msgid "syncOut.setup.error.targetName.smartsheet"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -41154,6 +41855,11 @@ msgid "syncOut.skip.readOnly"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
+msgid "syncOut.smartsheet.allLocations"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: apps/web/src/features/sync-out/messages.ts
 msgid "syncOut.smartsheet.cells"
 msgstr ""
@@ -41165,7 +41871,37 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: apps/web/src/features/sync-out/messages.ts
+msgid "syncOut.smartsheet.childRows"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/messages.ts
 msgid "syncOut.smartsheet.columns"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
+msgid "syncOut.smartsheet.container"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/messages.ts
+msgid "syncOut.smartsheet.containerPermission"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/messages.ts
+msgid "syncOut.smartsheet.containerRequired"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
+msgid "syncOut.smartsheet.crumbs"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
+msgid "syncOut.smartsheet.find"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -41175,12 +41911,62 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: apps/web/src/features/sync-out/messages.ts
+msgid "syncOut.smartsheet.fullManual"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/messages.ts
 msgid "syncOut.smartsheet.gone"
 msgstr ""
 
 #. js-lingui-explicit-id
 #: apps/web/src/features/sync-out/messages.ts
+msgid "syncOut.smartsheet.manualRemoval"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
+msgid "syncOut.smartsheet.name"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/messages.ts
+msgid "syncOut.smartsheet.numberText"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
+msgid "syncOut.smartsheet.openFolder"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/messages.ts
 msgid "syncOut.smartsheet.permission"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
+msgid "syncOut.smartsheet.region.gov"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/words.ts
+msgid "syncOut.smartsheet.removal.help"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/words.ts
+msgid "syncOut.smartsheet.removal.label"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/messages.ts
+msgid "syncOut.smartsheet.rowGone"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/messages.ts
+msgid "syncOut.smartsheet.rowOwnership"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -41190,12 +41976,37 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: apps/web/src/features/sync-out/messages.ts
+msgid "syncOut.smartsheet.sheetOwnership"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/messages.ts
 msgid "syncOut.smartsheet.token"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
+msgid "syncOut.smartsheet.token.help"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/SyncOutSetup.tsx
+msgid "syncOut.smartsheet.token.label"
 msgstr ""
 
 #. js-lingui-explicit-id
 #: apps/web/src/features/sync-out/messages.ts
 msgid "syncOut.smartsheet.tokenRefused"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/messages.ts
+msgid "syncOut.smartsheet.tooManyObsolete"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/messages.ts
+msgid "syncOut.smartsheet.unprovenRemoval"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -41334,6 +42145,36 @@ msgstr ""
 #. js-lingui-explicit-id
 #: apps/web/src/features/sync-out/SyncOutList.tsx
 msgid "syncOut.tryAgain"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/words.ts
+msgid "syncOut.type.checkbox"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/words.ts
+msgid "syncOut.type.contact"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/words.ts
+msgid "syncOut.type.date"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/words.ts
+msgid "syncOut.type.dropdown"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/words.ts
+msgid "syncOut.type.multiDropdown"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/sync-out/words.ts
+msgid "syncOut.type.textNumber"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -41618,8 +42459,43 @@ msgid "textEdit.useTheirs"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: apps/web/src/features/themes/useThemeSelection.tsx
+msgid "themes.picker.loading"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: apps/web/src/features/themes/ThemePicker.tsx
 msgid "themes.picker.scheme"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/themes/ThemeSpecimen.tsx
+msgid "themes.preview.action"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/themes/ThemeSpecimen.tsx
+msgid "themes.preview.body"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/themes/ThemeSpecimen.tsx
+msgid "themes.preview.failed"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/themes/ThemeSpecimen.tsx
+msgid "themes.preview.field"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/themes/ThemeSpecimen.tsx
+msgid "themes.preview.title"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/features/themes/ThemeSpecimen.tsx
+msgid "themes.preview.value"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -42980,7 +43856,7 @@ msgid "updates.notAvailable"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: apps/web/src/features/updates/UpdateNotice.tsx
+#: apps/web/src/features/updates/AvailableUpdate.tsx
 msgid "updates.notice.available"
 msgstr ""
 
@@ -42996,7 +43872,7 @@ msgid "updates.notice.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: apps/web/src/features/updates/UpdateNotice.tsx
+#: apps/web/src/features/updates/AvailableUpdate.tsx
 msgid "updates.notice.label"
 msgstr ""
 
@@ -43011,7 +43887,7 @@ msgid "updates.notice.open"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: apps/web/src/features/updates/UpdateNotice.tsx
+#: apps/web/src/features/updates/AvailableUpdate.tsx
 msgid "updates.notice.security"
 msgstr ""
 
@@ -43021,7 +43897,7 @@ msgid "updates.notice.securityNote"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: apps/web/src/features/updates/UpdateNotice.tsx
+#: apps/web/src/features/updates/AvailableUpdate.tsx
 msgid "updates.notice.title"
 msgstr ""
 

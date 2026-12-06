@@ -7,7 +7,7 @@
     max-block-size: 100%;
     min-inline-size: 0;
     overflow: hidden;
-    color: var(--rio-text);
+    color: inherit;
   }
 
   .rio-cell-value--text,
@@ -54,6 +54,11 @@
     flex: none;
   }
 
+  .rio-grid__cell .rio-choice-pill {
+    border-radius: var(--rio-c-status-info-badge-radius, var(--rio-radius-sm));
+    font-size: var(--rio-text-sm);
+  }
+
   .rio-cell-value--choices:not([data-row-height='short']) {
     flex-wrap: wrap;
   }
@@ -91,13 +96,12 @@
 
   .rio-cell-header {
     gap: var(--rio-space-2);
-    color: var(--rio-text);
   }
 
   .rio-cell-header > svg,
   .rio-cell-header__chevron {
     flex: none;
-    color: var(--rio-aa-text-muted);
+    color: inherit;
   }
 
   .rio-cell-header__label {
@@ -124,13 +128,14 @@
     box-sizing: border-box;
     padding-inline-start: var(--rio-target-min);
     justify-content: flex-end;
-    color: var(--rio-aa-text-muted);
+    color: inherit;
   }
 
   .rio-cell-row-header__number {
     position: absolute;
     inset-inline: 0;
-    text-align: center;
+    padding-inline-end: var(--rio-space-2);
+    text-align: end;
     pointer-events: none;
   }
 
@@ -145,7 +150,7 @@
     border: 0;
     border-radius: var(--rio-radius-sm);
     background: transparent;
-    color: var(--rio-aa-text-muted);
+    color: inherit;
     font: inherit;
     cursor: pointer;
     opacity: 0;

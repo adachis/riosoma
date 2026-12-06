@@ -1,0 +1,37 @@
+@import '@riosoma/ui/mos.css';
+@import './shell/AppShell.mos.css';
+@import './screens/home/home.mos.css';
+
+@layer rio.app {
+  /* Shape the paint independently so the card keeps its full hit area and focus ring. */
+  @media (forced-colors: none) {
+    [data-theme-skin='mos'] :is(.rio-card, .rio-card-frame) {
+      position: relative;
+      isolation: isolate;
+      border: 0;
+      border-radius: var(--rio-card-radius, var(--rio-c-card-radius, var(--rio-radius)));
+      background: none;
+      color: var(--rio-card-ink, var(--rio-c-card-ink, var(--rio-aa-text)));
+    }
+
+    [data-theme-skin='mos'] :is(.rio-card, .rio-card-frame)::before {
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      pointer-events: none;
+      border: var(--rio-card-edge, var(--rio-c-card-edge, 1px solid var(--rio-aa-border)));
+      border-radius: inherit;
+      background: var(--rio-card-fill, var(--rio-c-card-fill, var(--rio-surface)))
+        var(--rio-card-motif, var(--rio-c-card-motif, none))
+        var(--rio-card-motif-position, var(--rio-c-card-motif-position, center top)) /
+        var(--rio-card-motif-size, var(--rio-c-card-motif-size, 100% 3px))
+        var(--rio-card-motif-repeat, var(--rio-c-card-motif-repeat, no-repeat));
+      box-shadow: var(--rio-card-shadow, var(--rio-c-card-shadow, none));
+      clip-path: var(--rio-card-clip, var(--rio-c-card-clip, none));
+      content: '';
+      transition-property: border-color, box-shadow;
+      transition-duration: var(--rio-duration-fast);
+      transition-timing-function: var(--rio-c-motion-hover-easing, ease-out);
+    }
+  }
+}

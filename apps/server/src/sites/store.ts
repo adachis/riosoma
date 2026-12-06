@@ -2,6 +2,9 @@ import {
   AppError,
   InterfacePages,
   SiteSettings,
+  normalizeThemeInRecord,
+  resolveThemePick,
+  sameTheme,
   type InterfacePage,
   type PublishedSite,
 } from '@riosoma/contracts';
@@ -29,9 +32,15 @@ export interface SiteRow {
   updated_at: Date;
 }
 
+function parseSiteSettings(raw: unknown): SiteSettings {
+  const parsed = SiteSettings.parse(normalizeThemeInRecord(raw));
+  const resolved = resolveThemePick(parsed.theme);
+  return resolved && !sameTheme(resolved, parsed.theme) ? { ...parsed, theme: resolved } : parsed;
+}
+
 export function siteView(row: SiteRow): PublishedSite {
   return {
-    settings: SiteSettings.parse(row.settings),
+    settings: parseSiteSettings(row.settings),
     published: row.published,
     path: `/sites/${row.slug}`,
     publisherId: row.publisher_id,
@@ -82,7 +91,7 @@ export async function liveSite(
     row,
     scope,
     version,
-    settings: SiteSettings.parse(row.settings),
+    settings: parseSiteSettings(row.settings),
     pages: InterfacePages.parse(row.pages),
   };
 }

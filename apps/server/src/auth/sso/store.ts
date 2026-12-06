@@ -5,8 +5,10 @@ import { ident, query, sql, type Queryable } from '@riosoma/db';
 import type { AppContext } from '../../app.js';
 import type { DataSchemas } from '../../data/context.js';
 import { sealCredential, unsealCredential } from '../../credentials/service.js';
+import { APPLE_CALLBACK_PATH, APPLE_ISSUER } from './apple.js';
 
 export const GOOGLE_ISSUER = 'https://accounts.google.com';
+export const GITHUB_ISSUER = 'https://github.com';
 const MICROSOFT_ORIGIN = 'https://login.microsoftonline.com';
 /** Any work or school account.  Each token's issuer is then checked against its own tenant. */
 const MICROSOFT_ANY_TENANT = 'organizations';
@@ -26,6 +28,8 @@ export interface ProviderRow {
   /** Empty for SAML, like the secret */
   client_id: string;
   sealed_secret: string;
+  apple_team_id: string | null;
+  apple_key_id: string | null;
   allowed_domains: string[];
   auto_create: boolean;
   link_by_email: boolean;
@@ -57,13 +61,34 @@ export function identitiesTable(schemas: DataSchemas) {
   return ident(schemas.app, 'sso_identities');
 }
 
+/** Apple subjects are shared by a team's Services IDs within one organization. */
+export function identityScope(provider: ProviderRow): { appleOrgId: string; appleTeamId: string } {
+  return provider.kind === 'apple'
+    ? { appleOrgId: provider.org_id, appleTeamId: provider.apple_team_id! }
+    : { appleOrgId: '', appleTeamId: '' };
+}
+
+/** The Apple credentials that proved a sign-in, safe to carry in a pending second step. */
+export function appleProviderFingerprint(provider: ProviderRow): string {
+  return createHash('sha256')
+    .update(
+      JSON.stringify([
+        provider.client_id,
+        provider.apple_team_id,
+        provider.apple_key_id,
+        provider.sealed_secret,
+      ]),
+    )
+    .digest('base64url');
+}
+
 /** The address people reach this server at: the configured one, or the one this request used. */
 export function serverOrigin(ctx: AppContext, request: FastifyRequest): string {
   return ctx.config.baseUrl ? new URL(ctx.config.baseUrl).origin : `${request.protocol}://${request.host}`;
 }
 
-export function redirectUri(ctx: AppContext, request: FastifyRequest): string {
-  return `${serverOrigin(ctx, request)}${CALLBACK_PATH}`;
+export function redirectUri(ctx: AppContext, request: FastifyRequest, kind?: SsoKind): string {
+  return `${serverOrigin(ctx, request)}${kind === 'apple' ? APPLE_CALLBACK_PATH : CALLBACK_PATH}`;
 }
 
 export function fieldError(field: string, key = 'validation.invalid_format'): AppError {
@@ -99,12 +124,14 @@ export function microsoftIssuer(tenant: string | null): string {
   return `${MICROSOFT_ORIGIN}/${tenant ?? MICROSOFT_ANY_TENANT}/v2.0`;
 }
 
-/** Where a new provider signs people in: fixed for Google, from the tenant for Microsoft. */
+/** Where a new provider signs people in: fixed for Google and GitHub, from the tenant for Microsoft. */
 export function placement(
   kind: SsoKind,
   input: { issuer?: string | undefined; tenant?: string | undefined },
 ): { issuer: string; tenant: string | null } {
+  if (kind === 'apple') return { issuer: APPLE_ISSUER, tenant: null };
   if (kind === 'google') return { issuer: GOOGLE_ISSUER, tenant: null };
+  if (kind === 'github') return { issuer: GITHUB_ISSUER, tenant: null };
   if (kind === 'microsoft') {
     const tenant = normalTenant(input.tenant);
     return { issuer: microsoftIssuer(tenant), tenant };
@@ -155,6 +182,9 @@ export function providerView(
     tenant: row.tenant,
     clientId: row.client_id,
     hasSecret: Boolean(row.sealed_secret),
+    ...(row.kind === 'apple' && row.apple_team_id && row.apple_key_id
+      ? { appleTeamId: row.apple_team_id, appleKeyId: row.apple_key_id }
+      : {}),
     allowedDomains: row.allowed_domains,
     autoCreate: row.auto_create,
     linkByEmail: row.link_by_email,
@@ -187,6 +217,20 @@ export async function enabledProvider(
   const result = await query<ProviderRow>(
     db,
     sql`SELECT * FROM ${providersTable(schemas)} WHERE id = ${providerId} AND enabled`,
+  );
+  return result.rows[0] ?? null;
+}
+
+/** Serializes provider edits and sign-ins while letting foreign keys reference the provider. */
+export async function lockProvider(
+  db: Queryable,
+  schemas: DataSchemas,
+  providerId: string,
+  orgId: string,
+): Promise<ProviderRow | null> {
+  const result = await query<ProviderRow>(
+    db,
+    sql`SELECT * FROM ${providersTable(schemas)} WHERE id = ${providerId} AND org_id = ${orgId} FOR NO KEY UPDATE`,
   );
   return result.rows[0] ?? null;
 }

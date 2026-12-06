@@ -1,118 +1,106 @@
+@import './ChoiceField.css';
+
 @layer rio.components {
   .rio-switch {
-    display: block;
-    color: var(--rio-text);
-    font-size: var(--rio-text-md);
-    line-height: var(--rio-leading-normal);
-  }
-
-  /* The row is the label, so the switch can be turned from its text as well as its track. */
-  .rio-switch__control {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--rio-space-2);
-    max-inline-size: 100%;
-    min-block-size: var(--rio-control-height-sm);
-    cursor: pointer;
-    user-select: none;
+    --rio-choice-width: var(--rio-c-switch-track-size-inline, var(--rio-space-8));
+    --rio-choice-height: var(--rio-c-switch-track-size-block, var(--rio-space-4));
+    --rio-choice-outline: var(--rio-c-switch-focus-outline, 2px solid var(--rio-aa-focus));
+    --rio-choice-outline-offset: var(--rio-c-switch-focus-offset, 2px);
   }
 
   .rio-switch__track {
-    position: relative;
-    flex: none;
-    inline-size: var(--rio-space-8);
-    block-size: var(--rio-space-4);
-    border: 1px solid var(--rio-aa-border);
-    border-radius: calc(var(--rio-space-4) / 2);
-    background-color: var(--rio-surface);
+    border: var(--rio-c-switch-off-track-edge, 1px solid var(--rio-aa-border));
+    border-radius: var(--rio-c-switch-off-track-radius, calc(var(--rio-space-4) / 2));
+    background-color: var(--rio-c-switch-off-track-fill, var(--rio-surface));
+    --rio-choice-shadow: var(--rio-c-switch-off-track-shadow, 0 0 transparent);
+    background-image: var(--rio-c-switch-off-track-motif, none);
+  }
+
+  .rio-switch__thumb {
+    --rio-thumb-width: var(--rio-c-switch-off-thumb-size-inline, var(--rio-space-3));
+    --rio-thumb-height: var(--rio-c-switch-off-thumb-size-block, var(--rio-space-3));
+    --rio-thumb-inset: max(
+      0px,
+      calc(
+        (var(--rio-choice-height) - var(--rio-thumb-height)) / 2 - var(--rio-c-switch-track-edge-width, 1px)
+      )
+    );
+
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--rio-c-switch-off-thumb-offset, var(--rio-thumb-inset));
+    inline-size: var(--rio-thumb-width);
+    block-size: var(--rio-thumb-height);
+    margin-block: auto;
+    border: var(--rio-c-switch-off-thumb-edge, 0 solid transparent);
+    border-inline-end: var(
+      --rio-c-switch-off-thumb-edge-inline-end,
+      var(--rio-c-switch-off-thumb-edge, 0 solid transparent)
+    );
+    border-radius: var(--rio-c-switch-off-thumb-radius, 50%);
+    background-color: var(--rio-c-switch-off-thumb-fill, var(--rio-aa-text));
+    background-image: var(--rio-c-switch-off-thumb-motif, none);
+    box-shadow: var(--rio-c-switch-off-thumb-shadow, none);
+    clip-path: var(--rio-c-switch-off-thumb-clip, none);
     transition:
+      inset-inline-start var(--rio-duration-fast) var(--rio-ease-standard),
       background-color var(--rio-duration-fast) var(--rio-ease-standard),
-      border-color var(--rio-duration-fast) var(--rio-ease-standard),
       box-shadow var(--rio-duration-fast) var(--rio-ease-standard);
   }
 
-  /* Sliding the logical inset instead of a transform keeps the travel direction correct in
-     right-to-left layouts, and the duration token drops to zero for reduced motion. */
-  .rio-switch__thumb {
-    position: absolute;
-    inset-block-start: 1px;
-    inset-inline-start: 1px;
-    inline-size: var(--rio-space-3);
-    block-size: var(--rio-space-3);
-    border-radius: 50%;
-    background-color: var(--rio-aa-text-muted);
-    transition:
-      inset-inline-start var(--rio-duration-fast) var(--rio-ease-standard),
-      background-color var(--rio-duration-fast) var(--rio-ease-standard);
+  .rio-switch__control[data-selected] .rio-switch__track {
+    background-color: var(--rio-c-switch-on-track-fill, var(--rio-accent));
+    background-image: var(--rio-c-switch-on-track-motif, none);
+    --rio-choice-shadow: var(
+      --rio-c-switch-on-track-shadow,
+      var(--rio-c-switch-off-track-shadow, 0 0 transparent)
+    );
   }
 
-  .rio-switch__control[data-selected] .rio-switch__track {
-    border-color: var(--rio-accent);
-    background-color: var(--rio-accent);
+  .rio-switch__control[data-selected]:not([data-invalid]) .rio-switch__track {
+    border-color: var(--rio-c-switch-on-track-edge-color, var(--rio-aa-border));
   }
 
   .rio-switch__control[data-selected] .rio-switch__thumb {
-    /* The full inner width minus the thumb and the 1px gap it keeps from the end edge. */
-    inset-inline-start: calc(100% - var(--rio-space-3) - 1px);
-    background-color: var(--rio-aa-on-accent);
+    inset-inline-start: calc(
+      100% - var(--rio-thumb-width) - var(--rio-c-switch-on-thumb-offset, var(--rio-thumb-inset))
+    );
+    border: var(--rio-c-switch-on-thumb-edge, var(--rio-c-switch-off-thumb-edge, 0 solid transparent));
+    border-inline-start: var(
+      --rio-c-switch-on-thumb-edge-inline-start,
+      var(--rio-c-switch-on-thumb-edge, var(--rio-c-switch-off-thumb-edge, 0 solid transparent))
+    );
+    background-color: var(--rio-c-switch-on-thumb-fill, var(--rio-aa-on-accent));
+    background-image: var(--rio-c-switch-on-thumb-motif, var(--rio-c-switch-off-thumb-motif, none));
+    box-shadow: var(--rio-c-switch-on-thumb-shadow, var(--rio-c-switch-off-thumb-shadow, none));
   }
 
-  /* Hover and press tint the track without replacing its fill, so every theme keeps working. */
-  .rio-switch__control[data-hovered] .rio-switch__track {
-    background-image: linear-gradient(var(--rio-hover), var(--rio-hover));
-  }
-
-  .rio-switch__control[data-pressed] .rio-switch__track {
-    background-image: linear-gradient(var(--rio-pressed), var(--rio-pressed));
-  }
-
-  .rio-switch__control[data-focus-visible] .rio-switch__track {
-    box-shadow: var(--rio-focus-ring);
-  }
-
-  .rio-switch__control[data-invalid] .rio-switch__track {
-    border-color: var(--rio-aa-danger-text);
-  }
-
-  /* Supporting text retains its generated foreground when the control is disabled. */
-  .rio-switch[data-disabled] .rio-switch__control {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  .rio-switch[data-readonly] .rio-switch__control {
-    cursor: default;
-  }
-
-  /* Help text lines up under the label instead of under the track. */
   .rio-switch .rio-description,
   .rio-switch .rio-field-error {
-    margin-inline-start: calc(var(--rio-space-8) + var(--rio-space-2));
+    margin-inline-start: calc(var(--rio-choice-width) + var(--rio-space-2));
   }
 
   @media (forced-colors: active) {
     .rio-switch__track {
       border-color: ButtonText;
-      background-color: Field;
+      background: Field;
     }
 
-    .rio-switch__thumb {
-      background-color: ButtonText;
-    }
-
-    .rio-switch__control[data-selected] .rio-switch__track {
+    .rio-switch__control[data-selected]:not([data-invalid]) .rio-switch__track {
       border-color: Highlight;
-      background-color: Highlight;
+      background: Highlight;
+    }
+
+    .rio-switch__control .rio-switch__thumb {
+      border-color: Field;
+      background: ButtonText;
+      box-shadow: none;
+      clip-path: none;
     }
 
     .rio-switch__control[data-selected] .rio-switch__thumb {
-      background-color: HighlightText;
-    }
-
-    /* Forced colors drops box shadows, so the focus ring needs a real outline. */
-    .rio-switch__control[data-focus-visible] .rio-switch__track {
-      outline: 2px solid CanvasText;
-      outline-offset: 2px;
+      border-color: Highlight;
+      background: HighlightText;
     }
   }
 }

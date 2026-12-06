@@ -9,4 +9,6 @@ export const IMPORT_PLATFORMS = [
   'notion',
   'monday',
   'smartsheet',
+  'access',
+  'filemaker',
 ] as const;

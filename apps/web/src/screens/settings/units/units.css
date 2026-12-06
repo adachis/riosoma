@@ -54,6 +54,10 @@
     justify-content: start;
   }
 
+  .rio-units__grow.rio-button::before {
+    inset: 0;
+  }
+
   .rio-units__grow > .rio-button__content {
     min-inline-size: 0;
     max-inline-size: 100%;

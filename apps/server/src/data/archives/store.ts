@@ -3,6 +3,7 @@ import { gunzip as gunzipCallback, gzip as gzipCallback } from 'node:zlib';
 import {
   DatabaseArchive,
   SnapshotSettings,
+  normalizeDatabaseArchiveThemes,
   type CopyKind,
   type CopyProgress,
   type CopyReport,
@@ -28,7 +29,9 @@ export async function compress(archive: DatabaseArchive): Promise<Buffer> {
 
 /** Reads a stored archive back, checked against the contract. */
 export async function decompress(bytes: Buffer): Promise<DatabaseArchive> {
-  return DatabaseArchive.parse(JSON.parse((await gunzip(bytes)).toString('utf8')));
+  return DatabaseArchive.parse(
+    normalizeDatabaseArchiveThemes(JSON.parse((await gunzip(bytes)).toString('utf8'))),
+  );
 }
 
 // Snapshots

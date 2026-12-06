@@ -1,7 +1,8 @@
 import type { I18n } from '@lingui/core';
-import { msg } from '@lingui/core/macro';
+import { msg, plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import {
+  isFileImportPlatform,
   isImportDone,
   LIMITS,
   PLATFORM_CLOUD_URLS,
@@ -32,7 +33,17 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../../api';
 import { serverMessage } from '../../../messages/useServerMessage';
 import { ImportState } from '../airtable/AirtableImportDialog';
-import { cancelImport, listBases, recentImports, startImport, watchImport, previewImport } from './api';
+import {
+  cancelImport,
+  listBases,
+  previewFileImport,
+  previewImport,
+  recentImports,
+  startFileImport,
+  startImport,
+  uploadPlatformFile,
+  watchImport,
+} from './api';
 import '../airtable/AirtableImport.css';
 import { taskFieldNames } from './taskFieldNames';
 import { PlatformPreviewView } from './PlatformPreview';
@@ -104,9 +115,13 @@ function failure(i18n: I18n, thrown: unknown): string {
 export function PlatformImportDialog({ platform, onClose, onOpen }: PlatformImportDialogProps) {
   const { t, i18n } = useLingui();
   const product = PLATFORM_NAMES[platform];
+  const filePlatform = isFileImportPlatform(platform);
   const values = { platform, product };
   const [step, setStep] = useState<Step>({ kind: 'connect' });
-  const [address, setAddress] = useState<string>(PLATFORM_CLOUD_URLS[platform]);
+  const [address, setAddress] = useState<string>(PLATFORM_CLOUD_URLS[platform] ?? '');
+  const [tableFiles, setTableFiles] = useState<File[]>([]);
+  const [ddrFile, setDdrFile] = useState<File | null>(null);
+  const [uploadId, setUploadId] = useState<string | null>(null);
   const fieldNames = {
     parent: t({ id: 'import.smartsheet.parent', message: 'Parent row' }),
     attachments: t({ id: 'import.smartsheet.attachments', message: 'Attachments' }),
@@ -151,6 +166,7 @@ export function PlatformImportDialog({ platform, onClose, onOpen }: PlatformImpo
   const ready =
     platformAddressProblem(address) === null &&
     (withPassword ? Boolean(email.trim() && password) : Boolean(token.trim()));
+  const fileReady = platform === 'access' ? tableFiles.length === 1 : tableFiles.length > 0;
 
   const show = (job: PlatformImport) => {
     version.current = job.version;
@@ -245,7 +261,66 @@ export function PlatformImportDialog({ platform, onClose, onOpen }: PlatformImpo
     }
   }
 
+  async function uploadAndPreview() {
+    if (!filePlatform || !fileReady || busy) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      let nextUploadId: string | undefined;
+      let suggestedName = '';
+      for (const file of tableFiles) {
+        const uploaded = await uploadPlatformFile(platform, file, {
+          ...(nextUploadId ? { uploadId: nextUploadId } : {}),
+          role: platform === 'access' ? 'database' : 'table',
+        });
+        nextUploadId = uploaded.uploadId;
+        if (!suggestedName) suggestedName = uploaded.name;
+      }
+      if (platform === 'filemaker' && ddrFile && nextUploadId) {
+        const uploaded = await uploadPlatformFile(platform, ddrFile, {
+          uploadId: nextUploadId,
+          role: 'ddr',
+        });
+        suggestedName = uploaded.name || suggestedName;
+      }
+      if (!nextUploadId) return;
+      const result = await previewFileImport(platform, {
+        uploadId: nextUploadId,
+        fieldNames: importFieldNames(),
+      });
+      setUploadId(nextUploadId);
+      if (!named && suggestedName) setName(suggestedName.slice(0, LIMITS.nameLength));
+      setStep({ kind: 'preview', bases: [], preview: result });
+    } catch (thrown) {
+      setError(reason(thrown));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function begin() {
+    if (filePlatform) {
+      if (!uploadId || busy) return;
+      setBusy(true);
+      setError(undefined);
+      try {
+        const started = await startFileImport(platform, {
+          uploadId,
+          fieldNames: importFieldNames(),
+          ...(name.trim() ? { name: name.trim() } : {}),
+          viewName: t({ id: 'import.airtable.viewName', message: 'Grid view' }),
+        });
+        setTableFiles([]);
+        setDdrFile(null);
+        setUploadId(null);
+        show(started);
+      } catch (thrown) {
+        setError(reason(thrown));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     if (!baseId || busy) return;
     setBusy(true);
     setError(undefined);
@@ -285,6 +360,9 @@ export function PlatformImportDialog({ platform, onClose, onOpen }: PlatformImpo
     setStep({ kind: 'connect' });
     setError(undefined);
     setFieldErrors({});
+    setTableFiles([]);
+    setDdrFile(null);
+    setUploadId(null);
     setNamed(false);
     setName('');
   }
@@ -308,7 +386,119 @@ export function PlatformImportDialog({ platform, onClose, onOpen }: PlatformImpo
     >
       <Dialog hideCloseButton>
         <DialogTitle>{title}</DialogTitle>
-        {step.kind === 'connect' ? (
+        {step.kind === 'connect' && filePlatform ? (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void uploadAndPreview();
+            }}
+          >
+            <DialogBody className="rio-airtable-import__body">
+              <p>
+                {platform === 'access'
+                  ? t({
+                      id: 'import.access.intro',
+                      message:
+                        'Riosoma reads Microsoft Access (.accdb and .mdb) files directly without Microsoft Access installed.  System tables and linked external tables stay in Access.',
+                    })
+                  : t({
+                      id: 'import.filemaker.intro',
+                      message:
+                        'Export each table from FileMaker as FMPXMLRESULT XML, plus an optional Database Design Report XML for relationships and value lists.',
+                    })}
+              </p>
+              {platform === 'access' ? (
+                <label className="rio-airtable-import__file">
+                  <span>
+                    {t({
+                      id: 'import.access.fileLabel',
+                      message: 'Access database file (.accdb or .mdb)',
+                    })}
+                  </span>
+                  <input
+                    type="file"
+                    accept=".accdb,.mdb"
+                    disabled={busy}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      setTableFiles(file ? [file] : []);
+                      setUploadId(null);
+                      setError(undefined);
+                    }}
+                  />
+                </label>
+              ) : (
+                <>
+                  <label className="rio-airtable-import__file">
+                    <span>
+                      {t({
+                        id: 'import.filemaker.tablesLabel',
+                        message: 'Table XML exports (FMPXMLRESULT)',
+                      })}
+                    </span>
+                    <input
+                      type="file"
+                      accept=".xml,text/xml,application/xml"
+                      multiple
+                      disabled={busy}
+                      onChange={(event) => {
+                        setTableFiles(Array.from(event.target.files ?? []));
+                        setUploadId(null);
+                        setError(undefined);
+                      }}
+                    />
+                  </label>
+                  <label className="rio-airtable-import__file">
+                    <span>
+                      {t({
+                        id: 'import.filemaker.ddrLabel',
+                        message: 'Database Design Report XML (optional)',
+                      })}
+                    </span>
+                    <input
+                      type="file"
+                      accept=".xml,text/xml,application/xml"
+                      disabled={busy}
+                      onChange={(event) => {
+                        setDdrFile(event.target.files?.[0] ?? null);
+                        setUploadId(null);
+                        setError(undefined);
+                      }}
+                    />
+                  </label>
+                </>
+              )}
+              {tableFiles.length ? (
+                <p>
+                  {ddrFile
+                    ? t({
+                        id: 'import.platform.filesSelectedWithDdr',
+                        message: `${plural(tableFiles.length, {
+                          one: '# table file and a Database Design Report selected',
+                          other: '# table files and a Database Design Report selected',
+                        })}: ${[...tableFiles, ddrFile].map((file) => file.name).join(', ')}`,
+                      })
+                    : t({
+                        id: 'import.platform.filesSelected',
+                        message: `${plural(tableFiles.length, {
+                          one: '# file selected',
+                          other: '# files selected',
+                        })}: ${tableFiles.map((file) => file.name).join(', ')}`,
+                      })}
+                </p>
+              ) : null}
+              {error ? <Banner tone="danger">{error}</Banner> : null}
+            </DialogBody>
+            <DialogFooter>
+              <Button onPress={onClose} isDisabled={busy}>
+                {t({ id: 'import.airtable.cancel', message: 'Cancel' })}
+              </Button>
+              <Button type="submit" variant="primary" isPending={busy} isDisabled={!fileReady}>
+                {t({ id: 'import.platform.preview', message: 'Preview' })}
+              </Button>
+            </DialogFooter>
+          </form>
+        ) : step.kind === 'connect' ? (
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -545,10 +735,27 @@ export function PlatformImportDialog({ platform, onClose, onOpen }: PlatformImpo
           <>
             <DialogBody className="rio-airtable-import__body">
               <PlatformPreviewView platform={platform} preview={step.preview} />
+              {filePlatform ? (
+                <TextField
+                  label={t({ id: 'import.airtable.name', message: 'Database name' })}
+                  value={name}
+                  maxLength={LIMITS.nameLength}
+                  isDisabled={busy}
+                  onChange={(value) => {
+                    setName(value);
+                    setNamed(true);
+                  }}
+                />
+              ) : null}
               {error ? <Banner tone="danger">{error}</Banner> : null}
             </DialogBody>
             <DialogFooter>
-              <Button onPress={() => setStep({ kind: 'base', bases: step.bases })} isDisabled={busy}>
+              <Button
+                onPress={() =>
+                  setStep(filePlatform ? { kind: 'connect' } : { kind: 'base', bases: step.bases })
+                }
+                isDisabled={busy}
+              >
                 {t({ id: 'import.airtable.back', message: 'Back' })}
               </Button>
               <Button variant="primary" isPending={busy} onPress={() => void begin()}>

@@ -47,7 +47,7 @@ class FontPolicyTests(unittest.TestCase):
 
     def test_canonical_alias_does_not_need_a_duplicate_stylesheet(self):
         self.assertIsNone(font_policy.stylesheet_url('jmds'))
-        self.assertIn('family=Roboto', font_policy.stylesheet_url('industrial-retrofuturism'))
+        self.assertIn('family=Roboto', font_policy.stylesheet_url('industrial'))
 
 
 if __name__ == '__main__':

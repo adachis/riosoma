@@ -1,11 +1,18 @@
 import { Menu, MenuItem, MenuTrigger } from '../../shell/menu';
-import { faCloudArrowDown, faFileArrowUp, faPlus, faTrashCan } from '@fortawesome/free-solid-svg-icons';
+import {
+  faCloudArrowDown,
+  faFileArrowUp,
+  faPlus,
+  faTableCells,
+  faTrashCan,
+} from '@fortawesome/free-solid-svg-icons';
 import type { MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { IMPORT_PLATFORMS, type DatabaseSummary, type ImportPlatform } from '@riosoma/contracts';
 import { Banner, Button, Heading, Spinner } from '@riosoma/ui';
 import { useMinuteClock } from '../../relative-time';
+import { usePhone } from '../../shell/useMediaQuery';
 import { DatabaseCard } from './DatabaseCard';
 import { HomeList } from './HomeList';
 import { navigateOnPlainClick } from '../database/shell/navigation';
@@ -23,6 +30,8 @@ const TOOLS: Readonly<Record<ImportPlatform, MessageDescriptor>> = {
   notion: msg({ id: 'import.platform.tool.notion', message: 'Notion' }),
   monday: msg({ id: 'import.platform.tool.monday', message: 'monday.com' }),
   smartsheet: msg({ id: 'import.platform.tool.smartsheet', message: 'Smartsheet' }),
+  access: msg({ id: 'import.platform.tool.access', message: 'Microsoft Access' }),
+  filemaker: msg({ id: 'import.platform.tool.filemaker', message: 'FileMaker' }),
 };
 
 export interface DatabaseListProps {
@@ -76,6 +85,10 @@ export function DatabaseList({
   onOpenShared,
 }: DatabaseListProps) {
   const { t, i18n } = useLingui();
+  const phone = usePhone();
+  const trash = t({ id: 'trash.open', message: 'Trash' });
+  const importAirtable = t({ id: 'import.airtable.menu', message: 'Import from Airtable' });
+  const importPlatform = t({ id: 'import.platform.menu', message: 'Import from another tool' });
   const now = useMinuteClock();
   const empty = !loading && !error && databases.length === 0;
   const favorites = databases.filter((database) => database.favorite);
@@ -128,29 +141,28 @@ export function DatabaseList({
     <>
       {onImportAirtable ? (
         <Button
-          icon={faCloudArrowDown}
+          icon={faTableCells}
+          aria-label={importAirtable}
           onPress={onImportAirtable}
           isDisabled={actionsDisabled}
           onHoverStart={() => onPreload?.('airtable')}
           onFocus={() => onPreload?.('airtable')}
         >
-          <Trans id="import.airtable.menu">Import from Airtable</Trans>
+          {phone ? null : importAirtable}
         </Button>
       ) : null}
       {onImportPlatform ? (
         <MenuTrigger>
           <Button
             icon={faCloudArrowDown}
+            aria-label={importPlatform}
             isDisabled={actionsDisabled}
             onHoverStart={() => onPreload?.('platform')}
             onFocus={() => onPreload?.('platform')}
           >
-            <Trans id="import.platform.menu">Import from another tool</Trans>
+            {phone ? null : importPlatform}
           </Button>
-          <Menu
-            aria-label={t({ id: 'import.platform.menu', message: 'Import from another tool' })}
-            onAction={(key) => onImportPlatform(key as ImportPlatform)}
-          >
+          <Menu aria-label={importPlatform} onAction={(key) => onImportPlatform(key as ImportPlatform)}>
             {IMPORT_PLATFORMS.map((platform) => (
               <MenuItem key={platform} id={platform}>
                 {i18n._(TOOLS[platform])}
@@ -187,11 +199,12 @@ export function DatabaseList({
             <Button
               variant="quiet"
               icon={faTrashCan}
+              aria-label={trash}
               onPress={onTrash}
               onHoverStart={() => onPreload?.('trash')}
               onFocus={() => onPreload?.('trash')}
             >
-              <Trans id="trash.open">Trash</Trans>
+              {phone ? null : trash}
             </Button>
           )}
           {empty && !demoEmpty ? null : create}
@@ -203,7 +216,7 @@ export function DatabaseList({
           <Spinner label={t({ id: 'home.loading', message: 'Loading databases' })} size="sm" />
           <div className="rio-database-list__grid" aria-hidden="true">
             {Array.from({ length: 6 }, (_, index) => (
-              <div key={index} className="rio-database-card rio-database-card--placeholder">
+              <div key={index} className="rio-database-card rio-database-card--placeholder rio-card-frame">
                 <span className="rio-database-icon" />
                 <span className="rio-database-card__placeholder-line" />
               </div>

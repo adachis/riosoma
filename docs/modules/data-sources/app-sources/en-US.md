@@ -10,7 +10,7 @@ sections: [sources.app.choose=adding-an-app, sources.app.settings=app-settings, 
 related: [connections, synced-tables]
 ---
 
-An app source connects Riosoma to an app by name.  It supplies the app's object list and reads records for synced tables.  You do not need to write requests or queries.
+An app source connects Riosoma to an app by name.  It lists the app's objects or reports and reads their rows for synced tables.  You do not need to write requests or queries.
 
 ## Adding an app
 
@@ -40,6 +40,14 @@ Once saved, the key stays in secret storage and its value never returns to the f
 
 Enable the client credentials flow in your Salesforce external client app, grant the `api` scope, and select a Run As user with read access to the objects you want.  Copy its consumer key and client secret.  Use your instance's HTTPS address on `my.salesforce.com`, including the full Developer Edition host when applicable.
 
+## Pipedrive records and custom fields
+
+Sign in with a connected Pipedrive account, or use a personal API token from Pipedrive under Personal preferences, API.  Record visibility follows the account's or token owner's permissions and the company plan.  The connection test names inaccessible objects and their requirements, and the wizard offers the objects the sign-in can read.  Projects requires plan or add-on access, and the mailbox requires email sync.  Call logs are limited to those assigned to the token owner.
+
+The source reads people, organizations, deals, leads, activities, products, pipelines, stages, labels, notes, users, file metadata, call logs, goals, projects, tasks, filters, and account configuration such as field definitions, activity types, roles, and permission sets.  Archived deals, leads, and projects are available as separate objects.  Product variations, deal line items, note comments, followers, and other related records are read through their parent lists.  Syncing related records can consume more of the company's daily API budget.
+
+Custom fields appear under `custom_fields` with their Pipedrive display names.  Two fields with the same name get distinct columns using their field keys as suffixes.  Single- and multiple-choice values use the available option labels.  A value with a missing definition or deleted option retains its available API key or value.  A monetary custom field has a separate currency column.  Existing synced tables configured with field keys continue to read the original values.
+
 ## Zoom scopes
 
 Create and activate a Server-to-Server OAuth app.  Copy its account ID, client ID, and client secret.  Grant `user:read:user:admin` for the key test, `user:read:list_users:admin` for Users and meeting discovery, `group:read:list_groups:admin` for Groups, and `meeting:read:list_meetings:admin` for each user's meetings.  The test reports missing scopes even when no objects are available.
@@ -68,6 +76,8 @@ App sources support scheduled copies.  They read records only.  Edits in Riosoma
 
 Intercom’s companies object includes at most 10,000 companies.  Larger workspaces need a separate export for the remaining companies.
 
+Zendesk’s tickets object reads the incremental export, which also returns deleted tickets; Riosoma leaves those out.  Custom ticket fields become columns named by their field titles, and dropdown and multi-select values appear as their option names.  An object the token’s role cannot read is left out and named with the role it needs.
+
 ## When a test fails
 
 The test checks the address, connection, encryption, sign-in, object discovery, and a sample read.  Read the first failed step and its app-specific advice.  Later steps may be skipped until that failure is fixed.
@@ -85,3 +95,20 @@ Xero requests `openid`, `profile`, `email`, `offline_access`, `accounting.invoic
 Connect your QuickBooks Online account, and select the company during consent.  Choose Production for a live company or Sandbox when using development credentials.  Production is the default.  The source reads customers, vendors, employees, items, accounts, invoices, bills, payments, bill payments, estimates, sales receipts, purchase orders, credit memos, journal entries, classes, departments, and tax codes.
 
 QuickBooks Online requests `com.intuit.quickbooks.accounting`, `openid`, `profile`, and `email`.  Intuit's accounting scope allows writes, but Riosoma only sends GET queries to read accounting records.  A refused object is left out with an explanation, and a revoked connection asks you to connect again.  An admin can register the app under {{ui:settings.nav.integrations}}, or an operator can set `RIOSOMA_QUICKBOOKS_CLIENT_ID` and `RIOSOMA_QUICKBOOKS_CLIENT_SECRET`.
+
+### Pipedrive
+
+Connect your Pipedrive account, or keep using a personal API token.  A connected account reads the company's own API host, which Pipedrive names when connecting and can change on a refresh.  Riosoma keeps that host only when it is an `https` address on a real `pipedrive.com` subdomain with no port, path, query, or credentials.
+
+Scopes are fixed on the app at Pipedrive rather than requested while connecting, so an admin grants the read scopes the objects need, such as `deals:read`, `contacts:read`, and `activities:read`.  Objects the scopes do not cover are reported as not allowed while the rest stay readable.  A revoked connection asks you to connect again.  An admin can register the app under {{ui:settings.nav.integrations}}, or an operator can set `RIOSOMA_PIPEDRIVE_CLIENT_ID` and `RIOSOMA_PIPEDRIVE_CLIENT_SECRET`.
+
+### Analytics and advertising reports
+
+Google Analytics 4 and Google Ads offer daily reports as synced tables.  Connect an account or supply the credentials, then choose a ready-made report when you add a synced table.  To define a custom report, load report fields in the source setup, choose dimensions and metrics, and add the report.  For ads, choose a level first.  The setup checks field combinations before adding the report.  The calendar date, the advertising level's identifiers, and any other dimensions form the row key.
+
+The first sync reads the last 30 completed days in the property's or account's time zone by default.  You can set a window of 1 to 365 days.  Subsequent syncs resume from the last successful date with a three-day lookback within that window.  They update matching rows, preserve older days, and can remove rows that disappear within the dates refreshed.  Empty days produce no rows.  Whole-number metrics such as sessions and clicks become number fields.  A value too large to store exactly stops the sync instead of being rounded, and choosing a text field for that metric keeps every digit.  Google Ads amounts converted from micros are stored as exact decimal text, and can be changed to a number field when some rounding is acceptable.  The Google Ads account currency appears in a separate column.
+
+- **Google Analytics 4.**  Enter the numeric property ID and supply a Google service account JSON key with Viewer access to the property, or connect your Google account.  The connected account requests `analytics.readonly`.  Enable the Google Analytics Data API in the Google Cloud project.  Ready-made reports cover sessions and users by channel, page views, events, and conversions.  The `(other)` bucket represents values Google grouped together, and appears when Google supplies a date for it.
+- **Google Ads.**  Enable the Google Ads API in the OAuth client's Google Cloud project.  Connect a Google account with Ads access and list the accessible customer accounts.  You can also supply a legacy developer token.  For access through a manager, enter the manager ID to list its eligible customers.  Riosoma requests the `adwords` scope.  Ready-made reports cover campaigns, ad groups, and search terms.  [Google Ads API access](https://developers.google.com/google-ads/api/docs/api-policy/developer-token)
+
+An administrator can configure the Google Analytics 4 and Google Ads OAuth clients under {{ui:settings.nav.integrations}}.  Register the callback address shown for each connection.  Both use Google's offline consent flow.

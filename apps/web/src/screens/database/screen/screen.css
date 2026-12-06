@@ -12,8 +12,8 @@
     flex: none;
     block-size: 48px;
     min-inline-size: 0;
-    border-block-end: 1px solid var(--rio-border);
-    background: var(--rio-surface);
+    border-block-end: var(--rio-c-rail-toolbar-edge-block-end, 1px solid var(--rio-border));
+    background: var(--rio-c-rail-toolbar-fill, var(--rio-surface));
   }
   .rio-database-controls .rio-db-views {
     flex: 0 1 auto;

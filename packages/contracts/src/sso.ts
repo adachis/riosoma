@@ -1,16 +1,17 @@
 import { z } from 'zod';
 
 /**
- * Single sign-on with OpenID Connect (Google, Microsoft Entra ID, or any standard provider) or with
- * a SAML 2.0 identity provider.
+ * Single sign-on with OpenID Connect (Google, Microsoft Entra ID, or any standard provider),
+ * GitHub OAuth, Sign in with Apple, or a SAML 2.0 identity provider.
  *
  * Admins with the Security role add providers.  People then see a button for each enabled one on
- * the sign-in page.  OpenID Connect sign-in uses the authorization code flow with PKCE, a state
- * value and a nonce bound to the browser by a short-lived cookie, and a callback only on this
- * server's own origin.  SAML sign-in sends an authentication request whose ID is bound to the
- * browser the same way, and accepts only a signed answer to that request at the provider's own
- * Assertion Consumer Service address.  A person is identified by the provider's issuer and subject
- * (for SAML, its entity ID and the `NameID`), never by email alone.  On a first sign-in, the
+ * the sign-in page.  OpenID Connect and GitHub sign-in use the authorization code flow with PKCE
+ * and a state value (plus a nonce for OpenID Connect) bound to the browser by a short-lived cookie,
+ * and a callback only on this server's own origin.  SAML sign-in sends an authentication request
+ * whose ID is bound to the browser the same way, and accepts only a signed answer to that request
+ * at the provider's own Assertion Consumer Service address.  A person is identified by the
+ * provider's issuer and subject (for GitHub, `https://github.com` and the numeric user ID; for
+ * SAML, its entity ID and the `NameID`), never by email alone.  On a first sign-in, the
  * provider's verified email can link an existing account when the provider allows it, and new
  * accounts are created only for allowed email domains when the provider allows that.
  *
@@ -19,6 +20,7 @@ import { z } from 'zod';
  * - `GET /api/auth/sso/:providerId/start?next=` (public) → redirects to an OpenID Connect provider
  * - `GET /api/auth/sso/callback` (public) → signs in and redirects to `next`, or to
  *   `/sign-in?error=<messageKey>` when it can't
+ * - `POST /api/auth/apple/callback` (public) → accepts Apple's form post and redirects like the callback
  * - `GET /api/auth/saml/:providerId/start?next=` (public) → redirects to a SAML identity provider
  * - `POST /api/auth/saml/:providerId/acs` (public) → the Assertion Consumer Service: takes the
  *   identity provider's form post, then redirects the way the callback does
@@ -31,11 +33,11 @@ import { z } from 'zod';
  *   `SamlMetadata`, an identity provider's details read from its metadata (admin, Security area)
  */
 
-export const SSO_KINDS = ['google', 'microsoft', 'oidc', 'saml'] as const;
+export const SSO_KINDS = ['google', 'microsoft', 'github', 'oidc', 'saml', 'apple'] as const;
 export const SsoKind = z.enum(SSO_KINDS);
 export type SsoKind = z.infer<typeof SsoKind>;
 
-/** The kinds that sign in with OpenID Connect */
+/** The providers that use the standard OpenID Connect settings */
 export const OIDC_KINDS = ['google', 'microsoft', 'oidc'] as const;
 export const OidcKind = z.enum(OIDC_KINDS);
 export type OidcKind = z.infer<typeof OidcKind>;
@@ -99,6 +101,21 @@ export const OidcProviderCreate = z.object({
 });
 export type OidcProviderCreate = z.infer<typeof OidcProviderCreate>;
 
+export const GithubProviderCreate = z.object({
+  kind: z.literal('github'),
+  name: Name,
+  clientId: z.string().min(1).max(500),
+  /** Write-only; sealed with the instance key */
+  clientSecret: ClientSecret,
+  allowedDomains: AllowedDomains.default([]),
+  /** Create accounts for new people from allowed domains */
+  autoCreate: z.boolean().default(false),
+  /** Link a first sign-in to an existing account with the same verified email */
+  linkByEmail: z.boolean().default(true),
+  enabled: z.boolean().default(true),
+});
+export type GithubProviderCreate = z.infer<typeof GithubProviderCreate>;
+
 export const SamlProviderCreate = z.object({
   kind: z.literal('saml'),
   /**
@@ -115,7 +132,26 @@ export const SamlProviderCreate = z.object({
 });
 export type SamlProviderCreate = z.infer<typeof SamlProviderCreate>;
 
-export const SsoProviderCreate = z.discriminatedUnion('kind', [OidcProviderCreate, SamlProviderCreate]);
+const AppleId = z
+  .string()
+  .trim()
+  .regex(/^[A-Z0-9]{10}$/);
+
+export const AppleProviderCreate = OidcProviderCreate.omit({ kind: true, issuer: true, tenant: true }).extend(
+  {
+    kind: z.literal('apple'),
+    appleTeamId: AppleId,
+    appleKeyId: AppleId,
+  },
+);
+export type AppleProviderCreate = z.infer<typeof AppleProviderCreate>;
+
+export const SsoProviderCreate = z.discriminatedUnion('kind', [
+  OidcProviderCreate,
+  GithubProviderCreate,
+  SamlProviderCreate,
+  AppleProviderCreate,
+]);
 export type SsoProviderCreate = z.infer<typeof SsoProviderCreate>;
 
 /**
@@ -128,6 +164,8 @@ export const SsoProviderUpdate = z.object({
   tenant: z.string().max(100).optional(),
   clientId: z.string().min(1).max(500).optional(),
   clientSecret: ClientSecret.optional(),
+  appleTeamId: AppleId.optional(),
+  appleKeyId: AppleId.optional(),
   saml: z.object(SamlFields).partial().optional(),
   allowedDomains: AllowedDomains.optional(),
   autoCreate: z.boolean().optional(),
@@ -177,11 +215,13 @@ export interface SsoProvider {
   /** Empty for SAML providers */
   clientId: string;
   hasSecret: boolean;
+  appleTeamId?: string;
+  appleKeyId?: string;
   allowedDomains: string[];
   autoCreate: boolean;
   linkByEmail: boolean;
   enabled: boolean;
-  /** The OpenID Connect callback address to register with a provider, the same for every one */
+  /** The callback address to register with the OpenID Connect provider */
   redirectUri: string;
   createdAt: string;
   /** People who have signed in with it */

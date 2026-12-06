@@ -1,7 +1,8 @@
 @layer rio.components {
   .rio-combobox {
     display: grid;
-    gap: var(--rio-space-1);
+    /* The label keeps the house minimum of air above its input. */
+    gap: var(--rio-space-2);
     color: var(--rio-text);
     font-size: var(--rio-text-md);
   }
@@ -73,13 +74,17 @@
   .rio-combobox__trigger[data-disabled] {
     cursor: not-allowed;
   }
+  /* On phones the frame is exactly as tall as a text field's, which leaves room inside its border for
+     the fingertip-sized chevron button instead of letting the button hang over the edge. */
   @media (max-width: 767px) {
-    .rio-combobox[data-size] .rio-combobox__group,
-    .rio-combobox[data-size] .rio-combobox__trigger {
-      min-block-size: var(--rio-target-primary);
+    .rio-combobox[data-size] .rio-combobox__group {
+      min-block-size: calc(
+        var(--rio-target-primary) + max(var(--rio-space-1), var(--rio-c-field-block-edges, 2px))
+      );
     }
     .rio-combobox[data-size] .rio-combobox__trigger {
       min-inline-size: var(--rio-target-primary);
+      min-block-size: var(--rio-target-primary);
     }
   }
 

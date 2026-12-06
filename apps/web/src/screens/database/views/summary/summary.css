@@ -4,14 +4,15 @@
   .rio-pivot-records {
     display: flex;
     flex-direction: column;
-    gap: var(--rio-space-2);
+    gap: var(--rio-space-4);
     flex: none;
     inline-size: min(22rem, 40%);
     min-block-size: 0;
     padding: var(--rio-space-3);
     overflow-block: auto;
-    border-inline-start: 1px solid var(--rio-border);
-    background: var(--rio-surface);
+    border-inline-start: var(--rio-c-card-panel-edge, var(--rio-c-card-edge, 1px solid var(--rio-border)));
+    background: var(--rio-c-card-panel-fill, var(--rio-c-card-fill, var(--rio-surface)));
+    color: var(--rio-aa-text);
   }
   .rio-chart-view-records__header,
   .rio-pivot-records__header {
@@ -24,8 +25,10 @@
     flex: 1;
     min-inline-size: 0;
     margin: 0;
-    font-size: var(--rio-text-md);
-    font-weight: var(--rio-weight-bold);
+    font-family: var(--rio-c-card-heading-type-font, var(--rio-font-body));
+    font-size: max(var(--rio-text-lg), var(--rio-c-card-heading-type-size, var(--rio-text-md)));
+    font-weight: var(--rio-c-card-heading-type-weight, var(--rio-weight-bold));
+    letter-spacing: var(--rio-c-card-heading-type-tracking, normal);
     overflow-wrap: anywhere;
   }
   .rio-chart-view-records__title:focus-visible,

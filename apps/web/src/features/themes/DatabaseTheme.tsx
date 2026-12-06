@@ -1,6 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useEffect } from 'react';
-import { themeAllowed, type ThemePick } from '@riosoma/contracts';
+import { resolveThemePick, themeAllowed, type ThemePick } from '@riosoma/contracts';
 import { Button, Dialog, DialogBody, DialogFooter, DialogTitle, Modal, toast } from '@riosoma/ui';
 import type { DatabaseSession } from '../../data/types';
 import { anchor } from '../../demos/anchors';
@@ -22,9 +22,10 @@ export function useDatabaseTheme(databaseId: string, theme: ThemePick | null | u
   const { t } = useLingui();
   const session = useSession();
   const allowed = appliedSettings(session)?.allowedThemes;
-  const shown = theme && themeAllowed(theme.id, allowed) ? theme : null;
+  const resolved = theme ? (resolveThemePick(theme) ?? theme) : null;
+  const shown = resolved && themeAllowed(resolved.id, allowed) ? resolved : null;
   useThemeOverride(shown ? { theme: shown.id, scheme: shown.scheme } : null);
-  const blockedId = theme && !shown ? theme.id : null;
+  const blockedId = resolved && !shown ? resolved.id : null;
   useEffect(() => {
     if (!blockedId) return;
     const key = `${databaseId}:${blockedId}`;

@@ -12,6 +12,11 @@ export const PLATFORM_REPORT_MESSAGES: Readonly<Record<string, MessageDescriptor
     message:
       'Some dependency links were left out because the API requires a higher Asana plan.  Accessible tasks and dependency pages were imported.',
   }),
+  'import.platform.report.customFieldsPremium': msg({
+    id: 'import.platform.report.customFieldsPremium',
+    message:
+      'Custom fields were left out because the API requires a higher Asana plan.  Tasks and their other fields were imported.',
+  }),
   'import.platform.report.taskLinksDeferred': msg({
     id: 'import.platform.report.taskLinksDeferred',
     message:
@@ -98,7 +103,7 @@ export const PLATFORM_REPORT_MESSAGES: Readonly<Record<string, MessageDescriptor
   }),
   'import.platform.report.selectExpanded': msg({
     id: 'import.platform.report.selectExpanded',
-    message: 'Added choices for values found in the sheet that were outside the dropdown options.',
+    message: 'Added choices for stored values that were outside the configured list.',
   }),
   'import.platform.report.datetimeText': msg({
     id: 'import.platform.report.datetimeText',
@@ -173,6 +178,15 @@ export const PLATFORM_REPORT_MESSAGES: Readonly<Record<string, MessageDescriptor
   'import.platform.report.primaryText': msg({
     id: 'import.platform.report.primaryText',
     message: 'Holds text here, since it names each record and a field of its type can’t.',
+  }),
+  'import.platform.report.primaryShortened': msg({
+    id: 'import.platform.report.primaryShortened',
+    message:
+      'Names each record with the text cut to {max} characters, since a name can’t be longer.  The full text stays in its long text field.',
+  }),
+  'import.platform.report.primaryCut': msg({
+    id: 'import.platform.report.primaryCut',
+    message: 'Names each record with the text cut to {max} characters, since a name can’t be longer.',
   }),
   'import.platform.report.tooManyFields': msg({
     id: 'import.platform.report.tooManyFields',
@@ -561,6 +575,43 @@ export const PLATFORM_REPORT_MESSAGES: Readonly<Record<string, MessageDescriptor
   'import.platform.report.tooManyChoices': msg({
     id: 'import.platform.report.tooManyChoices',
     message: 'Select values came across as text because this field has more than {max} choices.',
+  }),
+  'import.platform.report.accessSystemTablesSkipped': msg({
+    id: 'import.platform.report.accessSystemTablesSkipped',
+    message:
+      '{count, plural, one {# system table (MSys*) was skipped.} other {# system tables (MSys*) were skipped.}}',
+  }),
+  'import.platform.report.accessLinkedTablesSkipped': msg({
+    id: 'import.platform.report.accessLinkedTablesSkipped',
+    message:
+      '{count, plural, one {# linked external table was skipped: {tables}.} other {# linked external tables were skipped: {tables}.}}',
+  }),
+  'import.platform.report.accessCompositeRelationships': msg({
+    id: 'import.platform.report.accessCompositeRelationships',
+    message:
+      '{count, plural, one {# multi-column relationship stayed in Access because links match one column.} other {# multi-column relationships stayed in Access because links match one column.}}',
+  }),
+  'import.platform.report.accessOleSkipped': msg({
+    id: 'import.platform.report.accessOleSkipped',
+    message: 'Skipped because Access OLE Object binary wrappers are not supported.',
+  }),
+  'import.platform.report.numberPrecisionText': msg({
+    id: 'import.platform.report.numberPrecisionText',
+    message: 'Kept the original values as text because numbers could not preserve their range or precision.',
+  }),
+  'import.platform.report.filemakerRelationshipsOutside': msg({
+    id: 'import.platform.report.filemakerRelationshipsOutside',
+    message:
+      '{count, plural, one {# relationship referencing tables outside the uploaded exports was skipped.} other {# relationships referencing tables outside the uploaded exports were skipped.}}',
+  }),
+  'import.platform.report.filemakerRepeatingText': msg({
+    id: 'import.platform.report.filemakerRepeatingText',
+    message: 'Repeating field values came across as text so every repetition is preserved.',
+  }),
+  'import.platform.report.filemakerContainerText': msg({
+    id: 'import.platform.report.filemakerContainerText',
+    message:
+      'Container fields came across as text references because FMPXMLRESULT exports do not embed file bytes.',
   }),
 };
 

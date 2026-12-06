@@ -1,4 +1,4 @@
-import { isRecordObject, valueAt } from '../rest/records.js';
+import { ChoiceList, isRecordObject, valueAt } from '../rest/records.js';
 import { ConnectorError } from '../types.js';
 import type { AppObject } from './types.js';
 
@@ -29,8 +29,16 @@ export function fieldLabels(document: unknown, values: Values): Map<string, stri
       fields.set(id, name.trim());
     }
   }
+  return uniqueFieldNames(fields, reserved, 255 - values.member.length - 1);
+}
+
+function uniqueFieldNames(
+  fields: ReadonlyMap<string, string>,
+  reserved: Set<string>,
+  maximum: number,
+  unavailable: (name: string) => boolean = () => false,
+): Map<string, string> {
   const counts = new Map<string, number>();
-  const maximum = 255 - values.member.length - 1;
   for (const name of fields.values()) {
     const shortened = name.slice(0, maximum);
     counts.set(shortened, (counts.get(shortened) ?? 0) + 1);
@@ -39,7 +47,7 @@ export function fieldLabels(document: unknown, values: Values): Map<string, stri
   for (const [id, name] of [...fields].sort(([a], [b]) => a.localeCompare(b))) {
     let candidate = name.slice(0, maximum);
     let attempt = 0;
-    while (reserved.has(candidate) || (counts.get(candidate) ?? 0) > 1) {
+    while (reserved.has(candidate) || unavailable(candidate) || (counts.get(candidate) ?? 0) > 1) {
       const suffix = attempt++ === 0 ? ` (${id})` : ` (${id}, ${attempt})`;
       candidate = name.slice(0, Math.max(0, maximum - suffix.length)) + suffix;
     }
@@ -47,6 +55,113 @@ export function fieldLabels(document: unknown, values: Values): Map<string, stri
     result.set(id, candidate);
   }
   return result;
+}
+
+/** Retain the raw value when its option has been removed since the record was saved. */
+function optionLabel(value: unknown, options: ReadonlyMap<string, string>): unknown {
+  if (typeof value === 'number' || typeof value === 'string') return options.get(String(value)) ?? value;
+  if (isRecordObject(value)) return options.get(String(value.id)) ?? value.label ?? value.id ?? null;
+  return value;
+}
+
+function setLabels(value: unknown, options: ReadonlyMap<string, string>): unknown {
+  const ids = typeof value === 'string' ? value.split(',').map((id) => id.trim()) : value;
+  if (Array.isArray(ids)) return ChoiceList.from(ids.map((id) => optionLabel(id, options)));
+  const label = optionLabel(ids, options);
+  return typeof label === 'string' ? new ChoiceList([label], label) : label;
+}
+
+/** The list of definitions fixes column names before records arrive and keeps missing fields readable. */
+export function customFieldProjection(
+  member: string,
+  rule: NonNullable<Values['customFields']>,
+  definitions: readonly unknown[],
+  requestedColumns?: ReadonlySet<string>,
+) {
+  const pattern = new RegExp(rule.pattern);
+  const isFieldKey = (id: string) => /^[a-z0-9_]+$/i.test(id) && pattern.test(id.split('_', 1)[0]!);
+  const stableMember = `${member}_by_id`;
+  const legacyPrefix = `${member}.`;
+  // The original label cannot identify a field after it has been renamed or reused.
+  for (const column of requestedColumns ?? []) {
+    if (column.startsWith(legacyPrefix) && !isFieldKey(column.slice(legacyPrefix.length)))
+      throw new ConnectorError('sources.app.pipedrive.legacyCustomField', undefined, { column });
+  }
+  const names = new Map<string, string>();
+  const fields = new Map<string, { type: unknown; options: Map<string, string>; parts: string[] }>();
+  for (const definition of definitions) {
+    const id = valueAt(definition, rule.id);
+    if (typeof id !== 'string' || !pattern.test(id)) continue;
+    if (fields.has(id)) throw new ConnectorError('sources.app.discovery');
+    const label = valueAt(definition, rule.name);
+    if (typeof label !== 'string' || !label.trim()) continue;
+    const type = valueAt(definition, 'field_type');
+    const options = new Map<string, string>();
+    const rawOptions = valueAt(definition, 'options');
+    if (Array.isArray(rawOptions))
+      for (const option of rawOptions) {
+        const id = valueAt(option, 'id');
+        const label = valueAt(option, 'label');
+        if ((typeof id === 'number' || typeof id === 'string') && typeof label === 'string')
+          options.set(String(id), label);
+      }
+    const subfields = valueAt(definition, 'subfields');
+    const parts = new Set<string>(type === 'monetary' ? ['currency'] : []);
+    if (Array.isArray(subfields))
+      for (const subfield of subfields) {
+        const code = valueAt(subfield, 'field_code');
+        if (typeof code === 'string' && /^[a-z][a-z0-9_]*$/.test(code) && code !== 'value') parts.add(code);
+      }
+    names.set(id, label.trim());
+    for (const part of parts) names.set(`${id}_${part}`, `${label.trim()} (${part})`);
+    fields.set(id, { type, options, parts: [...parts] });
+  }
+  const labels = new Map(
+    [...uniqueFieldNames(names, new Set(), 255 - member.length - 1, isFieldKey)].map(([id, label]) => [
+      `${stableMember}.${id}`,
+      `${member}.${label}`,
+    ]),
+  );
+  return Object.assign(
+    (record: unknown): unknown => {
+      if (!isRecordObject(record)) throw new ConnectorError('sources.app.records');
+      const native = { ...record };
+      const custom = new Map<string, unknown>();
+      const legacy: Array<[string, unknown]> = [];
+      const raw = rule.atRoot ? record : record[member];
+      if (isRecordObject(raw))
+        for (const [id, value] of Object.entries(raw)) {
+          if (!rule.atRoot || isFieldKey(id)) {
+            custom.set(id, value);
+            if (rule.atRoot) delete native[id];
+            // Saved tables can still request raw values without exposing duplicate columns.
+            if (requestedColumns?.has(`${member}.${id}`)) legacy.push([id, value]);
+          }
+        }
+      for (const [id, { type, options, parts }] of fields) {
+        const value = custom.get(id);
+        if (type === 'enum') custom.set(id, optionLabel(value, options));
+        else if (type === 'set') custom.set(id, setLabels(value, options));
+        else if (parts.length) {
+          custom.set(id, isRecordObject(value) && Object.hasOwn(value, 'value') ? value.value : value);
+          for (const part of parts) {
+            const key = `${id}_${part}`;
+            custom.set(key, isRecordObject(value) ? (value[part] ?? custom.get(key)) : custom.get(key));
+          }
+        }
+      }
+      if (custom.size)
+        native[stableMember] = Object.fromEntries([...custom].map(([id, value]) => [id, value ?? null]));
+      if (legacy.length) native[member] = Object.fromEntries(legacy);
+      else if (custom.size || native[member] == null) delete native[member];
+      return native;
+    },
+    {
+      columns: [...labels.keys()],
+      labels,
+      isCustomColumn: (name: string) => name.startsWith(`${stableMember}.`) || name.startsWith(legacyPrefix),
+    },
+  );
 }
 
 const TEXT_BLOCKS = new Set([

@@ -1,7 +1,7 @@
 {
   "connector": "cosmosdb",
-  "version": "0.95.0",
-  "date": "2026-11-26T03:40:29.139Z",
+  "version": "0.96.0-rc.1",
+  "date": "2026-12-05T19:59:14.528Z",
   "serverVersionTested": "Cosmos DB API 2018-12-31",
   "capabilitiesPassed": [
     "describe",

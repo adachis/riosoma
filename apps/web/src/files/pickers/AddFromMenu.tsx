@@ -225,7 +225,7 @@ export function AddFromMenu({
           {t({ id: 'files.screen.failed', message: 'The screen capture didn’t work.  Try again.' })}
         </Banner>
       )}
-      {(open === 'dropbox' || open === 'box') && (
+      {(open === 'dropbox' || open === 'box' || open === 'microsoft-onedrive') && (
         <DrivePicker provider={open} locale={locale} onPick={onPicks} onClose={close} />
       )}
       {open === 'google' && <GooglePicker locale={locale} onPick={onPicks} onClose={close} />}

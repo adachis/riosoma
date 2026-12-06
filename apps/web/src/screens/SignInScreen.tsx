@@ -42,6 +42,7 @@ import { secondStepQuery } from './mfa/secondStep';
 import { errorInfo } from './setup/useSetup';
 import { SsoSignIn } from './SsoSignIn';
 import './setup/SetupScreen.css';
+import './sign-in.css';
 import './mfa/mfa.css';
 
 type Mode = 'password' | 'link' | 'linkSent';

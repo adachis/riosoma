@@ -1,6 +1,6 @@
 import { i18n } from '@lingui/core';
 import { I18nProvider } from '@lingui/react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
@@ -129,6 +129,42 @@ describe('Modal', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
     await userEvent.keyboard('{Escape}');
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open' }));
+  });
+
+  it('keeps the local scheme through the portal and releases the scroll lock on close', async () => {
+    function Harness({ scheme }: { scheme: string }) {
+      const [open, setOpen] = useState(false);
+      return (
+        <div data-testid="scope" data-scheme={scheme} dir="rtl">
+          <Button onPress={() => setOpen(true)}>Open</Button>
+          <Modal isOpen={open} onOpenChange={setOpen}>
+            <Dialog aria-label="Settings">Body</Dialog>
+          </Modal>
+        </div>
+      );
+    }
+    const root = document.documentElement;
+    const overflow = root.style.overflow;
+    const view = (scheme: string) => (
+      <I18nProvider i18n={i18n}>
+        <Harness scheme={scheme} />
+      </I18nProvider>
+    );
+    const { rerender } = render(view('midnight'));
+    const trigger = screen.getByRole('button', { name: 'Open' });
+    await userEvent.click(trigger);
+    expect(screen.getByTestId('scope').contains(scrim())).toBe(false);
+    expect(scrim()?.getAttribute('data-scheme')).toBe('midnight');
+    expect(scrim()?.getAttribute('dir')).toBe('rtl');
+    expect(root.style.overflow).toBe('hidden');
+
+    const dialog = screen.getByRole('dialog');
+    rerender(view('daylight'));
+    await waitFor(() => expect(scrim()?.getAttribute('data-scheme')).toBe('daylight'));
+    expect(document.activeElement).toBe(dialog);
+    await userEvent.keyboard('{Escape}');
+    expect(document.activeElement).toBe(trigger);
+    expect(root.style.overflow).toBe(overflow);
   });
 
   it('ignores a press on the scrim by default', async () => {

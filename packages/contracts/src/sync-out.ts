@@ -116,7 +116,7 @@ export const AirtableTableId = z.string().regex(/^tbl[A-Za-z0-9]{14}$/);
 /** Smartsheet's own numeric ID, kept as text so it is never rounded */
 export const SmartsheetSheetId = z.string().regex(/^[1-9][0-9]{0,15}$/);
 /** Smartsheet keeps each region's accounts apart, so a token works in one region only. */
-export const SMARTSHEET_REGION_IDS = ['us', 'eu', 'au'] as const satisfies ReadonlyArray<
+export const SMARTSHEET_REGION_IDS = ['us', 'eu', 'au', 'gov'] as const satisfies ReadonlyArray<
   keyof typeof SMARTSHEET_REGIONS
 >;
 export const SmartsheetRegion = z.enum(SMARTSHEET_REGION_IDS);
@@ -161,10 +161,18 @@ export const AirtableDestinationInput = z
   })
   .strict();
 
+/** A workspace or folder that can hold a new sheet. */
+export const SmartsheetContainer = z
+  .object({ kind: z.enum(['workspace', 'folder']), id: SmartsheetSheetId })
+  .strict();
+export type SmartsheetContainer = z.infer<typeof SmartsheetContainer>;
+
 export const SmartsheetDestinationInput = z
   .object({
     kind: z.literal('smartsheet'),
     region: SmartsheetRegion,
+    /** Required when creating a sheet. */
+    container: SmartsheetContainer.optional(),
     table: z.discriminatedUnion('mode', [
       NewTable(DESTINATION_LIMITS.smartsheet.tableNameLength),
       ExistingTable(SmartsheetSheetId),
@@ -205,6 +213,7 @@ export const OutboundDestination = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('smartsheet'),
     region: SmartsheetRegion,
+    container: SmartsheetContainer.optional(),
     table: DestinationTable,
   }),
 ]);
@@ -421,7 +430,9 @@ export type ViewSyncOut = z.infer<typeof ViewSyncOut>;
 
 /**
  * Asks what a credential can reach.  Airtable answers its bases, and with `baseId` that base's
- * tables.  Smartsheet answers its sheets.
+ * tables.  Smartsheet answers its sheets and the containers that can hold new sheets, and with
+ * `container` that workspace's or folder's immediate folders and sheets, so a person can drill
+ * down one level at a time.  The container is a workspace or folder ID, never a path or address.
  */
 export const DestinationLookup = z.discriminatedUnion('kind', [
   z
@@ -436,6 +447,7 @@ export const DestinationLookup = z.discriminatedUnion('kind', [
       kind: z.literal('smartsheet'),
       credential: DestinationCredential,
       region: SmartsheetRegion,
+      container: SmartsheetContainer.optional(),
     })
     .strict(),
 ]);
@@ -457,6 +469,7 @@ export const DestinationPlaces = z.object({
   /** A `base` holds tables.  A `table` is what rows go into: a table or a sheet. */
   level: z.enum(['base', 'table']),
   places: z.array(DestinationPlace),
+  containers: z.array(DestinationPlace.extend({ kind: SmartsheetContainer.shape.kind })).optional(),
 });
 export type DestinationPlaces = z.infer<typeof DestinationPlaces>;
 

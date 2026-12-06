@@ -16,6 +16,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
 }));
 
 const google: SsoButton = { id: 'GoogleProvider01', kind: 'google', name: 'Google' };
+const github: SsoButton = { id: 'GitHubProvider01', kind: 'github', name: 'GitHub' };
 const acme: SsoButton = { id: 'AcmeProvider0001', kind: 'oidc', name: 'Acme single sign-on' };
 
 afterEach(() => {
@@ -128,18 +129,23 @@ describe('SignInScreen with single sign-on', () => {
   });
 
   it('offers each provider above the other ways to sign in', async () => {
-    start([google, acme], { next: '/settings/people?tab=1' });
+    start([google, github, acme], { next: '/settings/people?tab=1' });
     const first = await screen.findByRole('link', { name: 'Continue with Google' });
     expect(first.getAttribute('href')).toBe(
       '/api/auth/sso/GoogleProvider01/start?next=%2Fsettings%2Fpeople%3Ftab%3D1',
     );
-    const second = screen.getByRole('link', { name: 'Continue with Acme single sign-on' });
+    const second = screen.getByRole('link', { name: 'Continue with GitHub' });
     expect(second.getAttribute('href')).toBe(
+      '/api/auth/sso/GitHubProvider01/start?next=%2Fsettings%2Fpeople%3Ftab%3D1',
+    );
+    const third = screen.getByRole('link', { name: 'Continue with Acme single sign-on' });
+    expect(third.getAttribute('href')).toBe(
       '/api/auth/sso/AcmeProvider0001/start?next=%2Fsettings%2Fpeople%3Ftab%3D1',
     );
     const email = screen.getByRole('textbox', { name: 'Email address' });
     expect(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(second.compareDocumentPosition(email) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(second.compareDocumentPosition(third) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(third.compareDocumentPosition(email) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('leaves the return address off when there is none', async () => {

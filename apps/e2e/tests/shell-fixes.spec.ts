@@ -1,7 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { gzipSync } from 'node:zlib';
 import { expect, test } from '../accessibility';
 import { base } from '../base';
 import { labelName, asOwner, createDatabase, OWNER, runCommands, signIn, visit } from '../helpers';
@@ -326,7 +325,7 @@ test('keeps the startup shell below its compressed size budget', async () => {
   expect(report.shell.largest.files).toContain('brand/riosoma-wordmark-mask.svg');
   const sizes = report.shell.largest.files.map((path) => ({
     path,
-    bytes: gzipSync(readFileSync(`${directory}/${path}`)).length,
+    bytes: readFileSync(`${directory}/${path}.gz`).length,
   }));
   const bytes = sizes.reduce((sum, asset) => sum + asset.bytes, 0);
   await info.attach('startup-assets', {
@@ -609,7 +608,16 @@ test('keeps a long conversation title and header controls clear in narrow panels
           element.style.inlineSize = '265px';
         });
       const header = panel.locator('.rio-assistant__header');
-      await expect(header.locator('.rio-select__value')).toHaveText(conversation.title);
+      if (width < 768) {
+        // A phone's history is an icon-only button; the conversation's name lives in its menu.
+        const history = header.getByRole('button', { name: 'Past conversations', exact: true });
+        await expect(history).toHaveText('');
+        await history.click();
+        await expect(page.getByRole('menuitem', { name: conversation.title })).toBeVisible();
+        await page.keyboard.press('Escape');
+      } else {
+        await expect(header.locator('.rio-select__value')).toHaveText(conversation.title);
+      }
       await expect(header.getByRole('button', { name: /^Your AI use this month:/ })).toBeVisible();
       const headerBox = (await header.boundingBox())!;
       expect(headerBox.height).toBeLessThanOrEqual(80);
@@ -742,4 +750,65 @@ test('shows grid command keys in the palette and opens find through the register
   ).toBeVisible();
   await find.click();
   await expect(page.getByRole('textbox', { name: 'Find', exact: true })).toBeFocused();
+});
+
+test('the phone menu fits its touch target and returns focus after closing', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page);
+  await asOwner(page, 'PATCH', '/api/me/preferences', { theme: 'system-7' });
+  await visit(page, `${base()}/`);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'system-7');
+
+  const menu = page.getByRole('button', { name: 'Menu', exact: true });
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  const target = (await menu.boundingBox())!;
+  expect(target.width).toBeGreaterThanOrEqual(44);
+  expect(target.height).toBeGreaterThanOrEqual(44);
+  await menu.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  await expect(menu).toBeFocused();
+});
+
+test('settings navigation and translated content scroll independently in RTL', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 520 });
+  await signIn(page);
+  await asOwner(page, 'PATCH', '/api/me/preferences', { theme: 'psone' });
+  await visit(page, `${base()}/settings/language?lang=en-XB`);
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'psone');
+
+  const nav = page.locator('.rio-settings__nav');
+  const content = page.locator('.rio-settings__body');
+  const current = nav.locator('[aria-current="page"]');
+  await expect(current).toBeVisible();
+  const edge = await current.evaluate((link) => {
+    const frame = getComputedStyle(link, '::before');
+    return [frame.borderRightWidth, frame.borderLeftWidth];
+  });
+  expect(edge).toEqual(['3px', '0px']);
+
+  const scroll = (pane: Locator, offset: number) =>
+    pane.evaluate((element, top) => {
+      element.scrollTop = top;
+      return element.scrollTop;
+    }, offset);
+  expect(await scroll(nav, 120)).toBeGreaterThan(0);
+  expect(await scroll(content, 0)).toBe(0);
+  expect(await scroll(content, 120)).toBeGreaterThan(0);
+  expect(await nav.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  expect(await page.locator('main').evaluate((element) => element.scrollTop)).toBe(0);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ forcedColors: 'active' });
+  await visit(page, `${base()}/settings?lang=en-XB`);
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  const language = nav.locator('[data-section="language"]');
+  await page.keyboard.press('Tab');
+  await language.focus();
+  await expect(language).toBeFocused();
+  await expect(language).toHaveCSS('outline-width', '2px');
+  expect(await page.locator('main').evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
 });

@@ -12,7 +12,7 @@ import {
 import { useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
-import { SharedViewId, type SharedView, type SharedViewOpen } from '@riosoma/contracts';
+import { SharedViewId, resolveThemePick, type SharedView, type SharedViewOpen } from '@riosoma/contracts';
 import { DEFAULT_THEME, type ThemeChoice } from '@riosoma/tokens';
 import { Button, PasswordField, SearchField, Spinner } from '@riosoma/ui';
 import { api, ApiError, apiFile, setPublicViewPass } from '../../api';
@@ -56,9 +56,10 @@ export function SharedViewPage({ linkId }: { linkId: string }) {
     !known ||
     (layout.error instanceof ApiError &&
       (layout.error.info.code === 'not_found' || layout.error.info.code === 'gone'));
+  const picked = layout.data?.theme ? (resolveThemePick(layout.data.theme) ?? layout.data.theme) : null;
   const theme: ThemeChoice | null = layout.data
-    ? layout.data.theme
-      ? { theme: layout.data.theme.id, scheme: layout.data.theme.scheme }
+    ? picked
+      ? { theme: picked.id, scheme: picked.scheme }
       : DEFAULT_THEME
     : missing || layout.isError
       ? DEFAULT_THEME
@@ -212,7 +213,7 @@ function PasswordPrompt({
           value={password}
           onChange={setPassword}
           autoComplete="current-password"
-          autoFocus
+          autoFocus={!inFrame}
           isInvalid={Boolean(error)}
           errorMessage={error}
         />
@@ -447,6 +448,7 @@ function Reading({
           fields={fields}
           format={format}
           attachment={(id) => session.attachments.get(id)}
+          allowCopy={shared.allowCopy}
           onClose={() => setExpanded(null)}
         />
       )}

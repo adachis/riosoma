@@ -1,7 +1,7 @@
 ---
 id: single-sign-on
 title: Setting up single sign-on
-summary: Let people sign in with Google, Microsoft Entra ID, or another OpenID Connect provider, and decide who gets an account.
+summary: Let people sign in with Google, Microsoft Entra ID, GitHub, or another OpenID Connect provider, and decide who gets an account.
 area: administration
 order: 2
 level: advanced
@@ -11,7 +11,7 @@ anchors: [settings.sso]
 sections: [settings.sso=the-callback-address]
 ---
 
-Single sign-on lets people sign in with an account they already have.  Riosoma works with Google, Microsoft Entra ID, and any other provider that supports OpenID Connect, and with SAML 2.0 identity providers such as Okta, as {{doc:saml-single-sign-on}} explains.  Each provider you turn on adds a button to the sign-in page, and passwords and emailed links keep working beside it.
+Single sign-on lets people sign in with an account they already have.  Riosoma works with Google, Microsoft Entra ID, GitHub, and any other provider that supports OpenID Connect, and with SAML 2.0 identity providers such as Okta, as {{doc:saml-single-sign-on}} explains.  Each provider you turn on adds a button to the sign-in page, and passwords and emailed links keep working beside it.
 
 The organization's owner sets it up in {{ui:shell.nav.settings}}, then {{ui:settings.nav.sso}}.  Choose {{ui:sso.add}}, pick the kind of provider, fill in its settings, and choose {{ui:sso.save}}.  The list then shows each provider's kind, whether it's {{ui:sso.status.on}} or {{ui:sso.status.off}}, and how many people have signed in with it.  Open one to change it.
 
@@ -65,6 +65,16 @@ Riosoma fills in Google's issuer for you.  Google sends `email_verified` on its 
 6. Under Token configuration, choose Add optional claim, choose the ID token type, and select `email` and `xms_edov`.  If you're asked, turn on the Microsoft Graph email permission.  If `xms_edov` isn't offered, add it to the ID token's optional claims in the app's Manifest.
 
 Entra ID sends a person's address only once you add the `email` claim, and `xms_edov` says whether your tenant has verified the domain that address is in.  Without `email`, Riosoma can't link or make accounts.  Without `xms_edov`, it treats every Entra ID address as unverified, so the first sign-in of anyone not already linked is refused.
+
+## GitHub
+
+1. In GitHub, open Settings, Developer settings, OAuth Apps (or GitHub Apps if you reuse an app with multiple callback URLs) and create an app.
+2. Enter the callback address shown under {{ui:sso.field.redirect}} as the Authorization callback URL.  This is separate from the data-source callback address used under {{ui:settings.nav.integrations}}, though an app that allows two callback URLs can be reused for both.
+3. Copy the client ID and client secret into {{ui:sso.field.clientId}} and {{ui:sso.field.clientSecret}}.
+
+Riosoma uses OAuth 2.0 with PKCE and `state`, requests only `read:user user:email`, reads the GitHub user ID as the stable identity, and accepts only a verified primary email address for linking, invitations, or new accounts.
+
+To move to a different GitHub app, turn the new provider on and the old one off in the same sitting.  Each GitHub account links to one provider at a time and moves to whichever app the person last signed in with.  With both on, a sign-in through one app can sign out the person's session from the other when single sign-on is required.
 
 ## Other OpenID Connect providers
 

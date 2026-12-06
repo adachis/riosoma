@@ -2,6 +2,7 @@ import {
   ArchiveTable,
   LibraryDetails,
   DatabaseArchive,
+  normalizeDatabaseArchiveThemes,
   type OrganizationArchivePreview,
   type OrganizationManifest,
 } from '@riosoma/contracts';
@@ -292,7 +293,9 @@ export async function inspect(
 
 /** A saved template, which must be a database archive of bounded size and depth */
 export async function readTemplate(directory: ArchiveDirectory, name: string): Promise<DatabaseArchive> {
-  const parsed = DatabaseArchive.safeParse(parseJson(await directory.bytes(name)));
+  const parsed = DatabaseArchive.safeParse(
+    normalizeDatabaseArchiveThemes(parseJson(await directory.bytes(name))),
+  );
   if (!parsed.success) throw invalidArchive();
   return parsed.data;
 }

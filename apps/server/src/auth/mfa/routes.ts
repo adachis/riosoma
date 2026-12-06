@@ -48,6 +48,7 @@ import {
 import {
   clearPending,
   completeSignIn,
+  lockPendingProvider,
   pendingKey,
   readPending,
   secondStepView,
@@ -322,6 +323,7 @@ export async function mfaRoutes(app: FastifyInstance): Promise<void> {
         );
       },
       refusal(proof, true),
+      (db) => lockPendingProvider(db, ctx, pending, person),
     );
     clearPending(ctx, request, reply);
     return sendSession(request, reply, session);
@@ -357,6 +359,7 @@ export async function mfaRoutes(app: FastifyInstance): Promise<void> {
       if (!created) return refuseNewPasskey(request, person);
       const { pool, tables } = mfaStore(ctx);
       const done = await withTransaction(pool, async (db) => {
+        await lockPendingProvider(db, ctx, pending, person);
         await stillWithout(db, tables, person);
         const passkey = await insertPasskey(db, ctx, tables, person.userId, input.name, created);
         await audit(db, 'auth.passkey.added', person, { passkeyId: passkey.id });
@@ -403,6 +406,7 @@ export async function mfaRoutes(app: FastifyInstance): Promise<void> {
           return { session, recoveryCodes };
         },
         new AppError('unauthenticated', 'mfa.code.invalid'),
+        (db) => lockPendingProvider(db, ctx, pending, person),
       );
       clearPending(ctx, request, reply);
       return { session: sendSession(request, reply, done.session), recoveryCodes: done.recoveryCodes };

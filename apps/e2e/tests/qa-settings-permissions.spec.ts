@@ -50,7 +50,7 @@ test('members and guests cannot open administration controls by menu, address, o
         const response = await person.page.request.get(`${base()}${area.api}`);
         expect(response.status(), `${person.name}: ${area.api}`).toBe(403);
       }
-      await visit(person.page, `${base()}/settings/appearance`);
+      await visit(person.page, `${base()}/settings`);
       const search = person.page.getByRole('combobox', { name: 'Search settings', exact: true });
       await search.fill('maximum upload size');
       await expect(person.page.getByRole('option', { name: /Maximum upload size/ })).toHaveCount(0);

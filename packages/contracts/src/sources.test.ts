@@ -5,6 +5,7 @@ import {
   isEndpointPath,
   isHostName,
   isJsonPath,
+  MySqlConnection,
   oracleTarget,
   oracleTlsMode,
   parseEasyConnect,
@@ -662,5 +663,33 @@ describe('filters', () => {
       "title:='a ) || ( b'",
     ])
       expect(searchFilterProblem(text, 'typesense'), text).toBe('unbalanced');
+  });
+});
+
+describe('MySQL public key retrieval', () => {
+  const base = { kind: 'mysql', host: 'db.example.com', database: 'shop', user: 'reader' };
+
+  it('defaults the setting to off', () => {
+    expect(MySqlConnection.parse(base).allowPublicKeyRetrieval).toBe(false);
+    expect(SourceConnection.parse(base)).toMatchObject({ allowPublicKeyRetrieval: false });
+  });
+
+  it('accepts an explicit opt-in', () => {
+    expect(MySqlConnection.parse({ ...base, allowPublicKeyRetrieval: true }).allowPublicKeyRetrieval).toBe(
+      true,
+    );
+  });
+
+  it('still reads a saved source that predates the setting', () => {
+    // A stored connection written before the field existed carries no value for it.
+    const saved = JSON.parse(JSON.stringify({ ...base, tls: { mode: 'disable' } }));
+    expect(saved.allowPublicKeyRetrieval).toBeUndefined();
+    const parsed = MySqlConnection.parse(saved);
+    expect(parsed.allowPublicKeyRetrieval).toBe(false);
+    expect(parsed.tls.mode).toBe('disable');
+  });
+
+  it('refuses a value that is not a boolean', () => {
+    expect(MySqlConnection.safeParse({ ...base, allowPublicKeyRetrieval: 'true' }).success).toBe(false);
   });
 });

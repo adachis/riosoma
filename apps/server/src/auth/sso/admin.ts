@@ -5,6 +5,8 @@ import {
   SsoProviderCreate,
   SsoProviderId,
   SsoProviderUpdate,
+  type AppleProviderCreate,
+  type GithubProviderCreate,
   type OidcProviderCreate,
   type SamlDraft,
   type SamlMetadata,
@@ -20,6 +22,7 @@ import { parse } from '../../http/validate.js';
 import { auditEvent, authDatabase } from '../database.js';
 import { requireActor } from '../sessions.js';
 import { testIssuer } from './oidc.js';
+import { applePrivateKey } from './apple.js';
 import { certificatesFrom, checkEntityId, checkSsoUrl, samlDetails, serviceProvider } from './saml.js';
 import { fetchMetadata, readMetadata } from './saml-metadata.js';
 import {
@@ -27,6 +30,7 @@ import {
   fieldError,
   identitiesTable,
   identityCount,
+  lockProvider,
   microsoftIssuer,
   newProviderId,
   normalTenant,
@@ -46,6 +50,14 @@ const TestRequest = z.object({ issuer: z.string().url().max(500) });
 
 function notFound(): AppError {
   return new AppError('not_found', 'errors.notFound');
+}
+
+function checkAppleKey(secret: string): void {
+  try {
+    applePrivateKey(secret);
+  } catch {
+    throw fieldError('clientSecret');
+  }
 }
 
 function ownerOnly(): AppError {
@@ -77,7 +89,7 @@ export async function ssoAdminRoutes(app: FastifyInstance): Promise<void> {
 
   function view(request: FastifyRequest, row: ProviderRow, identities: number): SsoProvider {
     const saml = row.kind === 'saml' ? samlDetails(row, serverOrigin(ctx, request)) : undefined;
-    return providerView(row, identities, redirectUri(ctx, request), saml);
+    return providerView(row, identities, redirectUri(ctx, request, row.kind), saml);
   }
 
   app.get('/api/admin/sso', security, async (request): Promise<SsoProvider[]> => {
@@ -92,8 +104,16 @@ export async function ssoAdminRoutes(app: FastifyInstance): Promise<void> {
     return result.rows.map((row) => view(request, row, row.identities));
   });
 
-  async function createOidc(actor: Actor, input: OidcProviderCreate): Promise<ProviderRow> {
-    const { issuer, tenant } = placement(input.kind, input);
+  async function createOAuth(
+    actor: Actor,
+    input: OidcProviderCreate | GithubProviderCreate | AppleProviderCreate,
+  ): Promise<ProviderRow> {
+    const apple = input.kind === 'apple' ? input : undefined;
+    if (apple) checkAppleKey(apple.clientSecret);
+    const { issuer, tenant } = placement(
+      input.kind,
+      input.kind === 'apple' || input.kind === 'github' ? {} : input,
+    );
     const { pool, schemas } = dataStore(ctx);
     const { audit } = authDatabase(ctx);
     const id = newProviderId();
@@ -102,10 +122,11 @@ export async function ssoAdminRoutes(app: FastifyInstance): Promise<void> {
         db,
         sql`INSERT INTO ${providersTable(schemas)}
         (id, org_id, kind, name, issuer, tenant, client_id, sealed_secret, allowed_domains, auto_create,
-          link_by_email, enabled)
+          link_by_email, enabled, apple_team_id, apple_key_id)
         VALUES (${id}, ${actor.orgId}, ${input.kind}, ${input.name}, ${issuer}, ${tenant}, ${input.clientId},
           ${await sealSecret(ctx.config.secretKey, id, input.clientSecret, actor.orgId, db)}, ${[...new Set(input.allowedDomains)]}::text[],
-          ${input.autoCreate}, ${input.linkByEmail}, ${input.enabled})
+          ${input.autoCreate}, ${input.linkByEmail}, ${input.enabled},
+          ${apple?.appleTeamId ?? null}, ${apple?.appleKeyId ?? null})
         RETURNING *`,
       );
       await auditEvent(db, audit, 'org.sso.created', actor, { providerId: id, kind: input.kind });
@@ -144,7 +165,7 @@ export async function ssoAdminRoutes(app: FastifyInstance): Promise<void> {
     const actor = requireActor(request);
     if (actor.kind !== 'owner') throw ownerOnly();
     const input = parse(SsoProviderCreate, request.body);
-    const row = input.kind === 'saml' ? await createSaml(actor, input) : await createOidc(actor, input);
+    const row = input.kind === 'saml' ? await createSaml(actor, input) : await createOAuth(actor, input);
     return view(request, row, 0);
   });
 
@@ -157,12 +178,7 @@ export async function ssoAdminRoutes(app: FastifyInstance): Promise<void> {
     return withTransaction(pool, async (db) => {
       // Requiring single sign-on and turning providers off take turns, so neither misses the other.
       await lockUnits(db, actor.orgId);
-      const found = await query<ProviderRow>(
-        db,
-        sql`SELECT * FROM ${providersTable(schemas)}
-        WHERE id = ${providerId} AND org_id = ${actor.orgId} FOR UPDATE`,
-      );
-      const before = found.rows[0];
+      const before = await lockProvider(db, schemas, providerId, actor.orgId);
       if (!before) throw notFound();
       const turningOff = before.enabled && input.enabled === false;
       if (turningOff) await keepProviderWhileRequired(db, authDatabase(ctx).app, actor.orgId, providerId);
@@ -187,18 +203,24 @@ export async function ssoAdminRoutes(app: FastifyInstance): Promise<void> {
       }
       // A client and its secret belong to OpenID Connect, and a SAML provider keeps neither.
       const clientId = saml ? before.client_id : (input.clientId ?? before.client_id);
+      const apple = before.kind === 'apple';
+      const teamId = (apple ? input.appleTeamId : undefined) ?? before.apple_team_id;
+      const keyId = (apple ? input.appleKeyId : undefined) ?? before.apple_key_id;
       const linkByEmail = input.linkByEmail ?? before.link_by_email;
       // An edit that sends back what is stored changes nothing, and turning trust off only narrows it.
       const trust =
         issuer !== before.issuer ||
         tenant !== before.tenant ||
         clientId !== before.client_id ||
+        teamId !== before.apple_team_id ||
+        keyId !== before.apple_key_id ||
         (!saml && input.clientSecret !== undefined) ||
         ssoUrl !== before.sso_url ||
         [...certificates].sort().join() !== [...before.certificates].sort().join() ||
         (verifiesEmails && !before.verifies_emails) ||
         (linkByEmail && !before.link_by_email);
       if (trust && actor.kind !== 'owner') throw ownerOnly();
+      if (apple && input.clientSecret !== undefined) checkAppleKey(input.clientSecret);
       const sealed =
         saml || input.clientSecret === undefined
           ? before.sealed_secret
@@ -209,6 +231,7 @@ export async function ssoAdminRoutes(app: FastifyInstance): Promise<void> {
         sql`UPDATE ${providersTable(schemas)} SET
           name = ${input.name ?? before.name}, issuer = ${issuer}, tenant = ${tenant},
           client_id = ${clientId}, sealed_secret = ${sealed},
+          apple_team_id = ${teamId}, apple_key_id = ${keyId},
           allowed_domains = ${domains}::text[], auto_create = ${input.autoCreate ?? before.auto_create},
           link_by_email = ${linkByEmail},
           enabled = ${input.enabled ?? before.enabled}, sso_url = ${ssoUrl},
@@ -231,18 +254,29 @@ export async function ssoAdminRoutes(app: FastifyInstance): Promise<void> {
     await withTransaction(pool, async (db) => {
       await lockUnits(db, actor.orgId);
       const { app: schema } = authDatabase(ctx);
-      const found = await query<{ enabled: boolean }>(
-        db,
-        sql`SELECT enabled FROM ${providersTable(schemas)} WHERE id = ${providerId} AND org_id = ${actor.orgId}`,
-      );
-      if (found.rows[0]?.enabled) await keepProviderWhileRequired(db, schema, actor.orgId, providerId);
+      const before = await lockProvider(db, schemas, providerId, actor.orgId);
+      if (!before) throw notFound();
+      if (before.enabled) await keepProviderWhileRequired(db, schema, actor.orgId, providerId);
       await forgetProviderSessions(db, schema, providerId);
-      // Identities, and the assertions a SAML provider has seen, go with it through foreign keys.
-      const deleted = await query(
+      if (before.kind === 'apple') {
+        // Move each link according to its verified team, even if the original provider changed teams.
+        await query(
+          db,
+          sql`UPDATE ${identitiesTable(schemas)} AS i SET provider_id = replacement.id
+          FROM (
+            SELECT DISTINCT ON (apple_team_id) apple_team_id, id FROM ${providersTable(schemas)}
+            WHERE org_id = ${before.org_id} AND enabled AND kind = 'apple' AND id <> ${providerId}
+            ORDER BY apple_team_id, created_at, id
+          ) AS replacement
+          WHERE i.provider_id = ${providerId} AND i.apple_org_id = ${before.org_id}
+            AND i.apple_team_id = replacement.apple_team_id`,
+        );
+      }
+      // Remaining identities and SAML assertions go with the provider through foreign keys.
+      await query(
         db,
         sql`DELETE FROM ${providersTable(schemas)} WHERE id = ${providerId} AND org_id = ${actor.orgId}`,
       );
-      if (!deleted.rowCount) throw notFound();
       await auditEvent(db, audit, 'org.sso.deleted', actor, { providerId });
     });
     return reply.code(204).send();

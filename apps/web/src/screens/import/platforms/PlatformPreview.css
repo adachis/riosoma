@@ -24,4 +24,19 @@
     display: grid;
     gap: var(--rio-space-2);
   }
+
+  @media (forced-colors: none) {
+    [data-theme-skin='mos'] .rio-platform-preview details {
+      padding: var(--rio-space-3);
+      border: var(--rio-c-card-panel-edge, var(--rio-c-card-edge, 1px solid var(--rio-aa-border)));
+      border-radius: var(--rio-c-card-panel-radius, var(--rio-c-card-radius, var(--rio-radius)));
+      background-color: var(--rio-c-card-panel-fill, var(--rio-c-card-fill, var(--rio-surface)));
+      color: var(--rio-c-card-panel-ink, var(--rio-c-card-ink, var(--rio-aa-text)));
+      box-shadow: var(--rio-c-card-panel-shadow, var(--rio-c-card-shadow, none));
+    }
+    [data-theme-skin='mos'] .rio-platform-preview summary {
+      font-family: var(--rio-c-card-heading-type-font, var(--rio-font-display));
+      font-weight: var(--rio-c-card-heading-type-weight, var(--rio-weight-medium));
+    }
+  }
 }

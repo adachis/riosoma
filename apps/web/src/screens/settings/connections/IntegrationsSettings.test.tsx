@@ -138,3 +138,13 @@ it('saves the calendar tenant while the untouched Teams panel still asks for its
   expect(updates[0]?.update).toMatchObject({ tenantId: 'organizations' });
   expect(document.activeElement).not.toBe(teamsTenant);
 });
+
+it('shows the optional tenant field for OneDrive and SharePoint', async () => {
+  const onedrive = integration('microsoft-onedrive');
+  vi.spyOn(connectionStore, 'load').mockResolvedValue(undefined);
+  vi.stubGlobal('fetch', async () => json([onedrive]));
+  renderSettings(<IntegrationsSettings />);
+  const panel = await screen.findByRole('region', { name: 'OneDrive and SharePoint' });
+  const tenant = within(panel).getByRole('textbox', { name: 'Tenant ID' });
+  expect(tenant.getAttribute('aria-invalid')).toBeNull();
+});

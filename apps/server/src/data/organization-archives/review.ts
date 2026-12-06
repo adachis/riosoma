@@ -2,6 +2,7 @@ import { flattenAutomationSteps } from '@riosoma/contracts';
 import {
   AppError,
   newId,
+  normalizeThemeInRecord,
   SharedViewSettings,
   SourceConnection,
   type CommandBatchResult,
@@ -361,7 +362,7 @@ export class ImportReview {
               sql`INSERT INTO ${ident(schemas.app, 'shared_views')}
               (id, org_id, database_id, view_id, settings, password_hash, created_by)
               VALUES (${newSharedViewId()}, ${actor.orgId}, ${view.database_id}, ${row.target_id},
-                ${JSON.stringify(SharedViewSettings.parse(row.detail.settings ?? {}))}::jsonb,
+                ${JSON.stringify(SharedViewSettings.parse(normalizeThemeInRecord(row.detail.settings ?? {})))}::jsonb,
                 ${row.detail.passwordHash ?? null}, ${actor.userId})
               ON CONFLICT (view_id) WHERE stopped_at IS NULL DO NOTHING`,
             );

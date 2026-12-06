@@ -49,6 +49,10 @@
     color: var(--rio-aa-on-accent);
     background: var(--rio-accent);
   }
+  .rio-responsive-toolbar__button[data-active][data-variant='quiet'] .rio-responsive-toolbar__badge {
+    background: var(--rio-aa-on-accent);
+    color: var(--rio-accent);
+  }
   .rio-responsive-toolbar__measure {
     position: fixed;
     inset-block-start: 0;
@@ -65,7 +69,9 @@
   }
   @media (forced-colors: active) {
     .rio-responsive-toolbar__button[data-active][data-variant='quiet'] {
-      outline: 2px solid var(--rio-aa-focus);
+      background: ButtonFace;
+      color: ButtonText;
+      outline: 2px solid Highlight;
     }
   }
 }

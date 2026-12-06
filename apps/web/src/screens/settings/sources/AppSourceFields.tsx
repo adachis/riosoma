@@ -40,7 +40,8 @@ export function AppSourceFields({
       {app.settings.map((setting) => {
         const issue = parsed.error?.issues.find((issue) => issue.path[1] === setting.key);
         const error = issue ? message(issue.message) : fieldError(setting.key);
-        const value = settings[setting.key] ?? '';
+        const value =
+          settings[setting.key] || (app.connect?.whenSetting?.name === setting.key ? 'service-account' : '');
         const common = {
           label: i18n._(setting.labelMessageId),
           description: i18n._(setting.helpMessageId),
@@ -77,10 +78,21 @@ export function AppSourceFields({
             selectedKey={value || null}
             placeholder={t({ id: 'sources.app.chooseSetting', message: 'Choose a value' })}
             onSelectionChange={(key) =>
-              onChange({ ...settings, [setting.key]: key === null ? '' : String(key) })
+              onChange(
+                app.connect?.whenSetting?.name === setting.key
+                  ? {
+                      ...Object.fromEntries(
+                        Object.entries(settings).filter(
+                          ([name]) => !['connectionId', 'connectedBy'].includes(name),
+                        ),
+                      ),
+                      [setting.key]: key === null ? '' : String(key),
+                    }
+                  : { ...settings, [setting.key]: key === null ? '' : String(key) },
+              )
             }
           >
-            {!setting.required ? (
+            {!setting.required && app.connect?.whenSetting?.name !== setting.key ? (
               <ListBoxItem id="">{t({ id: 'sources.app.noSetting', message: 'No value' })}</ListBoxItem>
             ) : null}
             {choices.map(({ value, label }) => (

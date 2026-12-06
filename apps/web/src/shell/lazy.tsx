@@ -1,4 +1,4 @@
-import { AppLogo } from '../brand/OrganizationLogo';
+import { AppLogo } from '../brand/AppLogo';
 import { Trans } from '@lingui/react/macro';
 import {
   lazy,
@@ -18,7 +18,7 @@ import './lazy.css';
 import { loadFeatureCatalog } from '../i18n';
 import { isAssetLoadError, preloadAssets, recoverAssets, recoverImport, reloadPage } from '../asset-recovery';
 import type { AsyncRouteComponent } from '@tanstack/react-router';
-import { registerAnchorPreload } from '../demos/anchors';
+import { registerAnchorPreload } from '../demos/shell-anchors';
 
 const FeatureErrorDialog = lazy(() => recoverImport(() => import('./FeatureErrorDialog'), false));
 const childTypes = new Map<unknown, number>();
@@ -70,7 +70,7 @@ function LoadingLogo() {
     const timer = setTimeout(() => setAnimate(true), 1000);
     return () => clearTimeout(timer);
   }, []);
-  return <AppLogo animate={animate} />;
+  return <AppLogo animate={animate} size="large" />;
 }
 
 export function LoadingState({ size = 'page' }: { size?: 'page' | 'panel' | 'editor' | 'controls' }) {

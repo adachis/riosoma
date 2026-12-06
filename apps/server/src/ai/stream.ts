@@ -287,6 +287,7 @@ export async function streamReply(
         throw new AppError('unavailable', 'rio.paused');
       const calls: ToolCall[] = [];
       let text = '';
+      let filtered = false;
       let blockIndex = -1;
       const currentIndex = history.findLastIndex((entry) => entry.role === 'user');
       const current = history[currentIndex]!;
@@ -345,6 +346,8 @@ export async function streamReply(
           } else if (part.type === 'usage') {
             usage.inputTokens += part.inputTokens;
             usage.outputTokens += part.outputTokens;
+          } else if (part.type === 'done' && part.stop === 'filtered') {
+            filtered = true;
           }
         }
       } finally {
@@ -362,6 +365,8 @@ export async function streamReply(
           ),
         );
       }
+      // A refusal whose words never arrived must still read as a refusal, not an empty reply.
+      if (filtered && !text.trim()) throw new ProviderError('ai.provider.filtered');
       if (!calls.length) break;
       const toolRound: ChatMessage[] = [
         { role: 'assistant', content: text, toolCalls: calls },

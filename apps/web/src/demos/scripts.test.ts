@@ -37,7 +37,7 @@ function anchorsInInterface(): Set<string> {
   ];
   for (const path of sources) {
     const text = readFileSync(path, 'utf8');
-    for (const match of text.matchAll(/\banchor\('([^']+)'\)/g)) found.add(match[1]!);
+    for (const match of text.matchAll(/\b(?:anchor|shellAnchor)\('([^']+)'\)/g)) found.add(match[1]!);
     for (const match of text.matchAll(/data-anchor="([a-z][A-Za-z0-9.]*)"/g)) found.add(match[1]!);
     // Help headings and typed settings maps pass their marks through a shared component.
     for (const match of text.matchAll(/anchorId(?:=|:)\s*["']([^"']+)["']/g)) found.add(match[1]!);

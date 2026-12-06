@@ -11,7 +11,7 @@ const NotificationList = lazyFeature(() =>
   import('./NotificationList').then((module) => ({ default: module.NotificationList })),
 );
 import { useUnreadCount } from './queries';
-import { anchor } from '../../demos/anchors';
+import { shellAnchor } from '../../demos/shell-anchors';
 import './NotificationBell.css';
 
 /**
@@ -57,7 +57,7 @@ export function NotificationBell() {
           aria-expanded={open}
           onPress={() => setOpen(!open)}
           primaryAction
-          {...anchor('notifications.open')}
+          {...shellAnchor('notifications.open')}
         >
           {count > 0 ? (
             <span className="rio-notification-bell__badge" aria-hidden="true">

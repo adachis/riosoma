@@ -1,0 +1,10 @@
+@layer rio.app {
+  .rio-new-database__fields {
+    display: grid;
+    gap: var(--rio-space-4);
+  }
+  .rio-new-database__error {
+    block-size: 5rem;
+    overflow: auto;
+  }
+}

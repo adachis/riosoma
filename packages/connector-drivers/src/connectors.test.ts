@@ -80,7 +80,8 @@ for (const kind of ['postgres', 'mysql', 'sqlserver', 'oracle', 'firebird'] as c
         close = () => admin.end();
       } else if (kind === 'mysql') {
         url = new URL(fleetUrl!);
-        const admin = await mysql.createConnection(fleetUrl!);
+        // The fleet runs without TLS, so its cold password cache needs the public key fetched.
+        const admin = await mysql.createConnection({ uri: fleetUrl!, allowPublicKeyRetrieval: true });
         execute = (sql) => admin.query(sql);
         close = () => admin.end();
       } else if (kind === 'sqlserver') {
@@ -136,6 +137,7 @@ for (const kind of ['postgres', 'mysql', 'sqlserver', 'oracle', 'firebird'] as c
           tls: { mode: 'disable' },
           encrypt: true,
           trustServerCertificate: true,
+          ...(kind === 'mysql' ? { allowPublicKeyRetrieval: true } : {}),
         }),
         secrets: { password: decodeURIComponent(url.password) || 'test' },
         timeoutMs: 5000,

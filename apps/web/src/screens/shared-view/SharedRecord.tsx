@@ -21,11 +21,21 @@ export interface SharedRecordProps {
   fields: readonly FieldMeta[];
   format: FormatContext;
   attachment(id: string): AttachmentMeta | undefined;
+  allowCopy: boolean;
   onClose(): void;
 }
 
 /** One record of a shared view, read-only: every field the view shows, with nothing to change. */
-export function SharedRecord({ row, table, view, fields, format, attachment, onClose }: SharedRecordProps) {
+export function SharedRecord({
+  row,
+  table,
+  view,
+  fields,
+  format,
+  attachment,
+  allowCopy,
+  onClose,
+}: SharedRecordProps) {
   const { t } = useLingui();
   const shown = visibleFieldIds(view.config, fields, table.primaryFieldId).flatMap(
     (id) => fields.find((field) => field.id === id) ?? [],
@@ -38,13 +48,14 @@ export function SharedRecord({ row, table, view, fields, format, attachment, onC
     <Modal
       isOpen
       isDismissable
+      overlayClassName={allowCopy ? undefined : 'rio-shared-view__record-locked'}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
     >
       <Dialog>
         <DialogTitle>{title}</DialogTitle>
-        <DialogBody>
+        <DialogBody onCopy={allowCopy ? undefined : (event) => event.preventDefault()}>
           <dl className="rio-shared-view__record">
             {shown.map((field) => (
               <div key={field.id}>

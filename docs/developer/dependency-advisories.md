@@ -12,6 +12,45 @@ osv-scanner scan source --lockfile pnpm-lock.yaml --lockfile integrations/zapier
 
 Since November 14, 2026, the hub (`apps/hub`) and the n8n node (`integrations/n8n`) keep their own lockfiles outside the workspace, as the Zapier app does, so the scan names four lockfiles.  osv-scanner reads the `osv-scanner.toml` beside each lockfile it scans, not only the root one.  The zod exception below therefore lives in `integrations/n8n/osv-scanner.toml`, and `tools/ci/check_advisory_ignores.py` checks both files.  Each new lockfile has its own weekly Dependabot entry.  Entries below dated before the split describe the two-lockfile scan of that time.
 
+## Newly published advisories (December 1, 2026)
+
+Five advisories published on December 1 made the security gate block every pull request.  Each fixed version below was at least three days old when it was chosen, so `minimumReleaseAge` needed no exception.  No advisory ignore was added.
+
+| Advisory | Affected range and problem | Locked version and path | Fix |
+| --- | --- | --- | --- |
+| [GHSA-qxr8-q827-836c](https://osv.dev/GHSA-qxr8-q827-836c) (moderate) | glob `>=13.0.5 <=14.0.5`: `ignore` patterns skip the `braceExpandMax` limit | glob 14.0.2, server image (`@fastify/static`) | glob 14.0.6 |
+| [GHSA-ghv9-86vm-4v8m](https://osv.dev/GHSA-ghv9-86vm-4v8m) (critical) | cross-spawn `>=7.0.0 <7.1.0` and `<6.0.7`: command injection on Windows when spawning batch files | cross-spawn 7.0.6, server image (`@modelcontextprotocol/sdk`), and n8n's ESLint | cross-spawn 7.1.2 |
+| [GHSA-37g9-w4hg-h9qr](https://osv.dev/GHSA-37g9-w4hg-h9qr) (high) | ws `<5.2.8`, `6.x <6.2.7`, `7.x <7.5.14`, and `8.x <8.23.0`: memory exhaustion from unbounded automatic pongs | ws 5.2.7, connector image (thrift through `@databricks/sql`), ws 8.21.3, server image (`@fastify/websocket`, and happy-dom in tests), and ws 8.21.0 in the hub (Miniflare) | ws 5.2.8 and 8.23.0 |
+| [GHSA-cf2h-pxjq-68xw](https://osv.dev/GHSA-cf2h-pxjq-68xw) (high) | minimatch `>=11.0.0 <11.0.7`: quadratic compile time for long wildcard patterns | minimatch 11.0.5, server image (glob), and 11.0.1 in n8n | minimatch 11.0.8 |
+| [GHSA-c859-jr93-m5j4](https://osv.dev/GHSA-c859-jr93-m5j4) (moderate) | minimatch `>=7.4.0 <11.0.8`: `escape()` output can match more or less than the literal input | same as above | minimatch 11.0.8 |
+
+The overrides in the root, hub, and n8n workspace files:
+
+- glob 14.0.6 requires minimatch `^11.0.5`.  minimatch 11.0.8 is the lowest release that fixes both minimatch advisories.  11.0.9 only changes how numeric ranges inside `!()`, `*()`, and `+()` extglobs expand, which nothing here uses.
+- cross-spawn 7.1.2 changes only Windows argument escaping and adds no dependencies.  Its consumers ask for `^7.0.5` and `^7.0.6`.  The MCP SDK loads it only for its stdio client transport, which Riosoma's server never constructs.  No lockfile holds cross-spawn 6.
+- ws uses one selector per major line (`ws@5` and `ws@8`), so thrift's 5.x line is never forced onto 8.  The hub uses `miniflare>ws`, because Miniflare pins ws 8.21.0 exactly.  No lockfile holds ws 6 or 7.  ws 8.23.1 fixes nothing introduced in 8.23.0, so the lowest fixed version stays.
+- n8n's lockfile also moves `@isaacs/nonrecursive-glob-match` from 1.0.3 to 1.1.0, which minimatch 11.0.8 requires.  The root lockfile already had 1.1.0.
+
+What consumers can notice:
+
+- ws 8.23.0 adds `maxPendingAutoPongs`, default 60, on both clients and servers.  A peer that sends more pings while 60 automatic pongs are still unwritten is terminated without a close frame, so it sees code 1006.  `@fastify/websocket` sets only `maxPayload`, and the realtime hub's heartbeats stay far below the limit.  ws 5.2.8 is the same fix backported, with nothing else changed.  ws 8.22.x adds a client `protocols` option, stops `close()` with invalid arguments from moving to CLOSING, and stops retaining the 64 KiB read buffer for idle connections.
+- minimatch 11.0.8's `escape()` now escapes a leading `#` or `!`.  The only installed consumer that calls `escape()` is glob, for its ignore root, and Riosoma's roots are ordinary paths.  A path portion with more than 256 extglob openers now throws `TypeError`.  11.0.6 and 11.0.7 change only caching and compile time.  Riosoma's own code doesn't import minimatch or glob.
+
+### December 2 verification
+
+Run with pnpm 11.22.0, `TZ=America/Los_Angeles`, and disposable PostgreSQL 16 clusters, as on October 31.
+
+- `pnpm install --frozen-lockfile` passed on clean installs in the root, the hub, and n8n.  pnpm refused no version.
+- `pnpm -r why ws minimatch cross-spawn` in each workspace shows only the fixed versions.  The Zapier lockfile holds none of these packages.
+- `tools/ci/scan_advisories.sh` with `advisory_gate.py`, against a base scan of the previous commit, exited 0 with nothing blocking.  The one remaining finding, terser 5.51.2 (GHSA-6jpm-p5cq-9q44), is in the base scan too, is not shipped, and is tracked in an issue.  `python3 -m unittest discover -s tools/ci -p 'test_*.py'` passed all 99 tests, and `check_advisory_ignores.py` passed on the unchanged configs.
+- `pnpm lint`, `pnpm typecheck`, `pnpm hub:test` (30 tests), `pnpm n8n:test` (67 tests), and `pnpm --filter @riosoma/web build` passed.
+- The server suite passed: 7,265 tests, with 85 skipped by their live-service, ClamAV, and MinIO gates.  The connector drivers (302 tests, 121 gated on live services) and the connector service (24 tests) passed.  The spreadsheet and report export tests, which reach glob and minimatch through ExcelJS and Archiver, passed on their own too.
+- A comparison script ran against both the previous and new installs:
+  - A Fastify server registered as in `apps/server/src/realtime/routes.ts` echoed text and binary messages, answered a ping, and closed with 1000 on both, for a ws 8 client and for a ws 5 client from thrift's line.  Fifty unread pings left the connection open on both.  A ping flood past the new limit still had the connection open after 20,000 pings on the old install, and was terminated with 1006 after about 800 on the new one.
+  - minimatch `escape()` and `unescape()` gave identical results for 24 of 30 cases.  The six that differ are the leading `#` and `!` cases, which now match the literal input and reject the near miss, the advisory's fix.  Compiling 2,000 slash-separated `*` portions took 64.9 ms before and 1.3 ms after.
+  - `glob.sync()` through archiver-utils 2.1.0 and 3.0.4 returned byte-identical results for twelve cases covering braces, extglobs, recursion, hidden files, `ignore`, `nodir`, `follow`, and `absolute`.
+  - `cross-spawn.sync()` behaved the same on both.
+
 ## Newly published advisories (October 31, 2026)
 
 Downloaded the Linux x86-64 v2.6.0 binary and the release's `osv-scanner_SHA256SUMS` into git-excluded `.ci-tools/`.  The matching `sha256sum -c` check passed with the SHA-256 above.  The exact two-lockfile command above loaded the root config, exited 1, and reproduced all six findings: follow-redirects 1.16.1, glob 11.1.0/13.0.6, and minimatch 3.1.5/5.1.9/10.2.6.  Zapier had no findings.

@@ -176,7 +176,7 @@ export function ChartBody({
   };
   if (asTable)
     return (
-      <div className="rio-dashboard-table" role="region" aria-label={label} tabIndex={0}>
+      <div className="rio-data-table rio-dashboard-table" role="region" aria-label={label} tabIndex={0}>
         <table>
           <caption className="rio-dashboard-visually-hidden">{label}</caption>
           <thead>

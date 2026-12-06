@@ -27,8 +27,8 @@ LOCATION=eastus2
 PG=riosoma-db-$RANDOM
 ENVIRONMENT=riosoma-env
 APP=riosoma
-IMAGE=ghcr.io/adachis/riosoma:0.95.0
-CONNECTORS_IMAGE=ghcr.io/adachis/riosoma-connectors:0.95.0
+IMAGE=ghcr.io/adachis/riosoma:0.96.0-rc.1
+CONNECTORS_IMAGE=ghcr.io/adachis/riosoma-connectors:0.96.0-rc.1
 DB_PASSWORD=$(openssl rand -hex 24)
 SECRET_KEY=$(openssl rand -base64 32)
 CONNECTOR_TOKEN=$(openssl rand -hex 32)
@@ -97,7 +97,7 @@ The app is now at `https://$FQDN`, with a certificate Azure manages.  Container 
 az containerapp show -g $RG -n $APP -o yaml > app.yaml
 # Add this to properties.template.containers in app.yaml, beside the riosoma container:
 #   - name: connectors
-#     image: ghcr.io/adachis/riosoma-connectors:0.95.0
+#     image: ghcr.io/adachis/riosoma-connectors:0.96.0-rc.1
 #     resources: { cpu: 0.5, memory: 1Gi }
 #     env:
 #       - { name: RIOSOMA_CONNECTOR_SERVICE_HOST, value: 127.0.0.1 }
@@ -149,8 +149,8 @@ Note the time, then change the image.  Burstable servers can't take on-demand ba
 
 ```bash
 BEFORE_UPGRADE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-az containerapp update -g $RG -n $APP --container-name connectors --image ghcr.io/adachis/riosoma-connectors:0.95.0
-az containerapp update -g $RG -n $APP --container-name riosoma --image ghcr.io/adachis/riosoma:0.95.0
+az containerapp update -g $RG -n $APP --container-name connectors --image ghcr.io/adachis/riosoma-connectors:0.96.0-rc.1
+az containerapp update -g $RG -n $APP --container-name riosoma --image ghcr.io/adachis/riosoma:0.96.0-rc.1
 az containerapp logs show -g $RG -n $APP --container riosoma --type console --tail 300 | grep -E 'migrations applied|Server listening'
 curl -s https://$FQDN/healthz
 ```
@@ -164,7 +164,7 @@ az postgres flexible-server restore -g $RG --name $PG-restored --source-server $
   --restore-time "$BEFORE_UPGRADE"
 az containerapp secret set -g $RG -n $APP --secrets \
   database-url="postgres://riosoma:$DB_PASSWORD@$PG-restored.postgres.database.azure.com:5432/riosoma?sslmode=verify-full"
-az containerapp update -g $RG -n $APP --container-name riosoma --image ghcr.io/adachis/riosoma:0.95.0
+az containerapp update -g $RG -n $APP --container-name riosoma --image ghcr.io/adachis/riosoma:0.96.0-rc.1
 ```
 
 ## Removing it

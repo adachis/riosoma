@@ -62,6 +62,8 @@ function useKindLabels(): Record<SsoKind, string> {
   return {
     google: t({ id: 'sso.kind.google', message: 'Google' }),
     microsoft: t({ id: 'sso.kind.microsoft', message: 'Microsoft Entra ID' }),
+    github: t({ id: 'sso.kind.github', message: 'GitHub' }),
+    apple: t({ id: 'sso.kind.apple', message: 'Apple' }),
     oidc: t({ id: 'sso.kind.oidc', message: 'Another OpenID Connect provider' }),
     saml: t({ id: 'sso.saml.kind', message: 'SAML identity provider' }),
   };
@@ -98,7 +100,7 @@ function Providers() {
     <div className="rio-sso">
       <p className="rio-sso__intro">
         <Trans id="sso.intro">
-          Let people sign in with an account they already have, like Google or Microsoft.
+          Let people sign in with an account they already have, like Google, Microsoft, or GitHub.
         </Trans>
       </p>
       {owner ? (
@@ -240,7 +242,10 @@ function AddProvider({ callback, onClose }: { callback: string; onClose(): void 
             <ProviderForm
               key={kind}
               kind={kind}
-              callback={callback}
+              callback={
+                new URL(kind === 'apple' ? '/api/auth/apple/callback' : '/api/auth/sso/callback', callback)
+                  .href
+              }
               defaultName={kind === 'oidc' ? '' : kinds[kind]}
               onSaved={() => {
                 void queryClient.invalidateQueries({ queryKey: SSO_KEY });

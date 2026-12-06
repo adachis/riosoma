@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ToastRegion, toastQueue } from '@riosoma/ui';
 import {
-  OidcProviderCreate,
+  SsoProviderCreate,
   SsoProviderUpdate,
   type SessionInfo,
   type SsoProvider,
@@ -74,9 +74,18 @@ function start(listed: SsoProvider[] = [], tested: SsoTestResult = FOUND, identi
     if (url === '/api/admin/sso' && method === 'GET') return json(providers);
     if (url === '/api/admin/sso/test') return json(tested);
     if (url === '/api/admin/sso' && method === 'POST') {
-      const input = OidcProviderCreate.parse(body);
-      const { clientSecret: _secret, issuer: _issuer, tenant, ...rest } = input;
-      const created = provider({ ...rest, id: 'GoogleProvider01', tenant: tenant || null, identities: 0 });
+      const input = SsoProviderCreate.parse(body);
+      if (input.kind === 'saml') throw new Error('Use the SAML settings fixture');
+      const { clientSecret: _secret, ...rest } = input;
+      const created = provider({
+        ...rest,
+        id: input.kind === 'apple' ? 'AppleProvider001' : 'GoogleProvider01',
+        ...(input.kind === 'apple' ? { issuer: 'https://appleid.apple.com' } : {}),
+        ...(input.kind === 'github' ? { issuer: 'https://github.com' } : {}),
+        tenant: 'tenant' in input ? input.tenant || null : null,
+        redirectUri: input.kind === 'apple' ? new URL('/api/auth/apple/callback', CALLBACK).href : CALLBACK,
+        identities: 0,
+      });
       providers = [...providers, created];
       return json(created);
     }
@@ -173,7 +182,7 @@ describe('SsoSettings', () => {
     ]);
     expect(
       await screen.findByText(
-        'Let people sign in with an account they already have, like Google or Microsoft.',
+        'Let people sign in with an account they already have, like Google, Microsoft, or GitHub.',
       ),
     ).toBeDefined();
     const acme = (await screen.findByRole('button', { name: 'Acme' })).closest('.rio-sso__provider')!;
@@ -239,6 +248,73 @@ describe('SsoSettings', () => {
       },
     ]);
     expect(await screen.findByRole('button', { name: 'Google' })).toBeDefined();
+  });
+
+  it('adds GitHub with only a client ID and secret, without an OIDC discovery test', async () => {
+    const fetcher = start();
+    const user = userEvent.setup();
+    const dialog = await openAdd(user, 'GitHub');
+    expect((within(dialog).getByRole('textbox', { name: 'Button label' }) as HTMLInputElement).value).toBe(
+      'GitHub',
+    );
+    expect(within(dialog).queryByRole('textbox', { name: 'Issuer URL' })).toBeNull();
+    expect(within(dialog).queryByRole('textbox', { name: 'Tenant ID or domain' })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: 'Test' })).toBeNull();
+
+    const callback = within(dialog).getByRole('textbox', {
+      name: 'Callback address to register with the provider',
+    }) as HTMLInputElement;
+    expect(callback.value).toBe(`${window.location.origin}/api/auth/sso/callback`);
+
+    await user.type(within(dialog).getByRole('textbox', { name: 'Client ID' }), 'github-client');
+    await user.type(within(dialog).getByLabelText(/^Client secret/), 'github-secret');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sent(fetcher, 'POST', '/api/admin/sso')).toEqual([
+      {
+        kind: 'github',
+        name: 'GitHub',
+        clientId: 'github-client',
+        clientSecret: 'github-secret',
+        allowedDomains: [],
+        autoCreate: false,
+        linkByEmail: true,
+        enabled: true,
+      },
+    ]);
+    expect(await screen.findByRole('button', { name: 'GitHub' })).toBeDefined();
+  });
+
+  it('saves Apple credentials with its dedicated callback and multiline key', async () => {
+    const fetcher = start();
+    const user = userEvent.setup();
+    const dialog = within(await openAdd(user, 'Apple'));
+    const callback = dialog.getByRole('textbox', {
+      name: 'Callback address to register with the provider',
+    }) as HTMLInputElement;
+    expect(callback.value).toBe(`${window.location.origin}/api/auth/apple/callback`);
+    await user.type(dialog.getByRole('textbox', { name: 'Apple Team ID' }), 'TEAM123456');
+    await user.type(dialog.getByRole('textbox', { name: 'Apple Key ID' }), 'TEST123456');
+    await user.type(dialog.getByRole('textbox', { name: 'Apple Services ID' }), 'test.riosoma.signin');
+    const pem = '-----BEGIN PRIVATE KEY-----\ntest\n-----END PRIVATE KEY-----';
+    await user.click(dialog.getByRole('textbox', { name: 'Apple private key (.p8)' }));
+    await user.paste(pem);
+    await user.click(dialog.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sent(fetcher, 'POST', '/api/admin/sso')).toEqual([
+      {
+        kind: 'apple',
+        name: 'Apple',
+        appleTeamId: 'TEAM123456',
+        appleKeyId: 'TEST123456',
+        clientId: 'test.riosoma.signin',
+        clientSecret: pem,
+        allowedDomains: [],
+        autoCreate: false,
+        linkByEmail: true,
+        enabled: true,
+      },
+    ]);
   });
 
   it('asks Microsoft for an optional tenant and tests the issuer it makes', async () => {

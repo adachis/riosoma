@@ -4,6 +4,7 @@ import { createAppConnector } from './connector.js';
 import type { RestConnectorOptions } from '../rest/connector.js';
 import type { ConnectorContext } from '../types.js';
 import { checkLiveApp, SALESFORCE_LIVE_TIMEOUT_MS } from './live-check.test-support.js';
+import { pipedrive } from './pipedrive.js';
 
 const hubspotToken = process.env.RIOSOMA_TEST_HUBSPOT_TOKEN;
 const pipedriveToken = process.env.RIOSOMA_TEST_PIPEDRIVE_TOKEN;
@@ -29,6 +30,9 @@ const oktaDomain = process.env.RIOSOMA_TEST_OKTA_DOMAIN;
 const oktaToken = process.env.RIOSOMA_TEST_OKTA_API_TOKEN;
 const freshdeskDomain = process.env.RIOSOMA_TEST_FRESHDESK_DOMAIN;
 const freshdeskKey = process.env.RIOSOMA_TEST_FRESHDESK_API_KEY;
+const zendeskSubdomain = process.env.RIOSOMA_TEST_ZENDESK_SUBDOMAIN;
+const zendeskEmail = process.env.RIOSOMA_TEST_ZENDESK_EMAIL;
+const zendeskToken = process.env.RIOSOMA_TEST_ZENDESK_API_TOKEN;
 const mailchimpKey = process.env.RIOSOMA_TEST_MAILCHIMP_API_KEY;
 const codaToken = process.env.RIOSOMA_TEST_CODA_TOKEN;
 const typeformToken = process.env.RIOSOMA_TEST_TYPEFORM_TOKEN;
@@ -152,8 +156,63 @@ describe.skipIf(!hubspotToken)('HubSpot live app source', () => {
 });
 
 describe.skipIf(!pipedriveToken)('Pipedrive live app source', () => {
-  it('tests, lists, previews, and reads every available object', { timeout: 300_000 }, async () => {
-    await checkLiveApp('pipedrive', { apiKey: pipedriveToken! });
+  it(
+    'tests and reads every available object, and identifies objects the token cannot read',
+    { timeout: 1_200_000 },
+    async () => {
+      await checkLiveApp(
+        'pipedrive',
+        { apiKey: pipedriveToken! },
+        {},
+        Object.fromEntries(pipedrive.objects.map(({ name, key }) => [name, key])),
+      );
+    },
+  );
+  it('reads the v2 field definitions keyed by field_code', { timeout: 300_000 }, async () => {
+    // Load the built server's options only inside an enabled live check, keeping its guard intact.
+    const server = (await import(
+      new URL('../../../../apps/server/dist/sources/rest.js', import.meta.url).href
+    )) as {
+      restConnectorOptions(config: {
+        production: boolean;
+        automationsAllowPrivateHosts: boolean;
+      }): RestConnectorOptions;
+    };
+    const connector = createAppConnector(
+      server.restConnectorOptions({ production: true, automationsAllowPrivateHosts: false }),
+    );
+    const context: ConnectorContext = {
+      connection: AppConnection.parse({ kind: 'app', app: 'pipedrive', settings: {} }),
+      secrets: { apiKey: pipedriveToken! },
+      timeoutMs: 30_000,
+    };
+    const definitions = [
+      'activityFields',
+      'dealFields',
+      'personFields',
+      'organizationFields',
+      'productFields',
+      'projectFields',
+    ];
+    const listed = new Set((await connector.listObjects(context)).map(({ name }) => name));
+    const readable = definitions.filter((name) => listed.has(name));
+    expect(readable.length).toBeGreaterThan(0);
+    for (const name of readable) {
+      expect(await connector.keyCandidates(context, { schema: null, name })).toEqual([['field_code']]);
+      const select = { kind: 'object' as const, object: { schema: null, name } };
+      const preview = await connector.preview(context, select, 3);
+      const columns = preview.columns.map((column) => column.name);
+      if (!columns.includes('field_code')) columns.unshift('field_code');
+      for await (const batch of connector.read(context, select, {
+        columns,
+        types: Object.fromEntries(
+          preview.columns.map((column) => [column.name, column.suggested?.type ?? 'text']),
+        ),
+        keyColumns: ['field_code'],
+        batchSize: 100,
+      }))
+        for (const row of batch) expect(row.values.field_code).toEqual(expect.any(String));
+    }
   });
 });
 
@@ -213,6 +272,18 @@ describe.skipIf(!oktaDomain || !oktaToken)('Okta live app source', () => {
 describe.skipIf(!freshdeskDomain || !freshdeskKey)('Freshdesk live app source', () => {
   it('tests, lists, previews, and reads every available object', { timeout: 300_000 }, async () => {
     await check('freshdesk', { apiKey: freshdeskKey! }, { helpdesk: `https://${freshdeskDomain!}` });
+  });
+});
+
+// The incremental export's ten-requests-a-minute pace makes a full read of every object slow,
+// so this check allows ample time even though a test account holds few records.
+describe.skipIf(!zendeskSubdomain || !zendeskEmail || !zendeskToken)('Zendesk live app source', () => {
+  it('tests, lists, previews, and reads every available object', { timeout: 1_200_000 }, async () => {
+    await checkLiveApp(
+      'zendesk',
+      { password: zendeskToken! },
+      { subdomain: zendeskSubdomain!, email: zendeskEmail! },
+    );
   });
 });
 

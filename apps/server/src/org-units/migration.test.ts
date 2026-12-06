@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { createPool, migrate } from '@riosoma/db';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
 import { MIGRATIONS } from '../migrations/index.js';
+import { migrationsBefore } from '../migrations/migrations.test-helpers.js';
 
 let kit: TestPostgres;
 
@@ -19,11 +20,7 @@ it('keeps units, placements, and sessions, and clears references into another or
   const pool = createPool({ ...database.profile, schemas });
   const app = `"${schemas.app}"`;
   try {
-    await migrate(
-      pool,
-      schemas,
-      MIGRATIONS.filter((migration) => migration.id < '0057'),
-    );
+    await migrate(pool, schemas, migrationsBefore('0057_org_units'));
     await pool.query(`INSERT INTO ${app}.orgs (id, name) VALUES ('o1', 'One'), ('o2', 'Two')`);
     await pool.query(
       `INSERT INTO ${app}.users (id, email) VALUES ('u1', 'u1@example.test'), ('u2', 'u2@example.test')`,

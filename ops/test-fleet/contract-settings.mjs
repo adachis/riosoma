@@ -69,6 +69,8 @@ export function connectionForKind(kind, options = {}) {
         database: FLEET_DATABASE,
         user: FLEET_USER,
         tls: { mode: 'disable' },
+        // The fleet runs without TLS, so its cold password cache needs the public key fetched.
+        allowPublicKeyRetrieval: true,
       };
     case 'sqlserver':
       return {
@@ -393,7 +395,7 @@ export function fleetSettingsEnv(kinds = TARGET_KINDS, options = {}) {
   for (const kind of kinds) {
     if (kind === 'postgres' || kind === 'webhook') continue;
     if (kind === 'mysql') {
-      env.RIOSOMA_TEST_MYSQL_URL = `mysql://${FLEET_USER}:${encodeURIComponent(FLEET_PASSWORD)}@127.0.0.1:13306/${FLEET_DATABASE}`;
+      env.RIOSOMA_TEST_MYSQL_URL = `mysql://${FLEET_USER}:${encodeURIComponent(FLEET_PASSWORD)}@127.0.0.1:13306/${FLEET_DATABASE}?allowPublicKeyRetrieval=true`;
       continue;
     }
     if (kind === 'sqlserver') {

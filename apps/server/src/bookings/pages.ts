@@ -4,6 +4,7 @@ import {
   AppError,
   BookingPageSettings,
   isBookingQuestionType,
+  normalizeThemeInRecord,
   roleAllows,
   sameTheme,
   type BookingPage,
@@ -53,7 +54,7 @@ const COLUMNS = sql`id, org_id, database_id, table_id, owner_id, settings, enabl
 
 /** Settings as stored, with defaults added since, or null when they no longer read at all. */
 export function settingsOf(stored: unknown): BookingPageSettings | null {
-  const parsed = BookingPageSettings.safeParse(stored);
+  const parsed = BookingPageSettings.safeParse(normalizeThemeInRecord(stored));
   return parsed.success ? parsed.data : null;
 }
 

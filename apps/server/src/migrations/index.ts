@@ -226,6 +226,13 @@ export const MIGRATIONS: Migration[] = [
   m0148,
   m0149,
   m0150,
+  m0151,
+  m0152,
+  m0153,
+  m0154,
+  m0155,
+  m0156,
+  m0157,
 ];
 import { m0144 } from './0144_ingest_build.js';
 
@@ -233,3 +240,10 @@ import { m0148 } from './0148_ingest_study.js';
 import { m0147 } from './0147_ingest_drafts.js';
 import { m0149 } from './0149_ingest_confirmed_findings.js';
 import { m0150 } from './0150_elapsed_expiry.js';
+import { m0151 } from './0151_retire_five_themes.js';
+import { m0152 } from './0152_github_sso.js';
+import { m0153 } from './0153_file_import_platforms.js';
+import { m0154 } from './0154_apple_sign_in.js';
+import { m0155 } from './0155_gcs_storage.js';
+import { m0156 } from './0156_mos_theme_remap.js';
+import { m0157 } from './0157_smartsheet_ownership.js';

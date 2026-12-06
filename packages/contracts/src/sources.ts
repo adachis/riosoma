@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AppConnection, APP_CATALOG } from './app-sources.js';
+import { AppConnection, APP_CATALOG, appSecretFields } from './app-sources.js';
 import { AirtableBaseId, AirtableToken } from './airtable-import.js';
 import { TLS_MODES } from './database-profile.js';
 import {
@@ -18,6 +18,7 @@ import { SourceId, SourceSelect, isHttpEngine, isNoSqlKind, type SourceKind } fr
 
 export * from './source-refs.js';
 export * from './app-sources.js';
+export * from './source-reports.js';
 export * from './http-engines.js';
 
 /**
@@ -111,6 +112,12 @@ export const MySqlConnection = z.object({
   database: Text,
   user: Text,
   tls: SourceTls.default({ mode: 'verify-full' }),
+  /**
+   * Whether Riosoma may ask the server for its RSA public key over a connection without TLS, which
+   * `caching_sha2_password` needs when its password cache is cold.  Off by default, since someone
+   * on the network could swap in their own key and read the password.
+   */
+  allowPublicKeyRetrieval: z.boolean().default(false),
   ssh: SourceSsh.optional(),
 });
 
@@ -805,6 +812,12 @@ export const RestPaging = z.discriminatedUnion('style', [
     lastPath: RequiredJsonPath.optional(),
     /** A total record count takes precedence over the requested page size. */
     totalPath: RequiredJsonPath.optional(),
+    /** A server-provided continuation can end a full page or advance a short one. */
+    continuation: z
+      .array(z.object({ morePath: RequiredJsonPath, offsetPath: RequiredJsonPath }))
+      .min(1)
+      .max(4)
+      .optional(),
   }),
   /** A cursor the answer holds at `cursorPath`, sent back in the `param` query parameter */
   z.object({ style: z.literal('cursor'), cursorPath: RequiredJsonPath, param: ParamName }),
@@ -1605,9 +1618,12 @@ export function requiredSecrets(connection: SourceConnection): SecretName[] {
   const needs: SecretName[] = [];
   switch (connection.kind) {
     case 'app': {
-      const app = APP_CATALOG.find((app) => app.id === connection.app)!;
-      if (app.secret)
-        needs.push(app.secret.name, ...(app.additionalSecrets ?? []).map((secret) => secret.name));
+      const app = APP_CATALOG.find((entry) => entry.id === connection.app);
+      needs.push(
+        ...appSecretFields(app, connection.settings).flatMap(({ name, optional }) =>
+          optional ? [] : [name],
+        ),
+      );
       break;
     }
     case 'postgres':
@@ -1936,6 +1952,8 @@ export interface SourceObject {
 /** One column of a source table, with the field type Riosoma suggests for it. */
 export interface SourceColumn {
   name: string;
+  /** What people call the column, when its name is an ID */
+  label?: string;
   /** The source's own type name, like `varchar(80)` or `NUMBER(38,0)` */
   sourceType: string;
   nullable: boolean;
@@ -1993,6 +2011,7 @@ export interface SourcePreview {
   rowEstimate: number | null;
   /** Column sets the source declares unique (primary key first), for identifying records */
   keyCandidates: string[][];
+  fixedKey?: boolean;
 }
 
 export const GraphQlSuggestionsDraft = z

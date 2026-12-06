@@ -327,8 +327,11 @@ for (const width of [390, 1280]) {
         },
       },
     ]);
-    for (const scheme of ['house', 'midnight']) {
-      await asOwner(page, 'PATCH', '/api/me/preferences', { theme: 'palette', scheme });
+    for (const [savedScheme, scheme] of [
+      ['house', 'spectrum-light'],
+      ['midnight', 'spectrum-dark'],
+    ] as const) {
+      await asOwner(page, 'PATCH', '/api/me/preferences', { theme: 'palette', scheme: savedScheme });
       await visit(page, `${base()}/${database.id}/interfaces/${interfaceId}/homePage`);
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'palette');
       await expect(page.locator('html')).toHaveAttribute('data-scheme', scheme);
@@ -1067,6 +1070,9 @@ for (const width of [390, 1280])
         await site.emulateMedia({ media: 'print' });
         for (const printedAnswer of await site.locator('.site-accordion .site-answer').all())
           await expect(printedAnswer).toBeVisible();
+        await expect(site.getByRole('link', { name: 'See the studio' })).toBeHidden();
+        await expect(site.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+        await expect(site.locator('body')).toHaveCSS('color', 'rgb(0, 0, 0)');
         await site.emulateMedia({ media: 'screen' });
         await expect(answer).toBeHidden();
         await expect(site.locator('.site-record-section')).toHaveCount(3);

@@ -197,7 +197,7 @@ Development and test builds keep every language and the pseudo-locales regardles
 |---|---|---|---|
 | `RIOSOMA_CLAMAV_URL` | Unset | URL |  |
 | `RIOSOMA_CLAMAV_APPROVED_URLS` | Unset | Text |  |
-| `RIOSOMA_FILES_STORAGE` | `postgres` | `postgres`, `local`, `s3`, or `azure-blob` |  |
+| `RIOSOMA_FILES_STORAGE` | `postgres` | `postgres`, `local`, `s3`, `azure-blob`, or `gcs` |  |
 | `RIOSOMA_FILES_DIR` | Unset | Text |  |
 | `RIOSOMA_ARCHIVE_WORK_DIR` | Unset | Text |  |
 | `RIOSOMA_FILES_S3_ENDPOINT` | Unset | URL |  |
@@ -215,6 +215,11 @@ Development and test builds keep every language and the pseudo-locales regardles
 | `RIOSOMA_FILES_AZURE_ACCOUNT_KEY` | Unset | Text | Yes |
 | `RIOSOMA_FILES_AZURE_ENDPOINT` | Unset | URL |  |
 | `RIOSOMA_FILES_AZURE_CLIENT_ID` | Unset | Text |  |
+| `RIOSOMA_FILES_GCS_BUCKET` | Unset | Text |  |
+| `RIOSOMA_FILES_GCS_PREFIX` | Unset | Text |  |
+| `RIOSOMA_FILES_GCS_ENDPOINT` | Unset | URL |  |
+| `RIOSOMA_FILES_GCS_SERVICE_ACCOUNT_JSON` | Unset | Text | Yes |
+| `RIOSOMA_FILES_GCS_ANONYMOUS` | `false` | `true` or `false` |  |
 | `RIOSOMA_FILES_SIGNED_URL_SECONDS` | `0` | Whole number, 0 to 604,800 |  |
 | `RIOSOMA_SOURCE_DUCKDB_ROOTS` | Empty | Text |  |
 | `RIOSOMA_SOURCE_FILE_MAX_MB` | `2048` | Whole number, 1 to 1,048,576 |  |
@@ -223,7 +228,7 @@ Development and test builds keep every language and the pseudo-locales regardles
 
 **`RIOSOMA_CLAMAV_APPROVED_URLS`.**  Comma-separated scanner addresses approved by the server operator.  Each uses `tcp://host:3310` or an absolute `unix:///run/clamav/clamd.sock` address.  When unset, the Compose sidecar and common sockets under `/run/clamav` and `/var/run/clamav` are approved.  A configured `RIOSOMA_CLAMAV_URL` is also approved.  Setting this list does not enable scanning.  Owners and Security administrators can detect, test, and select only approved destinations.  Removing approval blocks future file transmission to that destination, including destinations already saved in organization settings.  See [File storage](file-storage.md).
 
-**`RIOSOMA_FILES_STORAGE`.**  Where new attachments are kept: `postgres` keeps them in the database, so a database backup covers them, `local` writes them to `RIOSOMA_FILES_DIR`, `s3` to an S3-compatible bucket (AWS S3, Cloudflare R2, Backblaze B2, Google Cloud Storage, or MinIO), and `azure-blob` to an Azure Blob Storage container.  Files stored earlier are read from wherever they went until `storage:move` moves them.  At start, the server writes, reads, and deletes a small test file there, and stops if it can't.  See [File storage](file-storage.md).
+**`RIOSOMA_FILES_STORAGE`.**  Where new attachments are kept: `postgres` keeps them in the database, so a database backup covers them, `local` writes them to `RIOSOMA_FILES_DIR`, `s3` to an S3-compatible bucket (AWS S3, Cloudflare R2, Backblaze B2, Google Cloud Storage through interoperability keys, or MinIO), `azure-blob` to an Azure Blob Storage container, and `gcs` to a Google Cloud Storage bucket through the JSON API with a service account.  Files stored earlier are read from wherever they went until `storage:move` moves them.  At start, the server writes, reads, and deletes a small test file there, and stops if it can't.  See [File storage](file-storage.md).
 
 **`RIOSOMA_FILES_DIR`.**  The directory for attachments when `RIOSOMA_FILES_STORAGE` is `local`, and required then, and afterward for as long as files stored there remain.  Put it on a persistent volume that every replica shares, and back it up with the database.
 
@@ -258,6 +263,16 @@ Development and test builds keep every language and the pseudo-locales regardles
 **`RIOSOMA_FILES_AZURE_ENDPOINT`.**  The blob service's address, when it isn't `https://<account>.blob.core.windows.net`: a sovereign cloud's, or Azurite's, such as `http://azurite:10000/devstoreaccount1`.
 
 **`RIOSOMA_FILES_AZURE_CLIENT_ID`.**  The client ID of a user-assigned managed identity to sign in with.  Leave it out for the system-assigned identity, or when using an account key.
+
+**`RIOSOMA_FILES_GCS_BUCKET`.**  The Google Cloud Storage bucket attachments go in, which must already exist.  Required with `gcs`, and afterward for as long as files stored there remain.
+
+**`RIOSOMA_FILES_GCS_PREFIX`.**  A folder in the bucket that every attachment goes under, such as `riosoma/attachments`.  Leave it alone once files are stored, since they're found under it.
+
+**`RIOSOMA_FILES_GCS_ENDPOINT`.**  The JSON API's address, when it isn't `https://storage.googleapis.com`: an emulator's, such as fake-gcs-server's `http://127.0.0.1:14443`.  Signed download addresses are signed for this address too.
+
+**`RIOSOMA_FILES_GCS_SERVICE_ACCOUNT_JSON`.**  A service account's whole JSON key, as Google hands it out.  The account needs the Storage Object User role on the bucket.  Riosoma signs its own assertions with the key and trades them for access tokens, so it uses this key and not the platform's ambient credentials.  Required with `gcs` unless `RIOSOMA_FILES_GCS_ANONYMOUS` is `true`.  Signed download addresses are signed with this key.
+
+**`RIOSOMA_FILES_GCS_ANONYMOUS`.**  Set `true` to skip service-account sign-in entirely, for a local emulator such as fake-gcs-server that takes unauthenticated requests.  Never set it against real Google Cloud Storage, which refuses unauthenticated requests.  With no service account key, downloads go through Riosoma rather than to signed addresses.
 
 **`RIOSOMA_FILES_SIGNED_URL_SECONDS`.**  Above `0`, a download from a bucket or container is answered with a redirect to an address the store signs, which works for this many seconds, so the bytes don't pass through Riosoma.  The redirect comes only after Riosoma's own permission check, but whoever holds the address can use it until it expires, so keep it short: `300` suits most files, and long videos may need more.  The content security policy then lets pages load from the store.  At `0`, and always for `postgres` and `local`, downloads go through Riosoma.
 
@@ -355,6 +370,8 @@ Development and test builds keep every language and the pseudo-locales regardles
 | `RIOSOMA_XERO_CLIENT_SECRET` | Unset | Text | Yes |
 | `RIOSOMA_QUICKBOOKS_CLIENT_ID` | Unset | Text |  |
 | `RIOSOMA_QUICKBOOKS_CLIENT_SECRET` | Unset | Text | Yes |
+| `RIOSOMA_PIPEDRIVE_CLIENT_ID` | Unset | Text |  |
+| `RIOSOMA_PIPEDRIVE_CLIENT_SECRET` | Unset | Text | Yes |
 | `RIOSOMA_GITHUB_OAUTH_CLIENT_ID` | Unset | Text |  |
 | `RIOSOMA_GITHUB_OAUTH_CLIENT_SECRET` | Unset | Text | Yes |
 | `RIOSOMA_BOX_CLIENT_ID` | Unset | Text |  |
@@ -362,6 +379,9 @@ Development and test builds keep every language and the pseudo-locales regardles
 | `RIOSOMA_GOOGLE_OAUTH_CLIENT_ID` | Unset | Text |  |
 | `RIOSOMA_GOOGLE_OAUTH_CLIENT_SECRET` | Unset | Text | Yes |
 | `RIOSOMA_GOOGLE_PICKER_API_KEY` | Unset | Text |  |
+| `RIOSOMA_MICROSOFT_ONEDRIVE_TENANT_ID` | Unset | Text |  |
+| `RIOSOMA_MICROSOFT_ONEDRIVE_CLIENT_ID` | Unset | Text |  |
+| `RIOSOMA_MICROSOFT_ONEDRIVE_CLIENT_SECRET` | Unset | Text | Yes |
 
 **`RIOSOMA_DROPBOX_APP_KEY`.**  The app key of the Dropbox app people connect to add attachments from Dropbox.  With it and `RIOSOMA_DROPBOX_APP_SECRET` set, admin settings show the app as set by the server and can only turn it off.  Unset, an admin can enter the app under Integrations instead.  [Cloud drives](cloud-drives.md) explains how to register the app.
 
@@ -374,6 +394,10 @@ Development and test builds keep every language and the pseudo-locales regardles
 **`RIOSOMA_QUICKBOOKS_CLIENT_ID`.**  The client ID of the QuickBooks Online OAuth app people connect to sync accounting sources.  Server settings take precedence over credentials entered under Settings, Integrations.  Register the callback address shown there.  [Connected accounts](cloud-drives.md) explains setup and permissions.
 
 **`RIOSOMA_QUICKBOOKS_CLIENT_SECRET`.**  The client secret of the QuickBooks Online OAuth app people connect to sync accounting sources.  Server settings take precedence over credentials entered under Settings, Integrations.  Register the callback address shown there.  [Connected accounts](cloud-drives.md) explains setup and permissions.
+
+**`RIOSOMA_PIPEDRIVE_CLIENT_ID`.**  The client ID of the Pipedrive OAuth app people connect to sync Pipedrive sources.  Server settings take precedence over credentials entered under Settings, Integrations.  Register the callback address shown there.  Scopes are fixed on the app at Pipedrive.  [Connected accounts](cloud-drives.md) explains setup and permissions.
+
+**`RIOSOMA_PIPEDRIVE_CLIENT_SECRET`.**  The client secret of the Pipedrive OAuth app people connect to sync Pipedrive sources.  Server settings take precedence over credentials entered under Settings, Integrations.  Register the callback address shown there.  [Connected accounts](cloud-drives.md) explains setup and permissions.
 
 **`RIOSOMA_GITHUB_OAUTH_CLIENT_ID`.**  The client ID of the GitHub OAuth app people connect to sync app sources.  With it and `RIOSOMA_GITHUB_OAUTH_CLIENT_SECRET` set, server settings take precedence, and admins can only turn the provider off.  Unset, an admin can register the app under Settings, Integrations.  Use the callback address shown there.  [Connected accounts](cloud-drives.md#github-app-sources) explains setup and permissions.
 
@@ -388,6 +412,12 @@ Development and test builds keep every language and the pseudo-locales regardles
 **`RIOSOMA_GOOGLE_OAUTH_CLIENT_SECRET`.**  The client secret of the OAuth client named by `RIOSOMA_GOOGLE_OAUTH_CLIENT_ID`.
 
 **`RIOSOMA_GOOGLE_PICKER_API_KEY`.**  The API key Google's Picker opens with.  Every browser that opens the Picker receives it, so restrict it to the Picker API and to this server's address in Google Cloud.
+
+**`RIOSOMA_MICROSOFT_ONEDRIVE_TENANT_ID`.**  Optional directory tenant ID for a single-tenant Microsoft Entra app for OneDrive and SharePoint attachments.  Leave unset for a multitenant app that accepts both work and personal Microsoft accounts.
+
+**`RIOSOMA_MICROSOFT_ONEDRIVE_CLIENT_ID`.**  The application client ID of the Microsoft Entra app people connect to add attachments from OneDrive and SharePoint.  With it and `RIOSOMA_MICROSOFT_ONEDRIVE_CLIENT_SECRET` set, admin settings show the app as set by the server and can only turn it off.  Unset, an admin can enter the app under Integrations instead.  [Cloud drives](cloud-drives.md) explains how to register the app.
+
+**`RIOSOMA_MICROSOFT_ONEDRIVE_CLIENT_SECRET`.**  The client secret of the Microsoft Entra app named by `RIOSOMA_MICROSOFT_ONEDRIVE_CLIENT_ID`.
 
 ## Notification delivery
 
@@ -436,7 +466,7 @@ Development and test builds keep every language and the pseudo-locales regardles
 
 | Setting | Default | Accepts | Secret |
 |---|---|---|---|
-| `RIOSOMA_VERSION` | `0.95.0` | Text |  |
+| `RIOSOMA_VERSION` | `0.96.0-rc.1` | Text |  |
 | `RIOSOMA_PORT` | `8080` | Whole number, 1 or more |  |
 | `NODE_ENV` | `production` | Text |  |
 | `RIOSOMA_DRIVERS_DIR` | Unset | Text |  |
@@ -463,6 +493,12 @@ Development and test builds keep every language and the pseudo-locales regardles
 Organization owners and security administrators manage public sharing at `/settings/public-sharing`.  External embedding is allowed by the organization by default, but each public view, form, and booking page starts with embedding off.  Owners can list up to 20 exact HTTP or HTTPS origins per page.  Wildcards, paths, queries, and credentials are refused.  All other pages keep same-origin framing.
 
 Public file links default to off.  When enabled, signed links name one file and expire after 3,600 seconds by default.  The lifetime accepts 60 through 604,800 seconds.  Disabling public files revokes existing links immediately.  Files on public views must remain visible through the shared field and record, and forms publish only supporting files selected by their owner.  Quarantined files are never served.  These controls are stored in the database and add no environment variables.  Organization imports do not restore this security policy.
+
+## Sign in with Apple
+
+Organization owners can add Apple under **Settings → Single sign-on**.  Enter the Apple Team ID, Services ID, Key ID, and the contents of the `.p8` private key.  Riosoma stores the key through its sealed credential settings.  Register the HTTPS callback shown in settings at Apple and set `RIOSOMA_BASE_URL` to the public origin if Riosoma needs it to produce that address.  The button appears when an Apple provider is saved and enabled.
+
+Apple private relay addresses follow the same verified-email linking and account creation rules as other providers.  Allow `privaterelay.appleid.com` in the provider’s account creation domains if people using private relay should be able to create an account.  Once linked, the Apple subject identifies the same account on future sign-ins.
 
 ## OAuth apps
 

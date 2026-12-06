@@ -40,7 +40,11 @@ function ProviderLink({ provider, next }: { provider: SsoButton; next: string | 
   const { name } = provider;
   return (
     <Link className="rio-sso-sign-in__button" href={ssoStartHref(provider.id, next, provider.kind)}>
-      <Trans id="signIn.sso">Continue with {name}</Trans>
+      {provider.kind === 'apple' ? (
+        <Trans id="signIn.sso.apple">Sign in with {name}</Trans>
+      ) : (
+        <Trans id="signIn.sso">Continue with {name}</Trans>
+      )}
     </Link>
   );
 }

@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { oauthEndpoint } from './providers.js';
 import type { FastifyInstance } from 'fastify';
 import {
@@ -17,6 +18,7 @@ import type { Actor } from '../http/policy.js';
 import { parse } from '../http/validate.js';
 import { sealCredential, unsealCredential } from '../credentials/service.js';
 import { availableApp, resolveApp } from './apps.js';
+import { guardedOAuthFetch } from './network.js';
 import {
   limited,
   oauthProvider,
@@ -82,10 +84,11 @@ async function tokenRequest(
   app: OAuthApp,
   grant: Record<string, string>,
   previous?: OAuthTokens,
+  fetchToken: typeof guardedOAuthFetch = provider.id === 'microsoft-onedrive' ? guardedOAuthFetch : fetch,
 ): Promise<OAuthTokens> {
   let response: Response;
   try {
-    response = await fetch(oauthEndpoint(provider, app, 'token'), {
+    response = await fetchToken(oauthEndpoint(provider, app, 'token'), {
       method: 'POST',
       headers: {
         'content-type': 'application/x-www-form-urlencoded',
@@ -109,6 +112,7 @@ async function tokenRequest(
   }
   const body = (await response.json().catch(() => null)) as Record<string, unknown> | null;
   if (!response.ok || body?.error) {
+    if (response.status >= 500) throw new AppError('unavailable', 'drives.providerFailed');
     const error = typeof body?.error === 'string' ? body.error : '';
     if (error === 'invalid_grant' || provider.invalidCodeErrors?.includes(error)) throw new TokensRefused();
     if (
@@ -126,13 +130,15 @@ async function tokenRequest(
   }
   const parsed = TokenAnswer.safeParse(body);
   if (!parsed.success) throw new AppError('unavailable', 'drives.providerFailed');
+  // A provider can name account values in the answer itself, and a refresh can change them.
+  const accountValues = provider.tokenValues?.(body ?? {}, previous) ?? previous?.accountValues;
   return {
     accessToken: parsed.data.access_token,
     // Google keeps the refresh token it gave first, and Box hands out a new one with every refresh.
     refreshToken: parsed.data.refresh_token ?? previous?.refreshToken ?? null,
     expiresAt: parsed.data.expires_in ? Date.now() + parsed.data.expires_in * 1000 : null,
     scope: parsed.data.scope ?? previous?.scope ?? provider.scope,
-    ...(previous?.accountValues ? { accountValues: previous.accountValues } : {}),
+    ...(accountValues ? { accountValues } : {}),
     ...(previous?.settingChoices ? { settingChoices: previous.settingChoices } : {}),
   };
 }
@@ -156,6 +162,7 @@ export function refreshTokens(
   provider: OAuthProvider,
   app: OAuthApp,
   tokens: OAuthTokens,
+  fetchToken?: typeof guardedOAuthFetch,
 ): Promise<OAuthTokens> {
   if (!tokens.refreshToken) return Promise.reject(new TokensRefused());
   return tokenRequest(
@@ -163,6 +170,7 @@ export function refreshTokens(
     app,
     { grant_type: 'refresh_token', refresh_token: tokens.refreshToken },
     tokens,
+    fetchToken,
   );
 }
 
@@ -226,16 +234,45 @@ export interface DriveAccess {
   app: OAuthApp;
   accountId?: string;
   accessToken: string;
+  /** Key for OneDrive paging cursors, scoped to this person's connection in this organization. */
+  cursorKey?: Buffer;
   accountValues?: Readonly<Record<string, string>>;
   settingChoices?: OAuthTokens['settingChoices'];
-  /** Marks the tokens refused, after a provider turned down a fresh access token */
-  refused(): Promise<never>;
+  /** Marks the connection broken if it still holds the access token the provider refused. */
+  refused(failedToken?: string): Promise<never>;
+  /** Replaces the refused token, reusing a renewal another caller has already completed. */
+  renew(failedToken: string): Promise<Pick<OAuthTokens, 'accessToken' | 'accountValues'>>;
 }
 
 async function markBroken(ctx: AppContext, db: Queryable, id: string): Promise<void> {
   await query(
     db,
     sql`UPDATE ${connectionsTable(ctx)} SET broken_at = statement_timestamp() WHERE id = ${id}`,
+  );
+}
+
+const FILES_READ_SCOPES = new Set(['files.read.all', 'files.readwrite.all']);
+const SITES_READ_SCOPES = new Set([
+  'sites.read.all',
+  'sites.readwrite.all',
+  'sites.manage.all',
+  'sites.fullcontrol.all',
+]);
+
+/** Whether a Microsoft connection's granted scopes already cover reading OneDrive and SharePoint files. */
+export function hasMicrosoftDriveScopes(scope: string): boolean {
+  const normalized = scope
+    .split(/[\s,]+/)
+    .map((entry) =>
+      entry
+        .trim()
+        .replace(/^https:\/\/graph\.microsoft\.com\//i, '')
+        .toLowerCase(),
+    )
+    .filter(Boolean);
+  return (
+    normalized.some((entry) => FILES_READ_SCOPES.has(entry)) &&
+    normalized.some((entry) => SITES_READ_SCOPES.has(entry))
   );
 }
 
@@ -251,21 +288,54 @@ export async function driveAccess(
   connectionId?: string,
 ): Promise<DriveAccess> {
   const { pool } = dataStore(ctx);
-  const { provider, app } = await availableApp(ctx, pool, actor.orgId, id);
+  const requested = await availableApp(ctx, pool, actor.orgId, id);
   const outcome = await withTransaction(pool, async (db) => {
+    let provider = requested.provider;
+    let app = requested.app;
     const result = await query<ConnectionRow>(
       db,
       sql`SELECT * FROM ${connectionsTable(ctx)}
       WHERE org_id = ${actor.orgId} AND user_id = ${actor.userId} AND provider = ${id}
         AND (${connectionId ?? null}::text IS NULL OR id = ${connectionId ?? null}) FOR UPDATE`,
     );
-    const row = result.rows[0];
+    let row = result.rows[0];
+    if (!row && id === 'microsoft-onedrive' && !connectionId) {
+      const candidates = await query<ConnectionRow>(
+        db,
+        sql`SELECT * FROM ${connectionsTable(ctx)}
+        WHERE org_id = ${actor.orgId} AND user_id = ${actor.userId}
+          AND provider LIKE 'microsoft-%' AND broken_at IS NULL
+        ORDER BY updated_at DESC`,
+      );
+      for (const candidate of candidates.rows) {
+        if (!hasMicrosoftDriveScopes(candidate.scope)) continue;
+        const candidateProvider = oauthProvider(candidate.provider);
+        if (!candidateProvider) continue;
+        const resolved = await resolveApp(ctx, db, actor.orgId, candidateProvider);
+        if (!resolved.available) continue;
+        const locked = await query<ConnectionRow>(
+          db,
+          sql`SELECT * FROM ${connectionsTable(ctx)} WHERE id = ${candidate.id} AND org_id = ${actor.orgId}
+            AND user_id = ${actor.userId} AND broken_at IS NULL FOR UPDATE`,
+        );
+        if (!locked.rows[0] || !hasMicrosoftDriveScopes(locked.rows[0].scope)) continue;
+        row = locked.rows[0];
+        provider = candidateProvider;
+        app = resolved.app;
+        break;
+      }
+    }
     if (!row) throw new AppError('forbidden', 'drives.notConnected');
     if (row.broken_at) throw new AppError('forbidden', 'drives.reconnect');
     let tokens = await tokensOf(ctx, row, db);
     if (tokens.expiresAt !== null && tokens.expiresAt - REFRESH_EARLY_MS <= Date.now()) {
       try {
-        tokens = await refreshTokens(provider, app, tokens);
+        tokens = await refreshTokens(
+          provider,
+          app,
+          tokens,
+          id === 'microsoft-onedrive' ? guardedOAuthFetch : undefined,
+        );
       } catch (error) {
         if (!(error instanceof TokensRefused)) throw error;
         await markBroken(ctx, db, row.id);
@@ -273,26 +343,88 @@ export async function driveAccess(
       }
       await query(
         db,
-        sql`UPDATE ${connectionsTable(ctx)} SET sealed_tokens = ${await sealTokens(ctx, actor, id, tokens, db)},
+        sql`UPDATE ${connectionsTable(ctx)} SET sealed_tokens = ${await sealTokens(ctx, actor, row.provider, tokens, db)},
           scope = ${tokens.scope}, expires_at = ${tokens.expiresAt ? new Date(tokens.expiresAt) : null},
           updated_at = statement_timestamp()
         WHERE id = ${row.id}`,
       );
     }
-    return { refused: false as const, row, tokens };
+    return { refused: false as const, provider, app, row, tokens };
   });
   // The mark has to outlive the refusal, so it commits before the refusal is thrown.
   if (outcome.refused) throw new AppError('forbidden', 'drives.reconnect');
+  if (
+    id === 'microsoft-onedrive' &&
+    outcome.provider.id !== id &&
+    !hasMicrosoftDriveScopes(outcome.tokens.scope)
+  )
+    throw new AppError('forbidden', 'drives.notConnected');
+  const { provider, row } = outcome;
+  let issuedToken = outcome.tokens.accessToken;
+  async function lockConnection(db: Queryable): Promise<ConnectionRow | undefined> {
+    const result = await query<ConnectionRow>(
+      db,
+      sql`SELECT * FROM ${connectionsTable(ctx)}
+      WHERE org_id = ${actor.orgId} AND user_id = ${actor.userId} AND provider = ${provider.id}
+        AND id = ${row.id} FOR UPDATE`,
+    );
+    return result.rows[0];
+  }
   return {
-    provider,
-    app,
+    provider: outcome.provider,
+    app: outcome.app,
     accountId: outcome.row.account_id,
     accessToken: outcome.tokens.accessToken,
+    ...(id === 'microsoft-onedrive'
+      ? {
+          cursorKey: createHmac('sha256', ctx.config.secretKey)
+            .update(JSON.stringify(['microsoft-onedrive-cursor', actor.orgId, actor.userId, outcome.row.id]))
+            .digest(),
+        }
+      : {}),
     accountValues: outcome.tokens.accountValues,
     settingChoices: outcome.tokens.settingChoices,
-    async refused() {
-      await markBroken(ctx, pool, outcome.row.id);
+    async refused(failedToken = issuedToken) {
+      await withTransaction(pool, async (db) => {
+        const row = await lockConnection(db);
+        if (!row || row.broken_at) return;
+        const tokens = await tokensOf(ctx, row, db);
+        if (tokens.accessToken === failedToken) await markBroken(ctx, db, row.id);
+      });
       throw new AppError('forbidden', 'drives.reconnect');
+    },
+    async renew(failedToken) {
+      const refreshed = await withTransaction(pool, async (db) => {
+        const row = await lockConnection(db);
+        if (!row || row.broken_at) return { refused: true as const };
+        let tokens = await tokensOf(ctx, row, db);
+        if (tokens.accessToken !== failedToken) return { refused: false as const, tokens };
+        try {
+          tokens = await refreshTokens(
+            outcome.provider,
+            outcome.app,
+            tokens,
+            id === 'microsoft-onedrive' ? guardedOAuthFetch : undefined,
+          );
+        } catch (error) {
+          if (!(error instanceof TokensRefused)) throw error;
+          await markBroken(ctx, db, row.id);
+          return { refused: true as const };
+        }
+        await query(
+          db,
+          sql`UPDATE ${connectionsTable(ctx)} SET sealed_tokens = ${await sealTokens(ctx, actor, row.provider, tokens, db)},
+            scope = ${tokens.scope}, expires_at = ${tokens.expiresAt ? new Date(tokens.expiresAt) : null},
+            updated_at = statement_timestamp()
+          WHERE id = ${row.id}`,
+        );
+        return { refused: false as const, tokens };
+      });
+      // The mark has to outlive the refusal, so it commits before the refusal is thrown.
+      if (refreshed.refused) throw new AppError('forbidden', 'drives.reconnect');
+      const { accessToken, accountValues } = refreshed.tokens;
+      issuedToken = accessToken;
+      return { accessToken, accountValues };
     },
   };
 }

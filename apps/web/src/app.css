@@ -33,6 +33,8 @@
 
   .rio-card {
     inline-size: min(100%, 480px);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
     padding: var(--rio-space-8);
     border: 1px solid var(--rio-border);
     border-radius: calc(var(--rio-radius) * 2);

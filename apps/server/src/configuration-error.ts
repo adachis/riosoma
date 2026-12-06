@@ -16,6 +16,8 @@ const DESCRIPTIONS = {
   requiredS3Place: 'or RIOSOMA_FILES_S3_ENDPOINT is required for S3-compatible file storage',
   kmsKey: 'needs RIOSOMA_FILES_S3_SSE set to aws:kms',
   requiredAzure: 'is required for Azure Blob file storage',
+  requiredGcs: 'is required for Google Cloud Storage file storage',
+  gcsHttps: 'must use HTTPS unless RIOSOMA_FILES_GCS_ANONYMOUS is true',
   requiredMail: 'is required by the mail transport RIOSOMA_MAIL_TRANSPORT names',
   storageCheck: 'failed its start check: the server could not write, read, and delete a test file',
 } as const;

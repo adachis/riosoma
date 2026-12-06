@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '../accessibility';
 import { base } from '../base';
-import { signIn, visit } from '../helpers';
+import { asOwner, captureOwnerTheme, signIn, visit } from '../helpers';
 
 /**
  * Screenshots for review, not pixel comparison: the gallery and the main screens in six themes
@@ -22,19 +22,16 @@ const THEMES: Array<{ theme: string; scheme?: string }> = [
 ];
 const OUT = join(import.meta.dirname, '..', 'test-results', 'screens');
 
+let restoreOwnerTheme: (() => Promise<void>) | undefined;
+test.afterEach(async () => {
+  const restore = restoreOwnerTheme;
+  restoreOwnerTheme = undefined;
+  await restore?.();
+});
+
 /** Saves a theme to the account, so every screen (not just the gallery) renders in it. */
 async function useTheme(page: Page, theme: string, scheme?: string) {
-  await page.evaluate(
-    async ({ theme, scheme }) => {
-      const session = await (await fetch('/api/auth/session')).json();
-      await fetch('/api/me/preferences', {
-        method: 'PATCH',
-        headers: { 'content-type': 'application/json', 'x-csrf-token': session.csrfToken },
-        body: JSON.stringify({ theme, ...(scheme ? { scheme } : {}) }),
-      });
-    },
-    { theme, scheme },
-  );
+  await asOwner(page, 'PATCH', '/api/me/preferences', { theme, ...(scheme ? { scheme } : {}) });
 }
 
 /** Live updates keep requests open.  Screenshots wait for visible content and loaded fonts. */
@@ -48,6 +45,7 @@ async function readyForCapture(page: Page) {
 test('the gallery and main screens in six themes', async ({ page }) => {
   mkdirSync(OUT, { recursive: true });
   await signIn(page);
+  restoreOwnerTheme = await captureOwnerTheme(page);
   for (const { theme, scheme } of THEMES) {
     const name = scheme ? `${theme}-${scheme}` : theme;
     await useTheme(page, theme, scheme);

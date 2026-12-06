@@ -1,5 +1,76 @@
 # Changelog
 
+## [Unreleased]
+
+## [0.96.0-rc.1] - 2026-12-05
+
+Riosoma 0.96.0-rc.1 is the release candidate for 0.96.0.  It adds new data sources and sign-in options, rebuilds every theme on the aggregate design system, and fixes layout, spacing, and sync problems found across the themes and browsers.  You can update straight from 0.95.0, and the app will run the database changes on startup (migrations 0151 to 0157).
+
+### Upgrading
+
+- Five themes are retired: `colorful-minimalist` moves to `london`, `kicks` to `brutalist-neo`, `maximalist-lite` to `maximalist`, `pixel-art-game` to `retro-game-manual`, and `shabby-chic` to `victorian`.  Anywhere a theme choice is saved, it'll move to the replacement, and old links, exports, and archives will resolve to the replacement too.  When a choice moves, it picks up the replacement's default scheme and mode.  Riosoma now ships with 47 themes.
+- Two theme IDs are renamed: `industrial-retrofuturism` is now `industrial`, and `retro-neo-future` is now `retro-neon-future`.  Migration 0156 updates any saved choices and keeps the palette you were using if the theme's new default scheme is different from the old one.
+- MySQL sources have a new Allow public key retrieval setting under Advanced, which is off by default.  The updated MySQL driver (mysql2 3.26.0) refuses to fetch the server's public key over a connection without TLS unless you opt in, which means a MySQL 8.4 or 9 source with TLS turned off can fail to sign in after the server restarts.  You'll need to either turn this setting on or use TLS.  The setting only shows up when Secure connection is set to Off or Use if available, and testing the source will point you to the fix if the fetch gets refused.
+- The database migrations (0151 to 0157) run automatically on startup.  They cover the theme retirements and renames (0151 and 0156), the GitHub and Apple sign-in providers (0152 and 0154), the Access and FileMaker import platforms (0153), Google Cloud Storage (0155), and the Smartsheet sync markers (0157).
+
+### Themes and appearance
+
+- All 47 themes are rebuilt on the aggregate design system, so each theme actually has its own typography, shapes, borders, and card styles now instead of just putting a different color palette over one shared style.  Color scheme cards render in their own scheme's colors, view tabs grow to fit their names, and the automations section stays inside the sidebar.
+- Expandable panels (like the connection options on a source form) now match the rounding of the card's corners instead of using the control's pill corners, so a tall panel won't cut through its own content anymore.  The trigger also matches the panel's corners in every theme.
+- The Appearance page holds its layout while themes load.  The preview sits in a reserved frame instead of pushing the scheme cards down when it finishes loading, and organization theme checkboxes keep their labels on a single line.
+- If you undo a theme change that was saved before the rebuild, or replay one from the offline outbox, it restores the actual palette you picked instead of falling back to the theme's new default.
+
+### Data sources
+
+- Google Analytics 4 and Google Ads are report sources.  When you pick a report (dimensions, metrics, and a rolling date window with a lookback), it syncs into a table keyed by its dimensions so resyncing updates existing rows instead of creating duplicates.  GA4 connects with a service account or Google sign-in, and Google Ads uses a developer token and Google sign-in.  Saved secrets stay tied to the account they were saved with, reconnect prompts tell you who originally connected the account, and Google Ads micros are expanded to exact decimal values.
+- Pipedrive is now a full app source, covering people, organizations, deals, leads, activities, products, pipelines, stages, notes, and more, with related records pulled through their parent records.  You can connect with OAuth (an administrator registers the app under Settings, Integrations, or with `RIOSOMA_PIPEDRIVE_CLIENT_ID` and `RIOSOMA_PIPEDRIVE_CLIENT_SECRET`) or with an API token.  If an account's plan doesn't include certain objects, they're just treated as unavailable instead of failing the entire source.
+- Zendesk Support is an app source.  Tickets sync using the incremental export (leaving out deleted tickets) along with users, organizations, groups, ticket fields and forms, brands, macros, views, satisfaction ratings, and ticket metrics.  Custom ticket fields turn into columns named after their titles, and dropdown values show up as option names.  You connect with your subdomain, agent email, and an API token, and requests are automatically paced to stay within the export limit of ten per minute.
+- There's a new OneDrive and SharePoint file picker that lets you browse and search your own OneDrive and any SharePoint sites you have access to, so you can pull files into Riosoma through your Microsoft connection.  Listing and importing files always uses your own connection.
+
+### Sync out and storage
+
+- Smartsheet is a sync out destination alongside Airtable.  You can sync a table or view to a sheet in a workspace or folder, and column types map over to Smartsheet's types.  Riosoma never deletes Smartsheet data it can't prove it owns, so if you have removal turned on, obsolete synced rows are reported for an editor to remove and the sync recovers once they're gone.  If a sheet is full, it reports that it needs cleanup and resumes on the next run.  Any numbers outside Smartsheet's range are sent as exact decimal text.
+- Google Cloud Storage joins S3 and Azure Blob Storage for attachment file storage, configured using the five `RIOSOMA_FILES_GCS_*` settings.  Larger files upload using resumable sessions so they can pick back up if a connection drops, and downloads can redirect to signed URLs.
+
+### Sign-in and accounts
+
+- Sign in with Apple joins the sign-in providers, and the setup steps are in the sign-in and single sign-on settings.  Identities are scoped to the organization and the verified Apple team, which means the same Apple account can sign in to two different organizations on one instance, and private relay addresses work too.  If a provider gets disabled or reconfigured in the middle of someone signing in, it won't let the session open.
+- GitHub is also a sign-in provider now, using the same account-linking and invitation rules as the others, with setup steps in sign-in settings.  GitHub rate limits show up as temporarily unavailable instead of a bad sign-in.
+
+### Migrations from other apps
+
+- One-time migrations from Microsoft Access and FileMaker are here.  Access `.accdb` and `.mdb` files import with relationships turned into linked records and attachments imported as files.  System and linked tables are skipped (and listed in the summary), and encrypted files fail with a clear message.  FileMaker imports take FMPXMLRESULT exports (one per table, optionally paired with the Database Design Report to get relationships and value lists), and you can import multiple table exports together as a single base.  Imports are capped at 250,000 records, and any damaged or oversized values get counted instead of failing the whole import.
+- Asana projects on the free plan now import without custom field columns, and the import report includes a note, rather than failing before reading a single task.
+
+### Assistant
+
+- Rio's tool features, along with file ingest builds and studies, are working again on the built-in chat provider's power tier, where every tool request was previously failing.  The provider doesn't retain anything from these requests, and if a stream ends without a final event, it fails cleanly instead of running an unconfirmed tool call.
+- When the built-in chat provider refuses a request, Rio now shows the refusal message as its reply instead of giving you a blank answer.
+
+### Fixes
+
+- On phones, selects and comboboxes now match the height of text fields, and the buttons inside fields (password reveal, chevrons, and number steppers) fit inside the border in every theme, even the ones with thick borders.
+- If a select's chosen value doesn't fit on one line, the selected value wraps instead of getting cut off with an ellipsis, so you can read long options in full on narrow screens.  Small selects still keep the ellipsis.
+- Select fields whose options have formatted labels now show only the label when they're closed.  That keeps them one line tall instead of growing to two lines once their values load.
+- If you move to another action and then press the original toolbar action again, its tooltip no longer pops back up and gets stuck on screen.  Also, select controls measure their wrapped values after the browser finishes resizing.  That stops Safari from reporting a resize loop on screens with a select.
+- The group buttons above pickers don't get sliced in half at phone widths anymore.  The strip cuts off at a whole row and scrolls to show the remaining rows, with an 8px gap between buttons and between wrapped rows.
+- Phone layouts have a bit more room to breathe now.  Settings shows one section at a time with an All settings back button.  Page titles wrap to two lines before truncating, and the search placeholder fits in every theme.  Rio's history is now a clock button with the conversations in its menu, and labels sit 8px above their controls.
+- A bunch of spacing issues are fixed across the app.  Forms keep a gap above the submit button and line up link questions with everything else, and the Sort count pill shows its padding.  Home's phone toolbar uses icons for Trash and the two imports.  Database cards fit longer names, and the database title on phones stays inside its button.
+- Dashboard actions fit inside their toolbar in every theme now, and the toolbar remeasures itself when a theme or font switch changes the button sizes, so labels don't hang past the edge in WebKit anymore.
+- In forced colors mode, every button uses the system button text color, field errors and logo previews use system colors, and active toolbar buttons and link picker labels stay readable across every browser and theme.
+- Pages hold steady after the theme rebuild: the loading logo and record menus keep their reserved space, record panel link buttons stay on one line, and link choices don't overlap anymore.  Text-only dialogs keep keyboard scrolling working in short windows, and theme previews load in WebKit.
+- In WebKit, clicking Add a step below a tall trigger in the automation canvas now opens the step menu instead of picking the wrong step.
+- Switching the account on a Google Analytics 4 or Google Ads report clears out the old account's fields and choices from the panel instead of leaving them behind, and Google Ads reports under different managers no longer share a single saved identity.
+- Pipedrive child lists now show their known columns even if the sample comes back empty.  Built-in columns also show up before custom fields (with a note when custom columns are left out), and option labels with commas in them stay together as one choice.
+- OneDrive and SharePoint now report throttling and malformed responses as upstream errors instead of waiting past the request deadline or showing an empty folder.
+- The startup shell and theme files are served precompressed now, so a cold load downloads a lot less data (the release shell drops from 780,508 bytes down to 246,297 bytes).
+
+### Security and dependencies
+
+- The container image now uses OpenSSL 3.5.10 from Debian security, layered over the distroless base until that base catches up, so the image vulnerability scan is clean again.
+- Five dependency advisories are cleared by updating glob (GHSA-qxr8-q827-836c), cross-spawn (GHSA-ghv9-86vm-4v8m), ws (GHSA-37g9-w4hg-h9qr), and minimatch (GHSA-cf2h-pxjq-68xw and GHSA-c859-jr93-m5j4).
+- Routine runtime dependency updates include MapLibre, DOMPurify, Marked, sharp, docx, Tiptap, mssql, and nodemailer.  Nodemailer now reports an error if a message option can't be converted to text instead of killing the process.
+
 ## [0.95.0] - 2026-11-27
 
 Riosoma 0.95.0 is the first public release, and it's a feature-complete preview before 1.0.  It includes everything from 0.95.0-rc.1 (listed below), plus the fixes from running the release candidate against live services and going through each install guide.  This release is English only.  Translation catalogs exist, but the translations aren't finished yet.

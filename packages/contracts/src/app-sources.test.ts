@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import { APP_CATALOG, appConnectionSchema, AppConnection, type AppCatalogEntry } from './app-sources.js';
+import { assert, describe, expect, it } from 'vitest';
+import {
+  APP_CATALOG,
+  appConnectionSchema,
+  AppConnection,
+  appUsesConnection,
+  type AppCatalogEntry,
+} from './app-sources.js';
 import { requiredSecrets, SourceConnection } from './sources.js';
 import type { SourceTestResult } from './sources.js';
 import { isAppKind, SyncStatus } from './source-refs.js';
@@ -23,26 +29,44 @@ describe('app source contracts', () => {
       'GitLab',
       'Okta',
       'Freshdesk',
+      'Zendesk',
       'Mailchimp',
       'Coda',
       'Typeform',
       'GitHub',
       'Xero',
       'QuickBooks Online',
+      'Google Analytics 4',
+      'Google Ads',
     ]);
     for (const app of APP_CATALOG) {
-      if (app.connect) {
+      if (app.connect)
         expect(app.connect).toEqual({
-          provider: { github: 'github', xero: 'xero', quickbooks: 'quickbooks' }[app.id],
+          provider: {
+            github: 'github',
+            xero: 'xero',
+            quickbooks: 'quickbooks',
+            pipedrive: 'pipedrive',
+            ga4: 'google-analytics',
+            'google-ads': 'google-ads',
+          }[app.id],
+          ...(app.id === 'ga4' ? { whenSetting: { name: 'auth', value: 'google' } } : {}),
         });
-        expect(app.secret).toBeUndefined();
-        expect(app.keyUrl).toBeUndefined();
-      } else {
+      if (!app.connect) assert(app.secret);
+      if (app.secret) {
+        // Pipedrive offers a connected account alongside its key without declaring an auth setting.
+        if (app.connect && !app.connect.whenSetting) expect(app.id).toBe('pipedrive');
         expect(new URL(app.keyUrl).protocol).toBe('https:');
-        expect(app.secret.helpMessageId).toMatch(/^sources\.app\./);
-        expect(app.secret.deniedMessageId).toMatch(/^sources\.app\./);
+        const namespace = app.report ? /^sources\.report\./ : /^sources\.app\./;
+        expect(app.secret.helpMessageId).toMatch(namespace);
+        expect(app.secret.deniedMessageId).toMatch(namespace);
+      } else {
+        expect(app.connect).toBeDefined();
+        expect(app.keyUrl).toBeUndefined();
       }
-      if (app.id === 'jotform')
+      if (app.report) {
+        expect(app.settings.map(({ key }) => key)).toContain('windowDays');
+      } else if (app.id === 'jotform')
         expect(app.settings).toEqual([
           {
             key: 'region',
@@ -85,6 +109,20 @@ describe('app source contracts', () => {
           allowBareName: true,
           subdomainRequired: true,
         });
+      } else if (app.id === 'zendesk') {
+        expect(app.settings.map((setting) => setting.key)).toEqual(['subdomain', 'email']);
+        expect(app.settings[0]).toMatchObject({
+          key: 'subdomain',
+          type: 'address',
+          domain: 'zendesk.com',
+          required: true,
+          allowBareName: true,
+          subdomainRequired: true,
+        });
+        for (const setting of app.settings) {
+          expect(setting.labelMessageId).toMatch(/^sources\.app\./);
+          expect(setting.helpMessageId).toMatch(/^sources\.app\./);
+        }
       } else if (app.id === 'typeform') {
         expect(app.settings).toEqual([
           expect.objectContaining({ key: 'region', type: 'choice', values: ['default', 'eu', 'eu-new'] }),
@@ -118,6 +156,16 @@ describe('app source contracts', () => {
     }
   });
 
+  it('declares whenSetting against a setting the entry offers', () => {
+    for (const app of APP_CATALOG) {
+      const when = app.connect?.whenSetting;
+      if (!when) continue;
+      const setting = app.settings.find(({ key }) => key === when.name);
+      expect(setting, `${app.id} declares the ${when.name} setting`).toBeDefined();
+      if (setting?.type === 'choice') expect(setting.values).toContain(when.value);
+    }
+  });
+
   it('joins the source union and uses the existing secret names', () => {
     expect(isAppKind('app')).toBe(true);
     for (const [app, secret] of [
@@ -134,6 +182,39 @@ describe('app source contracts', () => {
       expect(connection).toEqual({ kind: 'app', app, settings: {} });
       expect(requiredSecrets(connection)).toEqual([secret]);
     }
+  });
+
+  it('signs Pipedrive in through a connected account or an API token, never both', () => {
+    const connected = SourceConnection.parse({
+      kind: 'app',
+      app: 'pipedrive',
+      settings: { connectionId: 'own-account' },
+    });
+    expect(requiredSecrets(connected)).toEqual([]);
+    const keyed = SourceConnection.parse({ kind: 'app', app: 'pipedrive' });
+    expect(requiredSecrets(keyed)).toEqual(['apiKey']);
+    expect(
+      AppConnection.safeParse({ kind: 'app', app: 'pipedrive', settings: { connectionId: '' } }).success,
+    ).toBe(false);
+    expect(
+      AppConnection.safeParse({ kind: 'app', app: 'pipedrive', settings: { connectionId: 'bad\r\nid' } })
+        .success,
+    ).toBe(false);
+    // Connect-only apps still require their account.
+    expect(AppConnection.safeParse({ kind: 'app', app: 'xero', settings: {} }).success).toBe(false);
+  });
+
+  it('keeps the Google Ads developer token available as an optional sealed credential', () => {
+    const app = APP_CATALOG.find(({ id }) => id === 'google-ads');
+    expect(app?.additionalSecrets).toContainEqual(
+      expect.objectContaining({ name: 'apiKey', optional: true }),
+    );
+    const connection = AppConnection.parse({
+      kind: 'app',
+      app: 'google-ads',
+      settings: { customerId: '204', connectionId: 'fixture' },
+    });
+    expect(requiredSecrets(connection)).toEqual([]);
   });
 
   it.each([
@@ -333,6 +414,116 @@ describe('app source contracts', () => {
         schema.safeParse({ ...connection, settings: { ...connection.settings, account } }).error?.issues[0]
           ?.message,
       ).toBe('sources.app.address');
+  });
+});
+
+describe('connection selection stays fixed while the whenSetting declaration gains a value', () => {
+  const entryFor = (id: string) => APP_CATALOG.find((app) => app.id === id);
+
+  it('keeps GA4 on a connected account only when auth selects google', () => {
+    const ga4 = entryFor('ga4');
+    expect(appUsesConnection(ga4, { auth: 'google', connectionId: 'fixture' })).toBe(true);
+    expect(appUsesConnection(ga4, { auth: 'service-account' })).toBe(false);
+    expect(appUsesConnection(ga4, { auth: 'other' })).toBe(false);
+    expect(appUsesConnection(ga4, {})).toBe(false);
+    const settings = { propertyId: '111' };
+    expect(
+      AppConnection.safeParse({
+        kind: 'app',
+        app: 'ga4',
+        settings: { ...settings, auth: 'google', connectionId: 'fixture' },
+      }).success,
+    ).toBe(true);
+    expect(
+      AppConnection.safeParse({
+        kind: 'app',
+        app: 'ga4',
+        settings: { ...settings, auth: 'service-account' },
+      }).success,
+    ).toBe(true);
+    expect(AppConnection.safeParse({ kind: 'app', app: 'ga4', settings }).success).toBe(true);
+    expect(
+      AppConnection.safeParse({ kind: 'app', app: 'ga4', settings: { ...settings, auth: 'other' } }).error
+        ?.issues[0]?.message,
+    ).toBe('sources.app.settingInvalid');
+    expect(
+      AppConnection.safeParse({ kind: 'app', app: 'ga4', settings: { ...settings, auth: 'google' } }).success,
+    ).toBe(false);
+    expect(
+      AppConnection.safeParse({
+        kind: 'app',
+        app: 'ga4',
+        settings: { ...settings, connectionId: 'fixture' },
+      }).success,
+    ).toBe(false);
+    expect(
+      AppConnection.safeParse({
+        kind: 'app',
+        app: 'ga4',
+        settings: { ...settings, auth: 'service-account', connectionId: 'fixture' },
+      }).success,
+    ).toBe(false);
+    expect(
+      requiredSecrets(
+        SourceConnection.parse({
+          kind: 'app',
+          app: 'ga4',
+          settings: { ...settings, auth: 'google', connectionId: 'fixture' },
+        }),
+      ),
+    ).toEqual([]);
+    expect(
+      requiredSecrets(
+        SourceConnection.parse({
+          kind: 'app',
+          app: 'ga4',
+          settings: { ...settings, auth: 'service-account' },
+        }),
+      ),
+    ).toEqual(['serviceAccountJson']);
+    expect(requiredSecrets(SourceConnection.parse({ kind: 'app', app: 'ga4', settings }))).toEqual([
+      'serviceAccountJson',
+    ]);
+  });
+
+  it('keeps Pipedrive on either sign-in without an auth setting', () => {
+    const pipedrive = entryFor('pipedrive');
+    expect(appUsesConnection(pipedrive, {})).toBe(false);
+    expect(appUsesConnection(pipedrive, { connectionId: 'fixture' })).toBe(true);
+    expect(AppConnection.safeParse({ kind: 'app', app: 'pipedrive', settings: {} }).success).toBe(true);
+    expect(
+      AppConnection.safeParse({ kind: 'app', app: 'pipedrive', settings: { connectionId: 'fixture' } })
+        .success,
+    ).toBe(true);
+    expect(requiredSecrets(SourceConnection.parse({ kind: 'app', app: 'pipedrive', settings: {} }))).toEqual([
+      'apiKey',
+    ]);
+    expect(
+      requiredSecrets(
+        SourceConnection.parse({ kind: 'app', app: 'pipedrive', settings: { connectionId: 'fixture' } }),
+      ),
+    ).toEqual([]);
+  });
+
+  it.each([
+    ['github', {}],
+    ['xero', { tenantId: 'tenant' }],
+    ['quickbooks', {}],
+    ['google-ads', { customerId: '204' }],
+  ])('keeps %s on its connected account', (app, settings) => {
+    const entry = entryFor(app);
+    expect(appUsesConnection(entry, settings)).toBe(true);
+    expect(appUsesConnection(entry, { ...settings, connectionId: 'fixture' })).toBe(true);
+    expect(AppConnection.safeParse({ kind: 'app', app, settings }).success).toBe(false);
+    expect(
+      AppConnection.safeParse({ kind: 'app', app, settings: { ...settings, connectionId: 'fixture' } })
+        .success,
+    ).toBe(true);
+    expect(
+      requiredSecrets(
+        SourceConnection.parse({ kind: 'app', app, settings: { ...settings, connectionId: 'fixture' } }),
+      ),
+    ).toEqual([]);
   });
 });
 

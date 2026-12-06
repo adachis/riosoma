@@ -236,7 +236,7 @@ function ChartBody(props: BodyProps) {
             </div>
           ) : asTable ? (
             <div
-              className="rio-chart-view__table"
+              className="rio-data-table rio-chart-view__table"
               role="region"
               aria-label={t({ id: 'views.chart.tableLabel', message: `${label} as a table` })}
               tabIndex={0}

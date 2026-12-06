@@ -11,6 +11,7 @@ import { sendFirstStep } from '../mfa/pending.js';
 import { INVITATION_COOKIE } from '../invitation-cookie.js';
 import { clearCookie, readCookie } from '../mfa/cookies.js';
 import { lockedFor, refuse, safeNext, signInClaimed, signInPath, type Outcome } from './accounts.js';
+import { startApple } from './apple-flow.js';
 import {
   DiscoveryCache,
   discover,
@@ -22,11 +23,13 @@ import {
 import {
   clientFingerprint,
   enabledProvider,
+  GITHUB_ISSUER,
   providerSecret,
   providersTable,
   redirectUri,
   type ProviderRow,
 } from './store.js';
+import { exchangeGithubCode, githubAuthorizeUrl, readGithubIdentity } from './github.js';
 
 export { safeNext } from './accounts.js';
 
@@ -40,7 +43,7 @@ const Flow = z.object({
   invitationToken: z.string().min(20).max(200).optional(),
   providerId: SsoProviderId,
   state: z.string().min(1).max(200),
-  nonce: z.string().min(1).max(200),
+  nonce: z.string().min(1).max(200).optional(),
   verifier: z.string().min(43).max(128),
   next: z.string().max(2048),
   expires: z.number().int(),
@@ -94,15 +97,16 @@ export function emailVerified(claims: client.IDToken, kind: ProviderRow['kind'])
   );
 }
 
-/** Only an OpenID Connect provider signs in here, since a SAML one has its own routes. */
-function isOidc(provider: ProviderRow | null): provider is ProviderRow {
-  return provider !== null && provider.kind !== 'saml';
+/** Only OpenID Connect and GitHub OAuth sign in here, since Apple and SAML have their own routes. */
+function usesCallbackRoute(provider: ProviderRow | null): provider is ProviderRow {
+  return provider !== null && provider.kind !== 'saml' && provider.kind !== 'apple';
 }
 
 /**
- * Sign-in with an OpenID Connect provider: `start` sends the browser to the provider with PKCE, a
- * state, and a nonce, and `callback` checks what comes back and signs the person in with an
- * ordinary session.  Every failure lands on the sign-in page with a message key.
+ * Sign-in with an OpenID Connect or GitHub OAuth provider: `start` sends the browser to the
+ * provider with PKCE and a state (plus a nonce for OpenID Connect), and `callback` checks what
+ * comes back and signs the person in with an ordinary session.  Every failure lands on the sign-in
+ * page with a message key.
  */
 export async function ssoRoutes(app: FastifyInstance): Promise<void> {
   const ctx = app.ctx;
@@ -152,33 +156,44 @@ export async function ssoRoutes(app: FastifyInstance): Promise<void> {
     if (await lockedFor(ctx, request)) return fail('sso.locked');
     const { pool, schemas } = dataStore(ctx);
     const provider = await enabledProvider(pool, schemas, params.data.providerId);
-    if (!isOidc(provider)) return fail('sso.unavailable');
-    const config = await reachable(request, provider);
-    if (!config) return fail('sso.unavailable');
+    if (provider?.kind === 'apple') return startApple(ctx, request, reply, provider, next);
+    if (!usesCallbackRoute(provider)) return fail('sso.unavailable');
     const verifier = client.randomPKCECodeVerifier();
+    const challenge = await client.calculatePKCECodeChallenge(verifier);
+    const state = client.randomState();
+    const redirect = redirectUri(ctx, request);
+    let destination: string;
+    let nonce: string | undefined;
+    if (provider.kind === 'github') {
+      destination = githubAuthorizeUrl(provider.client_id, redirect, state, challenge);
+    } else {
+      const config = await reachable(request, provider);
+      if (!config) return fail('sso.unavailable');
+      nonce = client.randomNonce();
+      destination = client.buildAuthorizationUrl(config, {
+        redirect_uri: redirect,
+        scope: SCOPE,
+        code_challenge: challenge,
+        code_challenge_method: 'S256',
+        state,
+        nonce,
+      }).href;
+    }
     const flow: Flow = {
       invitationToken: readCookie(ctx, request, INVITATION_COOKIE)?.token,
       providerId: provider.id,
-      state: client.randomState(),
-      nonce: client.randomNonce(),
+      state,
+      ...(nonce ? { nonce } : {}),
       verifier,
       next,
       expires: Date.now() + FLOW_SECONDS * 1000,
     };
-    const destination = client.buildAuthorizationUrl(config, {
-      redirect_uri: redirectUri(ctx, request),
-      scope: SCOPE,
-      code_challenge: await client.calculatePKCECodeChallenge(verifier),
-      code_challenge_method: 'S256',
-      state: flow.state,
-      nonce: flow.nonce,
-    });
     clearCookie(ctx, request, reply, INVITATION_COOKIE);
     reply.setCookie(flowCookieName(request), seal(ctx.config.secretKey, JSON.stringify(flow), FLOW_CONTEXT), {
       ...flowCookieOptions(ctx, request),
       maxAge: FLOW_SECONDS,
     });
-    return reply.redirect(destination.href);
+    return reply.redirect(destination);
   });
 
   app.get('/api/auth/sso/callback', publicRoute, async (request, reply) => {
@@ -204,7 +219,9 @@ export async function ssoRoutes(app: FastifyInstance): Promise<void> {
     if (parameters.error !== undefined) return { failure: 'sso.denied' };
     const { pool, schemas } = dataStore(ctx);
     const provider = await enabledProvider(pool, schemas, flow.providerId);
-    if (!isOidc(provider)) return { failure: 'sso.unavailable' };
+    if (!usesCallbackRoute(provider)) return { failure: 'sso.unavailable' };
+    if (provider.kind === 'github') return completeGithub(request, provider, flow, parameters);
+    if (!flow.nonce) return { failure: 'sso.state' };
     const config = await reachable(request, provider);
     if (!config) return { failure: 'sso.unavailable' };
     let claims: client.IDToken | undefined;
@@ -236,5 +253,63 @@ export async function ssoRoutes(app: FastifyInstance): Promise<void> {
       emailVerified: emailVerified(claims, provider.kind),
       name: claims.name,
     });
+  }
+
+  async function completeGithub(
+    request: FastifyRequest,
+    provider: ProviderRow,
+    flow: Flow,
+    parameters: Record<string, unknown>,
+  ): Promise<Outcome> {
+    const code = parameters.code;
+    if (typeof code !== 'string' || !code) return { failure: 'sso.token' };
+    let clientSecret: string;
+    try {
+      clientSecret = await providerSecret(ctx.config.secretKey, provider);
+    } catch (error) {
+      request.log.warn(
+        { ...failureDetail(error), providerId: provider.id },
+        'GitHub sign-in secret unavailable',
+      );
+      return { failure: 'sso.unavailable' };
+    }
+    const exchanged = await exchangeGithubCode(transport, {
+      clientId: provider.client_id,
+      clientSecret,
+      code,
+      verifier: flow.verifier,
+      redirectUri: redirectUri(ctx, request),
+    });
+    if ('failure' in exchanged) {
+      request.log.warn(
+        { providerId: provider.id, failure: exchanged.failure, reason: exchanged.reason },
+        'GitHub sign-in refused',
+      );
+      return { failure: exchanged.failure };
+    }
+    const profile = await readGithubIdentity(transport, exchanged.accessToken);
+    if ('failure' in profile) {
+      request.log.warn(
+        { providerId: provider.id, failure: profile.failure, reason: profile.reason },
+        'GitHub sign-in refused',
+      );
+      return { failure: profile.failure };
+    }
+    const outcome = await signInClaimed(ctx, request, provider, {
+      invitationToken: flow.invitationToken,
+      issuer: GITHUB_ISSUER,
+      subject: profile.identity.id,
+      email: profile.identity.email,
+      emailVerified: profile.identity.emailVerified,
+      ...(profile.emailFailure ? { emailFailure: profile.emailFailure.failure } : {}),
+      name: profile.identity.name,
+    });
+    if ('failure' in outcome && outcome.failure === profile.emailFailure?.failure) {
+      request.log.warn(
+        { providerId: provider.id, failure: outcome.failure, reason: profile.emailFailure.reason },
+        'GitHub sign-in refused',
+      );
+    }
+    return outcome;
   }
 }

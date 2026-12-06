@@ -18,12 +18,12 @@ export interface SwitchProps extends Omit<SwitchFieldProps, 'className' | 'style
  */
 export function Switch({ description, className, children, ...rest }: SwitchProps) {
   return (
-    <SwitchField {...rest} className={cx('rio-switch', className)}>
-      <SwitchButton className="rio-switch__control">
-        <span className="rio-switch__track" aria-hidden="true">
+    <SwitchField {...rest} className={cx('rio-choice-field rio-switch', className)}>
+      <SwitchButton className="rio-choice-field__control rio-switch__control">
+        <span className="rio-choice-field__indicator rio-switch__track" aria-hidden="true">
           <span className="rio-switch__thumb" />
         </span>
-        <span className="rio-switch__label">{children}</span>
+        <span className="rio-choice-field__label rio-switch__label">{children}</span>
       </SwitchButton>
       {description == null ? null : <Description>{description}</Description>}
       <FieldError />

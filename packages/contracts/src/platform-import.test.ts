@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  FILE_IMPORT_PLATFORMS,
+  FilePlatformImportRequest,
   IMPORT_PLATFORMS,
+  isFileImportPlatform,
   PLATFORM_CLOUD_URLS,
   PLATFORM_NAMES,
+  PlatformUploadResponse,
   ImportPlatform,
   PlatformImportRequest,
   PlatformPreview,
@@ -18,7 +22,7 @@ describe('shared platform import contracts', () => {
     expect(LIGHTWEIGHT_PLATFORMS).toEqual(IMPORT_PLATFORMS);
   });
 
-  it('keeps database and task platforms together', () => {
+  it('keeps database, task, and file platforms together', () => {
     const platforms = [
       'nocodb',
       'baserow',
@@ -30,13 +34,30 @@ describe('shared platform import contracts', () => {
       'notion',
       'monday',
       'smartsheet',
+      'access',
+      'filemaker',
     ];
     expect(IMPORT_PLATFORMS).toEqual(platforms);
     for (const platform of platforms) {
       const parsed = ImportPlatform.parse(platform);
       expect(PLATFORM_NAMES[parsed]).toBeTruthy();
-      expect(new URL(PLATFORM_CLOUD_URLS[parsed]).protocol).toBe('https:');
+      if (isFileImportPlatform(parsed)) {
+        expect(FILE_IMPORT_PLATFORMS).toContain(parsed);
+        expect(PLATFORM_CLOUD_URLS[parsed]).toBeUndefined();
+      } else {
+        expect(new URL(PLATFORM_CLOUD_URLS[parsed]!).protocol).toBe('https:');
+      }
     }
+    const upload = {
+      uploadId: 'uplAAAAAAAAAAAAAA',
+      name: 'Contacts',
+      files: [{ name: 'Contacts.accdb', size: 4096, role: 'database' as const }],
+    };
+    expect(PlatformUploadResponse.parse(upload)).toEqual(upload);
+    expect(FilePlatformImportRequest.parse({ uploadId: upload.uploadId, name: 'Contacts' })).toEqual({
+      uploadId: upload.uploadId,
+      name: 'Contacts',
+    });
   });
 
   it('preserves multiple selections and typed localized field names', () => {

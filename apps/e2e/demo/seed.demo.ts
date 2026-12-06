@@ -169,11 +169,13 @@ test('photographs each screen of the demo', async ({ page }, info) => {
   await sync.getByRole('button', { name: /Choose a data source/ }).click();
   await page.getByRole('option', { name: SOURCE_NAME, exact: true }).click();
   await sync.getByRole('button', { name: 'Next', exact: true }).click();
-  await expect(sync.getByRole('option', { name: 'WEEKLY_POS_SALES', exact: true })).toBeVisible({
+  // Each option's name is the table name, a space, then its type and record count.
+  const weeklySales = sync.getByRole('option', { name: /^WEEKLY_POS_SALES / });
+  await expect(weeklySales).toBeVisible({
     timeout: 60_000,
   });
   await shot('01-source-tables');
-  await sync.getByRole('option', { name: 'WEEKLY_POS_SALES', exact: true }).click();
+  await weeklySales.click();
   await sync.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(sync.getByRole('group', { name: 'Key columns' })).toBeVisible({ timeout: 60_000 });
   await shot('02-source-fields-weekly-sales');

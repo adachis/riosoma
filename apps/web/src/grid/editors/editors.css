@@ -11,7 +11,17 @@
   .rio-cell-editor {
     inline-size: 20rem;
     max-inline-size: calc(100vi - var(--rio-space-8));
-    font-family: var(--rio-font-body);
+    font-family: var(--rio-c-type-body-font, var(--rio-font-body));
+    font-size: max(var(--rio-text-lg), var(--rio-c-type-body-size, var(--rio-text-md)));
+  }
+
+  @media (forced-colors: none) {
+    .rio-cell-editor {
+      background-color: var(--rio-c-overlay-popover-fill, var(--rio-surface));
+      border: var(--rio-c-overlay-popover-edge, 1px solid var(--rio-aa-border));
+      border-radius: var(--rio-c-overlay-popover-radius, var(--rio-radius));
+      box-shadow: var(--rio-c-overlay-popover-shadow, var(--rio-shadow-2));
+    }
   }
 
   .rio-cell-editor__content {
@@ -32,7 +42,7 @@
   .rio-cell-editor__selected {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--rio-space-1);
+    gap: var(--rio-space-2);
     max-block-size: 8rem;
     overflow: auto;
   }
@@ -53,6 +63,15 @@
     display: inline-flex;
     align-items: center;
     gap: var(--rio-space-1);
+    max-inline-size: 100%;
+  }
+  .rio-link-picker__pill > .rio-button[data-sortable-surface] {
+    padding-inline: var(--rio-space-1);
+  }
+  .rio-link-picker__pill > .rio-button .rio-choice-pill__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .rio-link-picker__database {
     margin: 0;
@@ -87,9 +106,6 @@
     align-items: center;
     gap: var(--rio-space-1);
   }
-  .rio-link-picker__detail-name {
-    color: var(--rio-aa-text-muted);
-  }
   .rio-link-picker__preview {
     flex: 1;
     min-inline-size: 0;
@@ -112,6 +128,16 @@
   }
   .rio-link-picker__preview dd {
     margin: 0;
+  }
+  /* A grid cell's editor is 20rem wide, too narrow for results beside a preview, so the preview goes
+     below the results there, as it does on a phone. */
+  .rio-cell-editor .rio-link-picker__browser {
+    flex-direction: column;
+  }
+  .rio-cell-editor .rio-link-picker__preview {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--rio-border);
+    max-block-size: 10rem;
   }
   @media (max-width: 600px) {
     .rio-link-picker__browser {

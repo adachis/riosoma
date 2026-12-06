@@ -13,7 +13,8 @@
     flex-direction: column;
     gap: var(--rio-space-4);
     min-block-size: 0;
-    padding: var(--rio-space-6);
+    --rio-dialog-padding: var(--rio-space-6);
+    padding: var(--rio-dialog-padding);
   }
 
   .rio-dialog:not(:has(.rio-dialog__body)) {
@@ -34,6 +35,15 @@
   /* Pinned to the corner rather than laid out beside the title, so it stays put no matter which
      slots a caller fills in. */
   .rio-dialog__close {
+    --rio-c-button-icon-fill: var(
+      --rio-c-overlay-action-fill,
+      var(--rio-c-overlay-rail-title-plate-fill, var(--rio-c-overlay-rail-fill, var(--rio-surface)))
+    );
+    --rio-c-button-icon-ink: var(--rio-c-overlay-action-ink, var(--rio-aa-text, var(--rio-text)));
+    --rio-c-button-icon-fill-hover: var(--rio-c-overlay-action-fill, var(--rio-surface-sunken));
+    --rio-c-button-icon-ink-hover: var(--rio-c-button-icon-ink);
+    --rio-c-button-icon-fill-press: var(--rio-c-button-icon-fill-hover);
+    --rio-c-button-icon-ink-press: var(--rio-c-button-icon-ink);
     position: absolute;
     inset-block-start: var(--rio-space-3);
     inset-inline-end: var(--rio-space-3);
@@ -45,11 +55,48 @@
     padding-inline-end: max(var(--rio-space-8), calc(var(--rio-target-primary) + var(--rio-space-2)));
     flex: none;
     margin: 0;
-    color: var(--rio-text);
+    color: inherit;
     font-family: var(--rio-font-display);
     font-size: var(--rio-text-lg);
     font-weight: var(--rio-weight-bold);
     line-height: var(--rio-leading-tight);
+    overflow-wrap: anywhere;
+  }
+
+  :where(:root[data-theme-skin='mos']) :is(.rio-dialog, .rio-dialog > form) > .rio-dialog__title {
+    margin: calc(-1 * var(--rio-dialog-padding)) calc(-1 * var(--rio-dialog-padding)) 0;
+    align-content: center;
+    padding-block: var(--rio-space-4);
+    padding-inline: var(--rio-dialog-padding)
+      max(var(--rio-dialog-padding), calc(var(--rio-target-primary) + var(--rio-space-4)));
+    border-block-end: var(--rio-c-overlay-rail-edge-block-end, 1px solid var(--rio-aa-border));
+    border-radius: var(--rio-c-overlay-rail-radius, 0);
+    background-color: var(
+      --rio-c-overlay-rail-title-plate-fill,
+      var(--rio-c-overlay-rail-fill, var(--rio-surface))
+    );
+    background-image: var(--rio-c-overlay-rail-motif, var(--rio-c-overlay-rail-ornament-before-motif, none));
+    background-position: center top;
+    background-size: 100% var(--rio-space-2);
+    background-repeat: no-repeat;
+    box-shadow: var(--rio-c-overlay-rail-shadow, none);
+    color: var(--rio-aa-text, var(--rio-text));
+    font-family: var(--rio-c-overlay-rail-title-plate-type-font, var(--rio-font-display));
+    font-size: max(var(--rio-text-lg), var(--rio-c-overlay-rail-title-plate-type-size, var(--rio-text-lg)));
+    font-style: var(--rio-c-overlay-rail-title-plate-type-style, normal);
+    font-weight: var(--rio-c-overlay-rail-title-plate-type-weight, var(--rio-weight-bold));
+    letter-spacing: var(--rio-c-overlay-rail-title-plate-type-tracking, normal);
+    text-align: var(--rio-c-overlay-rail-title-align, start);
+    text-transform: var(--rio-c-overlay-rail-title-plate-type-case, none);
+  }
+
+  :where(:root[data-theme-skin='mos']) .rio-dialog:has(> .rio-dialog__close) > .rio-dialog__title,
+  :where(:root[data-theme-skin='mos']) .rio-dialog:has(> .rio-dialog__close) > form > .rio-dialog__title {
+    min-block-size: calc(var(--rio-target-primary) + var(--rio-space-6));
+  }
+
+  :where(:root[data-theme-skin='mos']) .rio-dialog > form:has(> .rio-dialog__title) {
+    overflow: visible;
   }
 
   .rio-dialog__body {
@@ -58,9 +105,23 @@
     min-inline-size: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    color: var(--rio-text);
-    font-size: var(--rio-text-md);
+    color: inherit;
+    font-family: var(--rio-c-type-body-font, var(--rio-font-body));
+    font-size: var(--rio-c-type-body-size, var(--rio-text-lg));
+    overflow-wrap: anywhere;
     line-height: var(--rio-leading-normal);
+  }
+
+  .rio-dialog__body > p:first-child {
+    margin-block-start: 0;
+  }
+
+  .rio-dialog__body > p:last-child {
+    margin-block-end: 0;
+  }
+
+  :where(.rio-dialog__body) > .rio-field + .rio-field {
+    margin-block-start: var(--rio-space-2);
   }
 
   .rio-dialog__footer {
@@ -70,6 +131,45 @@
     justify-content: flex-end;
     flex-wrap: wrap;
   }
+
+  .rio-dialog__footer .rio-button[data-variant='secondary'] {
+    --rio-c-button-secondary-fill: var(--rio-c-overlay-action-fill, var(--rio-surface));
+    --rio-c-button-secondary-ink: var(--rio-c-overlay-action-ink, var(--rio-aa-text, var(--rio-text)));
+    --rio-c-button-secondary-fill-hover: var(--rio-c-overlay-action-fill, var(--rio-surface-sunken));
+    --rio-c-button-secondary-ink-hover: var(--rio-c-button-secondary-ink);
+    --rio-c-button-secondary-fill-press: var(--rio-c-button-secondary-fill-hover);
+    --rio-c-button-secondary-ink-press: var(--rio-c-button-secondary-ink);
+  }
+
+  @media (max-width: 480px) {
+    .rio-dialog {
+      --rio-dialog-padding: var(--rio-space-4);
+    }
+  }
+
+  /* Keep the body scrollable in short windows, with outer scrolling if the fixed slots need more room. */
+  @media (max-height: 320px) {
+    .rio-modal .rio-dialog {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .rio-modal .rio-dialog > form {
+      overflow: visible;
+    }
+
+    .rio-modal .rio-dialog__body {
+      min-block-size: var(--rio-target-primary);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .rio-dialog__title {
+      background-image: none;
+      border-block-end-color: CanvasText;
+    }
+  }
+
   .rio-dialog__body:focus-visible {
     outline: 2px solid var(--rio-aa-focus);
     outline-offset: calc(-1 * var(--rio-space-1));

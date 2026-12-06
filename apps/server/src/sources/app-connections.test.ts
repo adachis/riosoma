@@ -20,6 +20,7 @@ let expiresIn = 60;
 let refuseRefresh = false;
 let refuseAccess = false;
 let rateLimited = false;
+let issueRefreshToken = true;
 const codes = new Map<string, string>();
 const access = new Map<string, { person: string; renewed: boolean }>();
 const refresh = new Map<string, string>();
@@ -58,8 +59,7 @@ beforeAll(async () => {
       if (grant === 'refresh_token') refresh.delete(input.get('refresh_token') ?? '');
       return answer(200, {
         access_token: next,
-        refresh_token: renewal,
-        expires_in: expiresIn,
+        ...(issueRefreshToken ? { refresh_token: renewal, expires_in: expiresIn } : {}),
         scope: 'items.read',
       });
     }
@@ -135,6 +135,7 @@ beforeEach(() => {
   refuseRefresh = false;
   refuseAccess = false;
   rateLimited = false;
+  issueRefreshToken = true;
 });
 afterAll(async () => {
   await server?.close();
@@ -549,6 +550,26 @@ describe('app connected accounts', () => {
       expect(row.broken_at).not.toBeNull();
     },
   );
+
+  it('asks the GitHub account owner to reconnect after a 401 without requesting a token', async () => {
+    issueRefreshToken = false;
+    const id = await connect();
+    const source = await create(id);
+    refuseAccess = true;
+
+    const failed = await inspect(source);
+    expect(failed.json().error).toMatchObject({
+      messageKey: 'sources.app.reconnect',
+      params: { name: server.owner.info.user.name },
+    });
+    expect(grants).toEqual(['authorization_code']);
+    const stored = await query<{ broken_at: Date | null }>(
+      server.pool,
+      sql`SELECT broken_at FROM ${ident(server.schemas.app, 'oauth_connections')} WHERE id = ${id}`,
+    );
+    expect(stored.rows[0]?.broken_at).not.toBeNull();
+    safe(failed.json());
+  });
 
   it('keeps a connection healthy through rate limits and resumes without connecting again', async () => {
     expiresIn = 3_600;

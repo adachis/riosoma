@@ -64,8 +64,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: Theme assets
-        run: rsync -a "$HOME/riosoma-ci/theme-assets/" themes/
       - name: Build
         run: pnpm turbo run build --concurrency=2
       - name: Baseline and OpenAPI scans
@@ -173,8 +171,6 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
           PLAYWRIGHT_SKIP_BROWSER_GC: '1'
-      - name: Theme assets
-        run: rsync -a "$HOME/riosoma-ci/theme-assets/" themes/
       - name: Build
         # The suite builds its own copy of the web app with every language when it starts.  This is
         # the release build, which the tests of shipped startup size read.
@@ -234,8 +230,6 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Theme assets
-        run: rsync -a "$HOME/riosoma-ci/theme-assets/" themes/
       - name: Build the images
         run: |
           docker build -t riosoma:nightly .
@@ -260,8 +254,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - name: Theme assets
-        run: rsync -a "$HOME/riosoma-ci/theme-assets/" themes/
       - name: Previous release source
         run: |
           tag=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
@@ -330,8 +322,6 @@ jobs:
         run: pnpm install --frozen-lockfile && pnpm exec playwright install chromium
         env:
           PLAYWRIGHT_SKIP_BROWSER_GC: '1'
-      - name: Theme assets
-        run: rsync -a "$HOME/riosoma-ci/theme-assets/" themes/
       - name: Build
         run: pnpm turbo run build --concurrency=2
       # This job starts seconds after hours of browser tests and its own build, and a run measured

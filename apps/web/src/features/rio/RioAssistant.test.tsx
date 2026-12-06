@@ -83,6 +83,7 @@ function start(
     undoPreview?: UndoPreview;
     open?: boolean;
     footprint?: Record<string, unknown>;
+    conversations?: Array<typeof conversation>;
   } = {},
 ) {
   let stream: ReadableStreamDefaultController<Uint8Array> | undefined;
@@ -152,7 +153,7 @@ function start(
     if (url.endsWith('/undo') || url.startsWith('/api/home/undo/'))
       return blockResult ?? json({ status: 'applied', skipped: 0 });
     if (url === '/api/rio/conversations')
-      return json(init?.method === 'POST' ? conversation : [conversation]);
+      return json(init?.method === 'POST' ? conversation : (options.conversations ?? [conversation]));
     if (url === `/api/rio/conversations/${conversation.id}`)
       return json({ conversation, messages: [{ ...reply, blocks: options.historyBlocks ?? [plan] }] });
     throw new Error(`Unexpected request: ${url}`);
@@ -1103,5 +1104,34 @@ describe('Rio’s reactions to the rest of the app', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('Rio history in tight space', () => {
+  const many = Array.from({ length: 12 }, (_, index) => ({
+    ...conversation,
+    id: `conversation-${index}`,
+    title: `Planning talk ${index}`,
+  }));
+
+  it('keeps history an icon-only button on a phone even with many conversations', async () => {
+    const app = start({ phone: true, conversations: many });
+    await app.open();
+    const history = screen.getByRole('button', { name: 'Past conversations' });
+    // Icon only: the label is the accessible name and the tooltip, never clipped text.
+    expect(history.textContent).toBe('');
+    expect(history.getAttribute('data-tooltip')).toBe('Past conversations');
+    await app.user.click(history);
+    expect(await screen.findByRole('menuitem', { name: /Planning talk 7/ })).toBeDefined();
+    expect(screen.getByRole('menuitem', { name: 'New conversation' })).toBeDefined();
+  });
+
+  it('keeps the filterable picker on desktop with many conversations', async () => {
+    const app = start({ phone: false, conversations: many });
+    await app.open();
+    const history = screen.getByRole('button', { name: /Past conversations/ });
+    expect(history.textContent).not.toBe('');
+    await app.user.click(history);
+    expect(await screen.findByRole('option', { name: /Planning talk 7/ })).toBeDefined();
   });
 });

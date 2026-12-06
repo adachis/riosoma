@@ -2,90 +2,107 @@
   "id": "art-nouveau",
   "name": "Art Nouveau",
   "css": "theme.css",
+  "skin": "mos",
   "defaultScheme": "atelier",
+  "defaultSchemes": {
+    "light": "atelier",
+    "dark": "noir"
+  },
+  "legacyDefaultScheme": "atelier",
   "schemes": [
     {
       "id": "atelier",
       "name": "Atelier",
+      "palette": "art-nouveau-atelier",
       "appearance": "light"
     },
     {
       "id": "noir",
       "name": "Noir",
+      "palette": "art-nouveau-noir",
       "appearance": "dark"
     },
     {
       "id": "spectrum",
       "name": "Spectrum",
+      "palette": "art-nouveau-spectrum",
       "appearance": "light"
     },
     {
       "id": "midnight-gold",
       "name": "Midnight Gold",
+      "palette": "art-nouveau-midnight-gold",
       "appearance": "dark"
     },
     {
       "id": "violet-vermilion",
       "name": "Violet Vermilion",
+      "palette": "art-nouveau-violet-vermilion",
       "appearance": "dark"
     },
     {
       "id": "delft",
       "name": "Delft",
+      "palette": "art-nouveau-delft",
       "appearance": "light"
     },
     {
       "id": "apricot",
       "name": "Apricot",
+      "palette": "art-nouveau-apricot",
       "appearance": "light"
     },
     {
       "id": "slate-ember",
       "name": "Slate Ember",
+      "palette": "art-nouveau-slate-ember",
       "appearance": "dark"
     },
     {
       "id": "verdigris",
       "name": "Verdigris",
+      "palette": "art-nouveau-verdigris",
       "appearance": "light"
     },
     {
       "id": "absinthe",
       "name": "Absinthe",
+      "palette": "art-nouveau-absinthe",
       "appearance": "dark"
     },
     {
       "id": "bonbon",
       "name": "Bonbon",
+      "palette": "art-nouveau-bonbon",
       "appearance": "light"
     },
     {
       "id": "lagoon",
       "name": "Lagoon",
+      "palette": "art-nouveau-lagoon",
       "appearance": "light"
     },
     {
       "id": "saltire",
       "name": "Saltire",
+      "palette": "art-nouveau-saltire",
       "appearance": "light"
     },
     {
       "id": "sage-stone",
       "name": "Sage Stone",
+      "palette": "art-nouveau-sage-stone",
       "appearance": "light"
     }
   ],
+  "schemeAliases": {},
+  "legacyModeAliases": {},
   "modes": [],
   "defaultMode": null,
   "surfaces": [],
   "otherAttributes": [],
   "externalImports": [],
   "remoteFonts": [
-    {
-      "path": "assets/fonts/remote/allerta-stencil-6b34eb9a1f92.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/allertastencil/v24/HTx0L209KT-LmIE9N7OR6eiycOe1_Db29XP-vA.woff2",
-      "family": "Allerta Stencil"
-    },
     {
       "path": "assets/fonts/remote/berkshire-swash-68ede9518557.woff2",
       "sourceUrl": "https://fonts.gstatic.com/s/berkshireswash/v22/ptRRTi-cavZOGqCvnNJDl5m5XmN_pM4zT305QaYc.woff2",
@@ -107,174 +124,19 @@
       "family": "Bree Serif"
     },
     {
-      "path": "assets/fonts/remote/bungee-outline-05d474557963.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/bungeeoutline/v24/_6_mEDvmVP24UvU2MyiGDslL3TgwaBNIPmxp.woff2",
-      "family": "Bungee Outline"
-    },
-    {
-      "path": "assets/fonts/remote/bungee-outline-9985ad666bbc.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/bungeeoutline/v24/_6_mEDvmVP24UvU2MyiGDslL3Tg_aBNIPmxpyBs.woff2",
-      "family": "Bungee Outline"
-    },
-    {
-      "path": "assets/fonts/remote/bungee-outline-b61f5c951f9d.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/bungeeoutline/v24/_6_mEDvmVP24UvU2MyiGDslL3Tg-aBNIPmxpyBs.woff2",
-      "family": "Bungee Outline"
-    },
-    {
-      "path": "assets/fonts/remote/cormorant-garamond-30893fb892fb.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3bmX5slCNuHLi8bLeY9MK7whWMhyjYp3tKky2F7i6C.woff2",
+      "path": "assets/fonts/remote/cormorant-garamond-44dcb1662426.woff2",
+      "sourceUrl": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3umX5slCNuHLi8bLeY9MK7whWMhyjypVO7abI26QOD_v86KnTOitk9IfqxUQ.woff2",
       "family": "Cormorant Garamond"
     },
     {
-      "path": "assets/fonts/remote/cormorant-garamond-3ed39130134b.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3bmX5slCNuHLi8bLeY9MK7whWMhyjYqXtKky2F7g.woff2",
-      "family": "Cormorant Garamond"
-    },
-    {
-      "path": "assets/fonts/remote/cormorant-garamond-5e51dee1dd36.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3bmX5slCNuHLi8bLeY9MK7whWMhyjYrXtKky2F7i6C.woff2",
-      "family": "Cormorant Garamond"
-    },
-    {
-      "path": "assets/fonts/remote/cormorant-garamond-6ac0105b2e1b.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3bmX5slCNuHLi8bLeY9MK7whWMhyjYpHtKky2F7i6C.woff2",
-      "family": "Cormorant Garamond"
-    },
-    {
-      "path": "assets/fonts/remote/cormorant-garamond-8f1497dfb3b0.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3bmX5slCNuHLi8bLeY9MK7whWMhyjYpntKky2F7i6C.woff2",
-      "family": "Cormorant Garamond"
-    },
-    {
-      "path": "assets/fonts/remote/cormorant-garamond-ad81319b4c4a.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3ZmX5slCNuHLi8bLeY9MK7whWMhyjYrEtHmSqn7B6DxjY.woff2",
-      "family": "Cormorant Garamond"
-    },
-    {
-      "path": "assets/fonts/remote/cormorant-garamond-b78d0c75ff04.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3ZmX5slCNuHLi8bLeY9MK7whWMhyjYrEtImSqn7B6D.woff2",
-      "family": "Cormorant Garamond"
-    },
-    {
-      "path": "assets/fonts/remote/cormorant-garamond-e463450c44fd.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3ZmX5slCNuHLi8bLeY9MK7whWMhyjYrEtGmSqn7B6DxjY.woff2",
-      "family": "Cormorant Garamond"
-    },
-    {
-      "path": "assets/fonts/remote/cormorant-garamond-ef11131371d0.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3ZmX5slCNuHLi8bLeY9MK7whWMhyjYrEtMmSqn7B6DxjY.woff2",
-      "family": "Cormorant Garamond"
-    },
-    {
-      "path": "assets/fonts/remote/cormorant-garamond-fd9e550aefd8.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3ZmX5slCNuHLi8bLeY9MK7whWMhyjYrEtFmSqn7B6DxjY.woff2",
-      "family": "Cormorant Garamond"
-    },
-    {
-      "path": "assets/fonts/remote/dm-serif-display-1f99754283fd.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/dmserifdisplay/v17/-nFnOHM81r4j6k0gjAW3mujVU2B2G_5x0vrx52jJ3Q.woff2",
-      "family": "DM Serif Display"
-    },
-    {
-      "path": "assets/fonts/remote/dm-serif-display-5d45068be3c4.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/dmserifdisplay/v17/-nFhOHM81r4j6k0gjAW3mujVU2B2G_VB3vD2xWr53BJl.woff2",
-      "family": "DM Serif Display"
-    },
-    {
-      "path": "assets/fonts/remote/dm-serif-display-6595c2ac8a7a.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/dmserifdisplay/v17/-nFhOHM81r4j6k0gjAW3mujVU2B2G_VB0PD2xWr53A.woff2",
-      "family": "DM Serif Display"
-    },
-    {
-      "path": "assets/fonts/remote/dm-serif-display-b6206db2d486.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/dmserifdisplay/v17/-nFnOHM81r4j6k0gjAW3mujVU2B2G_Bx0vrx52g.woff2",
-      "family": "DM Serif Display"
-    },
-    {
-      "path": "assets/fonts/remote/eb-garamond-1ec93848f8ce.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/ebgaramond/v33/SlGWmQSNjdsmc35JDF1K5GRweDQ1ZyHKpWiGIg.woff2",
+      "path": "assets/fonts/remote/eb-garamond-43f78750958d.woff2",
+      "sourceUrl": "https://fonts.gstatic.com/s/ebgaramond/v33/SlGDmQSNjdsmc35JDF1K5E55YMjF_7DPuGi-6_RkBI9_WamXgHlI.woff2",
       "family": "EB Garamond"
     },
     {
-      "path": "assets/fonts/remote/eb-garamond-59e19c31b594.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/ebgaramond/v33/SlGWmQSNjdsmc35JDF1K5GRweD81ZyHKpWiGIg.woff2",
+      "path": "assets/fonts/remote/eb-garamond-bd8b244b4dc8.woff2",
+      "sourceUrl": "https://fonts.gstatic.com/s/ebgaramond/v33/SlGDmQSNjdsmc35JDF1K5E55YMjF_7DPuGi-6_RkCo9_WamXgHlIbvw.woff2",
       "family": "EB Garamond"
-    },
-    {
-      "path": "assets/fonts/remote/eb-garamond-75faa677c427.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/ebgaramond/v33/SlGUmQSNjdsmc35JDF1K5GR5SDk_YAPIlWk.woff2",
-      "family": "EB Garamond"
-    },
-    {
-      "path": "assets/fonts/remote/eb-garamond-91aba817984c.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/ebgaramond/v33/SlGUmQSNjdsmc35JDF1K5GRxSDk_YAPIlWk.woff2",
-      "family": "EB Garamond"
-    },
-    {
-      "path": "assets/fonts/remote/eb-garamond-95ccbd6843ba.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/ebgaramond/v33/SlGUmQSNjdsmc35JDF1K5GR1SDk_YAPI.woff2",
-      "family": "EB Garamond"
-    },
-    {
-      "path": "assets/fonts/remote/eb-garamond-b724bdd58390.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/ebgaramond/v33/SlGWmQSNjdsmc35JDF1K5GRweDg1ZyHKpWiGIg.woff2",
-      "family": "EB Garamond"
-    },
-    {
-      "path": "assets/fonts/remote/eb-garamond-b8fdf354efc1.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/ebgaramond/v33/SlGWmQSNjdsmc35JDF1K5GRweDc1ZyHKpWiGIg.woff2",
-      "family": "EB Garamond"
-    },
-    {
-      "path": "assets/fonts/remote/eb-garamond-c209f2dce804.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/ebgaramond/v33/SlGWmQSNjdsmc35JDF1K5GRweDs1ZyHKpWg.woff2",
-      "family": "EB Garamond"
-    },
-    {
-      "path": "assets/fonts/remote/eb-garamond-c5e64e77ba83.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/ebgaramond/v33/SlGUmQSNjdsmc35JDF1K5GR6SDk_YAPIlWk.woff2",
-      "family": "EB Garamond"
-    },
-    {
-      "path": "assets/fonts/remote/eb-garamond-cabeb3675215.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/ebgaramond/v33/SlGUmQSNjdsmc35JDF1K5GR2SDk_YAPIlWk.woff2",
-      "family": "EB Garamond"
-    },
-    {
-      "path": "assets/fonts/remote/eb-garamond-d22b093a876a.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/ebgaramond/v33/SlGWmQSNjdsmc35JDF1K5GRweDY1ZyHKpWiGIg.woff2",
-      "family": "EB Garamond"
-    },
-    {
-      "path": "assets/fonts/remote/eb-garamond-d26cc78fa054.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/ebgaramond/v33/SlGUmQSNjdsmc35JDF1K5GR4SDk_YAPIlWk.woff2",
-      "family": "EB Garamond"
-    },
-    {
-      "path": "assets/fonts/remote/eb-garamond-d52143162dac.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/ebgaramond/v33/SlGWmQSNjdsmc35JDF1K5GRweDU1ZyHKpWiGIg.woff2",
-      "family": "EB Garamond"
-    },
-    {
-      "path": "assets/fonts/remote/eb-garamond-faab223bb3d6.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/ebgaramond/v33/SlGUmQSNjdsmc35JDF1K5GR7SDk_YAPIlWk.woff2",
-      "family": "EB Garamond"
-    },
-    {
-      "path": "assets/fonts/remote/grenze-gotisch-33929c0501ce.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/grenzegotisch/v20/Fh4sPjjqNDz1osh_jX9YfjudpDhCHa-IeLT4vlk.woff2",
-      "family": "Grenze Gotisch"
-    },
-    {
-      "path": "assets/fonts/remote/grenze-gotisch-5e2f19c0a210.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/grenzegotisch/v20/Fh4sPjjqNDz1osh_jX9YfjudpDhDHa-IeLT4vlk.woff2",
-      "family": "Grenze Gotisch"
-    },
-    {
-      "path": "assets/fonts/remote/grenze-gotisch-f3f0d6eb97c1.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/grenzegotisch/v20/Fh4sPjjqNDz1osh_jX9YfjudpDhNHa-IeLT4.woff2",
-      "family": "Grenze Gotisch"
     },
     {
       "path": "assets/fonts/remote/josefin-sans-27efea2cf0bd.woff2",
@@ -282,120 +144,45 @@
       "family": "Josefin Sans"
     },
     {
-      "path": "assets/fonts/remote/josefin-sans-3eb02c744891.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/josefinsans/v34/Qw3EZQNVED7rKGKxtqIqX5EUCEx0XHgOiJM6xPE.woff2",
-      "family": "Josefin Sans"
-    },
-    {
-      "path": "assets/fonts/remote/josefin-sans-42b27173a447.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/josefinsans/v34/Qw3EZQNVED7rKGKxtqIqX5EUCEx1XHgOiJM6xPE.woff2",
-      "family": "Josefin Sans"
-    },
-    {
-      "path": "assets/fonts/remote/josefin-sans-73293fb7fef7.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/josefinsans/v34/Qw3aZQNVED7rKGKxtqIqX5EUAnx4Vn8siqM7.woff2",
-      "family": "Josefin Sans"
-    },
-    {
       "path": "assets/fonts/remote/josefin-sans-89777c82e780.woff2",
       "sourceUrl": "https://fonts.gstatic.com/s/josefinsans/v34/Qw3aZQNVED7rKGKxtqIqX5EUDXx4Vn8sig.woff2",
       "family": "Josefin Sans"
-    },
-    {
-      "path": "assets/fonts/remote/josefin-sans-dbab322dce29.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/josefinsans/v34/Qw3EZQNVED7rKGKxtqIqX5EUCEx6XHgOiJM6.woff2",
-      "family": "Josefin Sans"
-    },
-    {
-      "path": "assets/fonts/remote/righteous-3039403b8f20.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/righteous/v18/1cXxaUPXBpj2rGoU7C9WiHGFq8Kk1Q.woff2",
-      "family": "Righteous"
-    },
-    {
-      "path": "assets/fonts/remote/righteous-f68a8893576a.woff2",
-      "sourceUrl": "https://fonts.gstatic.com/s/righteous/v18/1cXxaUPXBpj2rGoU7C9WhnGFq8Kk1doH.woff2",
-      "family": "Righteous"
     }
   ],
   "droppedImports": [],
   "removedImportant": 0,
   "removedMotionRules": 0,
   "semantic": {
-    "--rio-bg": "--ground-page",
-    "--rio-surface": "--surface-card",
-    "--rio-text": "--text-body",
-    "--rio-text-muted": "--text-muted",
-    "--rio-border": "--rio-text",
-    "--rio-accent": "--accent",
-    "--rio-on-accent": "--text-on-accent",
-    "--rio-link": "--text-accent",
-    "--rio-focus": "--rio-accent",
-    "--rio-success": "--status-good",
-    "--rio-warning": "--status-warn",
-    "--rio-danger": "--status-bad",
-    "--rio-info": "--status-info",
-    "--rio-font-body": "--font-text",
-    "--rio-font-display": "--font-display",
-    "--rio-font-mono": "--font-mono",
-    "--rio-radius": "--radius-md"
+    "--rio-bg": "--ds-canvas",
+    "--rio-surface": "--ds-panel-solid",
+    "--rio-text": "--ds-text-primary",
+    "--rio-text-muted": "--ds-text-muted",
+    "--rio-border": "--ds-border",
+    "--rio-accent": "--ds-accent-fill",
+    "--rio-on-accent": "--ds-on-accent",
+    "--rio-link": "--ds-accent-ink",
+    "--rio-focus": "--ds-focus-ring",
+    "--rio-success": "--ds-ok-fill",
+    "--rio-warning": "--ds-warn-fill",
+    "--rio-danger": "--ds-bad-fill",
+    "--rio-info": "--ds-info-fill",
+    "--rio-font-body": "--ds-font-sans",
+    "--rio-font-display": "--ds-font-display",
+    "--rio-font-mono": "--ds-font-mono",
+    "--rio-radius": "--ds-control-radius"
   },
   "legibilityOnColors": {
-    "on-success": "--rio-on-accent",
-    "on-warning": "--rio-on-accent",
-    "on-danger": "--rio-on-accent",
-    "on-info": "--rio-on-accent"
+    "on-success": "--ds-ok-text",
+    "on-warning": "--ds-warn-text",
+    "on-danger": "--ds-bad-text",
+    "on-info": "--ds-info-text"
   },
-  "assets": [
-    {
-      "path": "assets/assets/ornaments/butterfly-2.svg",
-      "bytes": 82363
-    },
-    {
-      "path": "assets/assets/ornaments/leaf-1.svg",
-      "bytes": 24369
-    },
-    {
-      "path": "assets/assets/ornaments/panel-f29.svg",
-      "bytes": 71359
-    },
-    {
-      "path": "assets/assets/patterns/damask-sage.svg",
-      "bytes": 579589
-    },
-    {
-      "path": "assets/assets/patterns/floral-forest.svg",
-      "bytes": 126725
-    },
-    {
-      "path": "assets/assets/patterns/floral-marine.svg",
-      "bytes": 126731
-    },
-    {
-      "path": "assets/assets/patterns/paper-1.jpg",
-      "bytes": 3665039
-    },
-    {
-      "path": "assets/assets/patterns/paper-2.jpg",
-      "bytes": 4094460
-    }
-  ],
+  "assets": [],
   "unresolvedUrls": [],
   "source": {
-    "designSystem": "design-systems/art-nouveau",
-    "originalSchemeSelector": "[data-theme=\"<id>\"]",
-    "tokenFiles": [
-      "tokens/fonts.css",
-      "tokens/colors.css",
-      "tokens/themes.css",
-      "tokens/typography.css",
-      "tokens/spacing.css",
-      "tokens/borders.css",
-      "tokens/motion.css",
-      "tokens/surfaces.css",
-      "tokens/base.css"
-    ],
-    "zipFile": "Art Nouveau Design System.zip",
-    "zipContentHash": "f2183636d3f2460c95415d7dcd6a6dc630c7b767ef4d1369baf0a3656d1151c8"
+    "designSystem": "mOS 2.0",
+    "style": "art-nouveau",
+    "lock": "tools/mos-theme-lock.json"
   },
   "legibility": {
     "atelier": {
@@ -407,20 +194,20 @@
         "--rio-aa-text": "#2e2a22",
         "--rio-aa-on-accent": "#fbf6ea",
         "--rio-aa-accent-text": "#1f3d2b",
-        "--rio-aa-text-muted": "#5c5445",
+        "--rio-aa-text-muted": "#5b5448",
         "--rio-aa-link": "#1f3d2b",
         "--rio-aa-focus": "#1f3d2b",
-        "--rio-aa-border": "#2e2a22",
+        "--rio-aa-border": "#17140f",
         "--rio-aa-success-text": "#2f5b41",
         "--rio-aa-on-success": "#fbf6ea",
         "--rio-aa-warning-text": "#744f0c",
         "--rio-aa-on-warning": "#fbf6ea",
         "--rio-aa-danger-text": "#6e2230",
         "--rio-aa-on-danger": "#fbf6ea",
-        "--rio-aa-info-text": "#1b5f62",
+        "--rio-aa-info-text": "#295a80",
         "--rio-aa-on-info": "#fbf6ea",
         "--rio-legible-text": "#2e2a22",
-        "--rio-legible-text-muted": "#5c5445",
+        "--rio-legible-text-muted": "#5b5448",
         "--rio-legible-on-accent": "#fbf6ea",
         "--rio-aa-choice-text": "#2e2a22",
         "--rio-aa-choice-gray": "#7c7c7c",
@@ -454,20 +241,20 @@
         "--rio-aa-text": "#dfd2b8",
         "--rio-aa-on-accent": "#14120e",
         "--rio-aa-accent-text": "#d9ae5f",
-        "--rio-aa-text-muted": "#aa9f86",
+        "--rio-aa-text-muted": "#aea591",
         "--rio-aa-link": "#d9ae5f",
         "--rio-aa-focus": "#d9ae5f",
-        "--rio-aa-border": "#dfd2b8",
+        "--rio-aa-border": "#d9ae5f",
         "--rio-aa-success-text": "#86a88e",
         "--rio-aa-on-success": "#14120e",
         "--rio-aa-warning-text": "#d9ae5f",
         "--rio-aa-on-warning": "#14120e",
         "--rio-aa-danger-text": "#e7828c",
         "--rio-aa-on-danger": "#14120e",
-        "--rio-aa-info-text": "#6daaa8",
+        "--rio-aa-info-text": "#79b1e1",
         "--rio-aa-on-info": "#14120e",
         "--rio-legible-text": "#dfd2b8",
-        "--rio-legible-text-muted": "#aa9f86",
+        "--rio-legible-text-muted": "#aea591",
         "--rio-legible-on-accent": "#14120e",
         "--rio-aa-choice-text": "#dfd2b8",
         "--rio-aa-choice-gray": "#7c7c7c",
@@ -500,21 +287,21 @@
         "--rio-legible-selected-tint": "16%",
         "--rio-aa-text": "#2f3e48",
         "--rio-aa-on-accent": "#fffdf8",
-        "--rio-aa-accent-text": "#21789c",
-        "--rio-aa-text-muted": "#51606b",
-        "--rio-aa-link": "#21789c",
-        "--rio-aa-focus": "#277da1",
-        "--rio-aa-border": "#2f3e48",
+        "--rio-aa-accent-text": "#237090",
+        "--rio-aa-text-muted": "#54606a",
+        "--rio-aa-link": "#206785",
+        "--rio-aa-focus": "#237090",
+        "--rio-aa-border": "#1e2a33",
         "--rio-aa-success-text": "#406916",
-        "--rio-aa-on-success": "#2f3e48",
+        "--rio-aa-on-success": "#454443",
         "--rio-aa-warning-text": "#8c5000",
-        "--rio-aa-on-warning": "#2f3e48",
+        "--rio-aa-on-warning": "#424140",
         "--rio-aa-danger-text": "#c0001e",
-        "--rio-aa-on-danger": "#201f1c",
-        "--rio-aa-info-text": "#226867",
-        "--rio-aa-on-info": "#1e1c19",
+        "--rio-aa-on-danger": "#212120",
+        "--rio-aa-info-text": "#00629d",
+        "--rio-aa-on-info": "#fffdf8",
         "--rio-legible-text": "#2f3e48",
-        "--rio-legible-text-muted": "#51606b",
+        "--rio-legible-text-muted": "#54606a",
         "--rio-legible-on-accent": "#fffdf8",
         "--rio-aa-choice-text": "#2f3e48",
         "--rio-aa-choice-gray": "#7c7c7c",
@@ -548,10 +335,10 @@
         "--rio-aa-text": "#dce6f2",
         "--rio-aa-on-accent": "#000814",
         "--rio-aa-accent-text": "#ffc300",
-        "--rio-aa-text-muted": "#8da6c2",
+        "--rio-aa-text-muted": "#96abc4",
         "--rio-aa-link": "#ffc300",
         "--rio-aa-focus": "#ffc300",
-        "--rio-aa-border": "#dce6f2",
+        "--rio-aa-border": "#ffc300",
         "--rio-aa-success-text": "#7fc29b",
         "--rio-aa-on-success": "#000814",
         "--rio-aa-warning-text": "#ffc300",
@@ -561,7 +348,7 @@
         "--rio-aa-info-text": "#66a9e4",
         "--rio-aa-on-info": "#000814",
         "--rio-legible-text": "#dce6f2",
-        "--rio-legible-text-muted": "#8da6c2",
+        "--rio-legible-text-muted": "#96abc4",
         "--rio-legible-on-accent": "#000814",
         "--rio-aa-choice-text": "#dce6f2",
         "--rio-aa-choice-gray": "#7c7c7c",
@@ -594,18 +381,18 @@
         "--rio-legible-selected-tint": "16%",
         "--rio-aa-text": "#ede2ff",
         "--rio-aa-on-accent": "#12002e",
-        "--rio-aa-accent-text": "#ff2a5b",
+        "--rio-aa-accent-text": "#ff6095",
         "--rio-aa-text-muted": "#ad93da",
-        "--rio-aa-link": "#ff2a5b",
-        "--rio-aa-focus": "#ff0054",
-        "--rio-aa-border": "#ede2ff",
+        "--rio-aa-link": "#ff689a",
+        "--rio-aa-focus": "#ff6095",
+        "--rio-aa-border": "#ffbd00",
         "--rio-aa-success-text": "#8ed9a9",
         "--rio-aa-on-success": "#12002e",
         "--rio-aa-warning-text": "#ffbd00",
         "--rio-aa-on-warning": "#12002e",
         "--rio-aa-danger-text": "#ff7281",
         "--rio-aa-on-danger": "#12002e",
-        "--rio-aa-info-text": "#b490ff",
+        "--rio-aa-info-text": "#3ba6f5",
         "--rio-aa-on-info": "#12002e",
         "--rio-legible-text": "#ede2ff",
         "--rio-legible-text-muted": "#ad93da",
@@ -640,23 +427,23 @@
         "--rio-legible-pressed-tint": "14%",
         "--rio-legible-selected-tint": "16%",
         "--rio-aa-text": "#294668",
-        "--rio-aa-on-accent": "#000000",
-        "--rio-aa-accent-text": "#417698",
-        "--rio-aa-text-muted": "#4a627a",
-        "--rio-aa-link": "#417698",
-        "--rio-aa-focus": "#457b9d",
-        "--rio-aa-border": "#294668",
+        "--rio-aa-on-accent": "#f1faee",
+        "--rio-aa-accent-text": "#3f6f8e",
+        "--rio-aa-text-muted": "#506276",
+        "--rio-aa-link": "#3a6582",
+        "--rio-aa-focus": "#3f6f8e",
+        "--rio-aa-border": "#1d3557",
         "--rio-aa-success-text": "#2a6b4b",
-        "--rio-aa-on-success": "#10160e",
+        "--rio-aa-on-success": "#161716",
         "--rio-aa-warning-text": "#855500",
-        "--rio-aa-on-warning": "#2a3028",
+        "--rio-aa-on-warning": "#2f302e",
         "--rio-aa-danger-text": "#c10029",
-        "--rio-aa-on-danger": "#0b1009",
+        "--rio-aa-on-danger": "#111211",
         "--rio-aa-info-text": "#2e6586",
-        "--rio-aa-on-info": "#000000",
+        "--rio-aa-on-info": "#fbfefa",
         "--rio-legible-text": "#294668",
-        "--rio-legible-text-muted": "#4a627a",
-        "--rio-legible-on-accent": "#000000",
+        "--rio-legible-text-muted": "#506276",
+        "--rio-legible-on-accent": "#f1faee",
         "--rio-aa-choice-text": "#294668",
         "--rio-aa-choice-gray": "#7c7c7c",
         "--rio-aa-choice-gray-soft": "#d6ddd4",
@@ -687,23 +474,23 @@
         "--rio-legible-pressed-tint": "14%",
         "--rio-legible-selected-tint": "16%",
         "--rio-aa-text": "#54423a",
-        "--rio-aa-on-accent": "#120e0b",
-        "--rio-aa-accent-text": "#ae4c4c",
-        "--rio-aa-text-muted": "#6b574a",
-        "--rio-aa-link": "#ae4c4c",
-        "--rio-aa-focus": "#c25e5c",
-        "--rio-aa-border": "#54423a",
-        "--rio-aa-success-text": "#3f6158",
-        "--rio-aa-on-success": "#25211d",
+        "--rio-aa-on-accent": "#fdf8f2",
+        "--rio-aa-accent-text": "#9e4d4b",
+        "--rio-aa-text-muted": "#69574f",
+        "--rio-aa-link": "#934746",
+        "--rio-aa-focus": "#9e4d4b",
+        "--rio-aa-border": "#3f312b",
+        "--rio-aa-success-text": "#3d643f",
+        "--rio-aa-on-success": "#1c1c1b",
         "--rio-aa-warning-text": "#7b5300",
-        "--rio-aa-on-warning": "#3e3a36",
+        "--rio-aa-on-warning": "#3d3c3b",
         "--rio-aa-danger-text": "#a33335",
-        "--rio-aa-on-danger": "#fffffe",
-        "--rio-aa-info-text": "#42615a",
-        "--rio-aa-on-info": "#383430",
+        "--rio-aa-on-danger": "#fefcf9",
+        "--rio-aa-info-text": "#355e80",
+        "--rio-aa-on-info": "#1a1919",
         "--rio-legible-text": "#54423a",
-        "--rio-legible-text-muted": "#6b574a",
-        "--rio-legible-on-accent": "#120e0b",
+        "--rio-legible-text-muted": "#69574f",
+        "--rio-legible-on-accent": "#fdf8f2",
         "--rio-aa-choice-text": "#54423a",
         "--rio-aa-choice-gray": "#7c7c7c",
         "--rio-aa-choice-gray-soft": "#dbd3cb",
@@ -735,21 +522,21 @@
         "--rio-legible-selected-tint": "16%",
         "--rio-aa-text": "#e7eff2",
         "--rio-aa-on-accent": "#1b303c",
-        "--rio-aa-accent-text": "#ff8233",
-        "--rio-aa-text-muted": "#b6cedb",
-        "--rio-aa-link": "#ff8233",
-        "--rio-aa-focus": "#fe7f2d",
-        "--rio-aa-border": "#e7eff2",
+        "--rio-aa-accent-text": "#fea062",
+        "--rio-aa-text-muted": "#b8ced9",
+        "--rio-aa-link": "#fea264",
+        "--rio-aa-focus": "#fea062",
+        "--rio-aa-border": "#fcca46",
         "--rio-aa-success-text": "#b4d494",
         "--rio-aa-on-success": "#1b303c",
         "--rio-aa-warning-text": "#fcca46",
         "--rio-aa-on-warning": "#1b303c",
         "--rio-aa-danger-text": "#ffb9ae",
-        "--rio-aa-on-danger": "#162b37",
-        "--rio-aa-info-text": "#9ad6c4",
-        "--rio-aa-on-info": "#162a36",
+        "--rio-aa-on-danger": "#192c38",
+        "--rio-aa-info-text": "#98d0ff",
+        "--rio-aa-on-info": "#1b303c",
         "--rio-legible-text": "#e7eff2",
-        "--rio-legible-text-muted": "#b6cedb",
+        "--rio-legible-text-muted": "#b8ced9",
         "--rio-legible-on-accent": "#1b303c",
         "--rio-aa-choice-text": "#e7eff2",
         "--rio-aa-choice-gray": "#868685",
@@ -782,21 +569,21 @@
         "--rio-legible-selected-tint": "16%",
         "--rio-aa-text": "#1f4a53",
         "--rio-aa-on-accent": "#f9fefa",
-        "--rio-aa-accent-text": "#227b7d",
-        "--rio-aa-text-muted": "#3b6768",
-        "--rio-aa-link": "#227b7d",
-        "--rio-aa-focus": "#227b7d",
-        "--rio-aa-border": "#1f4a53",
+        "--rio-aa-accent-text": "#217678",
+        "--rio-aa-text-muted": "#456666",
+        "--rio-aa-link": "#1e6b6d",
+        "--rio-aa-focus": "#217678",
+        "--rio-aa-border": "#22577a",
         "--rio-aa-success-text": "#006e41",
-        "--rio-aa-on-success": "#222623",
+        "--rio-aa-on-success": "#262726",
         "--rio-aa-warning-text": "#825700",
-        "--rio-aa-on-warning": "#252926",
+        "--rio-aa-on-warning": "#292a29",
         "--rio-aa-danger-text": "#a73a3a",
         "--rio-aa-on-danger": "#f9fefa",
-        "--rio-aa-info-text": "#006b6d",
-        "--rio-aa-on-info": "#2a2d2b",
+        "--rio-aa-info-text": "#196499",
+        "--rio-aa-on-info": "#f9fefa",
         "--rio-legible-text": "#1f4a53",
-        "--rio-legible-text-muted": "#3b6768",
+        "--rio-legible-text-muted": "#456666",
         "--rio-legible-on-accent": "#f9fefa",
         "--rio-aa-choice-text": "#1f4a53",
         "--rio-aa-choice-gray": "#7c7c7c",
@@ -830,20 +617,20 @@
         "--rio-aa-text": "#e4f2e8",
         "--rio-aa-on-accent": "#132016",
         "--rio-aa-accent-text": "#00fddc",
-        "--rio-aa-text-muted": "#cbe8d4",
-        "--rio-aa-link": "#00fddc",
+        "--rio-aa-text-muted": "#e6eee8",
+        "--rio-aa-link": "#95fef1",
         "--rio-aa-focus": "#00fddc",
-        "--rio-aa-border": "#e4f2e8",
+        "--rio-aa-border": "#00fddc",
         "--rio-aa-success-text": "#adf0c5",
         "--rio-aa-on-success": "#132016",
-        "--rio-aa-warning-text": "#ffd8d5",
+        "--rio-aa-warning-text": "#ffdda4",
         "--rio-aa-on-warning": "#132016",
         "--rio-aa-danger-text": "#ffd8d7",
         "--rio-aa-on-danger": "#132016",
-        "--rio-aa-info-text": "#00fddc",
+        "--rio-aa-info-text": "#c6e5ff",
         "--rio-aa-on-info": "#132016",
         "--rio-legible-text": "#e4f2e8",
-        "--rio-legible-text-muted": "#cbe8d4",
+        "--rio-legible-text-muted": "#e6eee8",
         "--rio-legible-on-accent": "#132016",
         "--rio-aa-choice-text": "#e4f2e8",
         "--rio-aa-choice-gray": "#9b9a9a",
@@ -875,23 +662,23 @@
         "--rio-legible-pressed-tint": "14%",
         "--rio-legible-selected-tint": "16%",
         "--rio-aa-text": "#4e4060",
-        "--rio-aa-on-accent": "#3a2e4a",
-        "--rio-aa-accent-text": "#c73c77",
-        "--rio-aa-text-muted": "#695b7a",
-        "--rio-aa-link": "#c44077",
-        "--rio-aa-focus": "#e95d94",
-        "--rio-aa-border": "#4e4060",
+        "--rio-aa-on-accent": "#edecee",
+        "--rio-aa-accent-text": "#aa4b6f",
+        "--rio-aa-text-muted": "#675c75",
+        "--rio-aa-link": "#994464",
+        "--rio-aa-focus": "#aa4b6f",
+        "--rio-aa-border": "#3a2e4a",
         "--rio-aa-success-text": "#006f4e",
         "--rio-aa-on-success": "#3a2e4a",
         "--rio-aa-warning-text": "#805a00",
         "--rio-aa-on-warning": "#3a2e4a",
         "--rio-aa-danger-text": "#b72357",
-        "--rio-aa-on-danger": "#281c37",
+        "--rio-aa-on-danger": "#281f33",
         "--rio-aa-info-text": "#00688e",
         "--rio-aa-on-info": "#3a2e4a",
         "--rio-legible-text": "#4e4060",
-        "--rio-legible-text-muted": "#695b7a",
-        "--rio-legible-on-accent": "#3a2e4a",
+        "--rio-legible-text-muted": "#675c75",
+        "--rio-legible-on-accent": "#edecee",
         "--rio-aa-choice-text": "#4e4060",
         "--rio-aa-choice-gray": "#7c7c7c",
         "--rio-aa-choice-gray-soft": "#e1dcd5",
@@ -923,21 +710,21 @@
         "--rio-legible-selected-tint": "16%",
         "--rio-aa-text": "#1d4c5e",
         "--rio-aa-on-accent": "#fefff6",
-        "--rio-aa-accent-text": "#247ba0",
-        "--rio-aa-text-muted": "#43676e",
-        "--rio-aa-link": "#247ba0",
-        "--rio-aa-focus": "#247ba0",
-        "--rio-aa-border": "#1d4c5e",
+        "--rio-aa-accent-text": "#227295",
+        "--rio-aa-text-muted": "#4b666b",
+        "--rio-aa-link": "#1f6889",
+        "--rio-aa-focus": "#227295",
+        "--rio-aa-border": "#123a4c",
         "--rio-aa-success-text": "#146f51",
-        "--rio-aa-on-success": "#292923",
+        "--rio-aa-on-success": "#2b2b29",
         "--rio-aa-warning-text": "#755f00",
-        "--rio-aa-on-warning": "#33332d",
+        "--rio-aa-on-warning": "#343533",
         "--rio-aa-danger-text": "#c4003d",
-        "--rio-aa-on-danger": "#191913",
+        "--rio-aa-on-danger": "#1b1b1b",
         "--rio-aa-info-text": "#04698e",
         "--rio-aa-on-info": "#fefff6",
         "--rio-legible-text": "#1d4c5e",
-        "--rio-legible-text-muted": "#43676e",
+        "--rio-legible-text-muted": "#4b666b",
         "--rio-legible-on-accent": "#fefff6",
         "--rio-aa-choice-text": "#1d4c5e",
         "--rio-aa-choice-gray": "#7c7c7c",
@@ -969,23 +756,23 @@
         "--rio-legible-pressed-tint": "14%",
         "--rio-legible-selected-tint": "16%",
         "--rio-aa-text": "#1b3450",
-        "--rio-aa-on-accent": "#070601",
-        "--rio-aa-accent-text": "#af4805",
-        "--rio-aa-text-muted": "#485869",
-        "--rio-aa-link": "#af4805",
-        "--rio-aa-focus": "#c25a22",
-        "--rio-aa-border": "#1b3450",
+        "--rio-aa-on-accent": "#f6f6e7",
+        "--rio-aa-accent-text": "#9d491c",
+        "--rio-aa-text-muted": "#4d5766",
+        "--rio-aa-link": "#93441a",
+        "--rio-aa-focus": "#9d491c",
+        "--rio-aa-border": "#083d77",
         "--rio-aa-success-text": "#22613d",
-        "--rio-aa-on-success": "#121107",
+        "--rio-aa-on-success": "#131312",
         "--rio-aa-warning-text": "#6e5200",
-        "--rio-aa-on-warning": "#1b3450",
+        "--rio-aa-on-warning": "#383835",
         "--rio-aa-danger-text": "#ab1800",
-        "--rio-aa-on-danger": "#040400",
+        "--rio-aa-on-danger": "#070707",
         "--rio-aa-info-text": "#083d77",
         "--rio-aa-on-info": "#f6f6e7",
         "--rio-legible-text": "#1b3450",
-        "--rio-legible-text-muted": "#485869",
-        "--rio-legible-on-accent": "#070601",
+        "--rio-legible-text-muted": "#4d5766",
+        "--rio-legible-on-accent": "#f6f6e7",
         "--rio-aa-choice-text": "#1b3450",
         "--rio-aa-choice-gray": "#7c7c7c",
         "--rio-aa-choice-gray-soft": "#d1d2bf",
@@ -1018,20 +805,20 @@
         "--rio-aa-text": "#4a5a4e",
         "--rio-aa-on-accent": "#fafdfb",
         "--rio-aa-accent-text": "#556b5c",
-        "--rio-aa-text-muted": "#55635c",
-        "--rio-aa-link": "#3c493f",
+        "--rio-aa-text-muted": "#59635e",
+        "--rio-aa-link": "#516557",
         "--rio-aa-focus": "#556b5c",
-        "--rio-aa-border": "#4a5a4e",
+        "--rio-aa-border": "#3c493f",
         "--rio-aa-success-text": "#2f6b4e",
-        "--rio-aa-on-success": "#111211",
+        "--rio-aa-on-success": "#141515",
         "--rio-aa-warning-text": "#705f23",
-        "--rio-aa-on-warning": "#1b1e1c",
+        "--rio-aa-on-warning": "#1f1f1f",
         "--rio-aa-danger-text": "#984840",
         "--rio-aa-on-danger": "#fafdfb",
         "--rio-aa-info-text": "#466472",
-        "--rio-aa-on-info": "#080908",
+        "--rio-aa-on-info": "#0c0c0c",
         "--rio-legible-text": "#4a5a4e",
-        "--rio-legible-text-muted": "#55635c",
+        "--rio-legible-text-muted": "#59635e",
         "--rio-legible-on-accent": "#fafdfb",
         "--rio-aa-choice-text": "#4a5a4e",
         "--rio-aa-choice-gray": "#7c7c7c",
@@ -1057,5 +844,5 @@
       }
     }
   },
-  "legibilityAdjusted": 134
+  "legibilityAdjusted": 82
 }

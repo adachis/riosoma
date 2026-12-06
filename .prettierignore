@@ -3,6 +3,7 @@ design-systems/
 pnpm-lock.yaml
 dist/
 coverage/
+.vitest/
 *.md
 tools/
 # Helm templates are Go templates, not YAML.

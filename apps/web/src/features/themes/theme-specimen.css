@@ -1,0 +1,93 @@
+@import '@riosoma/tokens/base.css';
+@import '../../../../../packages/ui/src/Button.css';
+@import '../../../../../packages/ui/src/FieldShell.css';
+@import '../../../../../packages/ui/src/Heading.css';
+@import '../../app.css';
+@import '../../mos.css';
+
+@layer rio.app {
+  html,
+  body {
+    min-block-size: 0;
+    block-size: auto;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  .rio-theme-specimen {
+    padding: var(--rio-space-2);
+    border-radius: var(--rio-skin-panel-radius, var(--rio-radius));
+    background: var(--rio-bg);
+    color: var(--rio-aa-text, var(--rio-text));
+  }
+
+  .rio-theme-specimen .rio-card {
+    display: grid;
+    gap: var(--rio-space-2);
+    inline-size: 100%;
+    padding: var(--rio-space-4);
+    background-image: var(--rio-c-card-motif, none);
+    background-size: var(--rio-c-card-motif-size, 100% 3px);
+    background-position: var(--rio-c-card-motif-position, center top);
+    background-repeat: var(--rio-c-card-motif-repeat, no-repeat);
+  }
+
+  .rio-theme-specimen :is(h2, p) {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .rio-theme-specimen h2 {
+    color: var(--rio-aa-text, var(--rio-text));
+    font-family: var(--rio-c-type-display-font, var(--rio-font-display));
+    font-size: var(--rio-text-2xl);
+    font-weight: var(--rio-c-type-display-weight, var(--rio-skin-heading-weight));
+    letter-spacing: var(--rio-c-type-display-tracking, normal);
+    text-transform: var(--rio-c-type-display-case, none);
+  }
+
+  .rio-theme-specimen p {
+    font-family: var(--rio-c-type-body-font, var(--rio-font-body));
+    font-size: max(var(--rio-text-lg), var(--rio-c-type-body-size, var(--rio-text-lg)));
+    font-weight: var(--rio-c-type-body-weight, var(--rio-weight-regular));
+    line-height: var(--rio-c-type-body-line-height, var(--rio-leading-normal));
+  }
+
+  .rio-theme-specimen__controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--rio-space-3);
+    align-items: end;
+    margin-block-start: var(--rio-space-2);
+  }
+
+  .rio-theme-specimen .rio-field {
+    flex: 0 1 20ch;
+    gap: var(--rio-space-2);
+  }
+
+  .rio-theme-specimen .rio-field__label {
+    font-family: var(--rio-c-field-label-font, var(--rio-font-body));
+    font-size: max(var(--rio-text-sm), var(--rio-c-field-label-size, var(--rio-text-lg)));
+    font-weight: var(--rio-c-field-label-weight, var(--rio-weight-medium));
+    letter-spacing: var(--rio-c-field-label-tracking, normal);
+    text-transform: var(--rio-c-field-label-case, none);
+  }
+
+  .rio-theme-specimen .rio-field__control {
+    min-block-size: var(--rio-control-height);
+    block-size: auto;
+    padding-block: var(--rio-space-2);
+    overflow-wrap: anywhere;
+  }
+
+  .rio-theme-specimen .rio-button {
+    max-inline-size: 100%;
+    min-block-size: var(--rio-target-primary);
+    block-size: auto;
+    padding-block: var(--rio-space-2);
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

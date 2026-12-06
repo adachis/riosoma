@@ -613,7 +613,10 @@ export function RioAssistantView({
       }}
     >
       <header className="rio-assistant__header">
-        <Heading level={2} className={(history.data?.length ?? 0) > 10 ? 'rio-visually-hidden' : undefined}>
+        <Heading
+          level={2}
+          className={(history.data?.length ?? 0) > 10 && !phone ? 'rio-visually-hidden' : undefined}
+        >
           <Trans id="rio.title">Rio</Trans>
         </Heading>
         <span className="rio-assistant__secondary-action">
@@ -626,7 +629,9 @@ export function RioAssistantView({
             isDisabled={busy}
           />
         </span>
-        {(history.data?.length ?? 0) > 10 ? (
+        {/* A phone's header has no room for the picker's value beside the actions, so history
+            stays an icon-only button there, named and tooltipped like the app's other icons. */}
+        {(history.data?.length ?? 0) > 10 && !phone ? (
           <Select
             listId="rio.conversations"
             filterable

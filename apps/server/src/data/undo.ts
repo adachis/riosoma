@@ -28,6 +28,8 @@ import {
   isPrimaryType,
   sameValue,
   jsonEqual,
+  resolveThemePick,
+  type ThemePick,
   type GridConfig,
   type CellValues,
   type ChangeBody,
@@ -537,6 +539,11 @@ export async function reverseRecordChange(
   );
 }
 
+/** Resolve a replayed theme and preserve its old default palette if migration 0156 would pin it. */
+function storedThemePick<T extends ThemePick | null | undefined>(pick: T): T {
+  return (pick ? (resolveThemePick(pick, { pinLegacyDefault: true }) ?? pick) : pick) as T;
+}
+
 async function reverse(
   c: CommandContext,
   saved: SavedChange,
@@ -706,14 +713,22 @@ async function reverse(
       return apply({ ...base, kind: 'record.restore', tableId: body.tableId, recordIds: body.recordIds });
     case 'database.created':
       return apply({ ...base, kind: 'database.trash' });
-    case 'database.updated':
+    case 'database.updated': {
       if (prev.navigation)
         return apply({
           ...base,
           kind: 'database.navigation',
           change: { kind: 'restore', patch: prev.navigation },
         });
-      return apply({ ...base, ...prev.database!, kind: 'database.update', id: base.id });
+      const database = prev.database!;
+      return apply({
+        ...base,
+        ...database,
+        theme: storedThemePick(database.theme),
+        kind: 'database.update',
+        id: base.id,
+      });
+    }
     case 'database.trashed':
     case 'database.restored':
       return apply({ ...base, kind: prev.trashed ? 'database.trash' : 'database.restore' });
@@ -826,12 +841,17 @@ async function reverse(
             })
           : undefined;
       const move = await apply({ ...base, kind: 'view.move', viewId: target.id, position: target.position });
+      // Resolve form themes from undo records that predate migration 0156 before replay.
+      const formTheme = target.config.form?.theme;
+      const config = formTheme
+        ? { ...target.config, form: { ...target.config.form, theme: storedThemePick(formTheme) } }
+        : target.config;
       const update = await apply({
         ...base,
         kind: 'view.update',
         viewId: target.id,
         name: target.name,
-        config: target.config,
+        config,
       });
       return { ...update, prev: unlock?.prev ?? move.prev };
     }

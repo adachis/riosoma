@@ -1,0 +1,18 @@
+{
+  "connector": "snowflake",
+  "version": "0.96.0-rc.1",
+  "date": "2026-12-06T00:00:00.879Z",
+  "serverVersionTested": "Snowflake 10.43.102",
+  "capabilitiesPassed": [
+    "describe",
+    "filter",
+    "keys",
+    "list",
+    "paging",
+    "query",
+    "read",
+    "secrets",
+    "sort",
+    "timeout"
+  ]
+}

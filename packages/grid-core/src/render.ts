@@ -220,14 +220,12 @@ export function createRenderer<Row>(
     if (band.dirty && kind === 'row') {
       band.node.className = `rio-grid__row${row !== undefined && options.host.rowClass ? ` ${options.host.rowClass(row, rowIndex) ?? ''}` : ''}`;
       const tree = options.host.rowTree?.(rowIndex);
-      for (const [name, value] of Object.entries({
-        'aria-level': tree?.level,
-        'aria-expanded': tree?.expanded,
-        'aria-label': tree?.label,
-      })) {
-        if (value === undefined) band.node.removeAttribute(name);
-        else band.node.setAttribute(name, String(value));
-      }
+      if (tree?.level === undefined) band.node.removeAttribute('aria-level');
+      else band.node.setAttribute('aria-level', String(tree.level));
+      if (tree?.expanded === undefined) band.node.removeAttribute('aria-expanded');
+      else band.node.setAttribute('aria-expanded', String(tree.expanded));
+      if (tree?.label === undefined) band.node.removeAttribute('aria-label');
+      else band.node.setAttribute('aria-label', tree.label);
       band.node.toggleAttribute('data-selected', rowSelected);
       // The host replaces what it drew, so its buttons stay put while a press is under way.
       options.host.renderRowHeader(band.heading, rowIndex, row, rowSelected);
@@ -252,6 +250,7 @@ export function createRenderer<Row>(
       const visible = rowVisible && position < paneWidth && position + column.width > 0;
       style(cell.node, 'transform', `translateX(${inlineOffset(position, direction)}px)`);
       style(cell.node, 'inlineSize', `${column.width}px`);
+      cell.node.toggleAttribute('data-frozen-edge', col === frozen - 1);
       const selected = kind === 'row' && selection.cellSelected({ row: rowIndex, col });
       const active =
         kind === 'row'
@@ -571,6 +570,7 @@ export function createRenderer<Row>(
               : natural;
         band.node.style.zIndex = index < pins ? '12' : pinned ? String(10 - pinned.level) : '';
         band.node.toggleAttribute('data-pinned', index < pins);
+        band.node.toggleAttribute('data-alternate', index % 2 !== 0);
         style(band.node, 'transform', `translateY(${y}px)`);
         drawBand(band, frame, index, index < pins || (y < frame.height && y + frame.options.rowHeight > 0));
       }

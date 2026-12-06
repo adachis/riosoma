@@ -18,6 +18,7 @@ import {
   FieldMeta,
   GridConfig,
   ViewType,
+  normalizeViewConfigTheme,
   roleAllows,
   templateFieldIds,
   type Collaborator,
@@ -294,7 +295,7 @@ function toView(row: ViewRow): ViewMeta {
     name: row.name,
     type: ViewType.parse(row.type),
     // Parsing fills defaults added since the view was saved.
-    config: GridConfig.parse(row.config ?? {}),
+    config: GridConfig.parse(normalizeViewConfigTheme(row.config ?? {})),
     position: Number(row.position),
     createdBy: row.created_by,
     createdAt: iso(row.created_at),

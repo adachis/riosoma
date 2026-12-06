@@ -9,6 +9,8 @@ import {
   JoinedTable,
   LIMITS,
   newId,
+  normalizeThemeInRecord,
+  normalizeViewConfigTheme,
   roleAllows,
   TableSourceSettings,
   type ArchiveField,
@@ -206,7 +208,10 @@ export class Restore {
     const { schemas } = this.c;
     const { archive, actor } = this;
     await this.assignIds();
-    const settings = this.ids.json(archive.database.settings);
+    const settings = normalizeThemeInRecord(this.ids.json(archive.database.settings)) as Record<
+      string,
+      unknown
+    >;
     const navigation = SidebarNavigation.safeParse(archive.database.settings.navigation);
     if (navigation.success)
       settings.navigation = {
@@ -1041,7 +1046,7 @@ export class Restore {
       const tableId = this.ids.get(table.id);
       const first = [...table.views].sort((a, b) => a.position - b.position)[0]!;
       for (const view of table.views) {
-        const config = JSON.stringify(this.ids.json(view.config));
+        const config = JSON.stringify(normalizeViewConfigTheme(this.ids.json(view.config)));
         if (view === first)
           await query(
             db,
