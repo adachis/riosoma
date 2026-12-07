@@ -68,7 +68,12 @@ interface Grant {
 }
 
 async function responseProblem(response: Response): Promise<GoogleProblem> {
-  return googleProblem(Buffer.from(await answerText(response)));
+  const text = await answerText(response);
+  const problem = googleProblem(Buffer.from(text));
+  if (problem.status || problem.reason || problem.message) return problem;
+  // A media download answers in plain text, such as "No such object: bucket/name", not JSON.
+  const line = text.split('\n', 1)[0]!.replace(/\s+/g, ' ').trim();
+  return { ...problem, message: line.length > 300 ? `${line.slice(0, 300)}…` : line };
 }
 
 function storageError(response: Response, problem: GoogleProblem): StorageServiceError {

@@ -58,8 +58,7 @@ export function fileNetwork(options: FileNetworkOptions): FileNetwork {
       if (!allowsAddress(url))
         throw new FileNetworkError('https', `${url.protocol} addresses aren't allowed`);
       try {
-        signal.throwIfAborted();
-        return await checkedAddress(url, options);
+        return await checkedAddress(url, { ...options, signal });
       } catch (error) {
         throw problemOf(error, signal);
       }

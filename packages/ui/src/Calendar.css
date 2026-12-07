@@ -11,7 +11,7 @@
       var(--rio-space-3) * 2 + var(--rio-control-height-sm) + var(--rio-space-2) + var(--rio-space-6) +
         var(--rio-space-8) * 6 + 2px
     );
-    border-radius: var(--rio-radius);
+    border-radius: var(--rio-c-card-radius, var(--rio-radius));
     background-color: var(--rio-surface);
     color: var(--rio-text);
     font-family: var(--rio-font-body);

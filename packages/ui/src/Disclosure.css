@@ -47,8 +47,8 @@
     transition: transform var(--rio-duration-fast) var(--rio-ease-standard);
   }
 
-  /* Closed points along the reading direction, open points down the block axis; rotating rather
-     than swapping the icon keeps the header the same size in both states. */
+  /* Closed points along the reading direction, and open points down the block axis.  Rotating
+     rather than swapping the icon keeps the header the same size in both states. */
   .rio-disclosure[data-expanded] .rio-disclosure__chevron {
     transform: rotate(90deg);
   }

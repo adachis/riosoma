@@ -775,31 +775,41 @@ export const APP_SOURCE_MESSAGES = {
     id: 'sources.app.zendesk.subdomainFragment',
     message: 'Remove the fragment after # from your Zendesk address.',
   }),
-  'sources.app.zendesk.emailLabel': msg({
-    id: 'sources.app.zendesk.emailLabel',
-    message: 'Agent email',
+  'sources.app.zendesk.clientIdLabel': msg({
+    id: 'sources.app.zendesk.clientIdLabel',
+    message: 'Client ID',
   }),
-  'sources.app.zendesk.emailHelp': msg({
-    id: 'sources.app.zendesk.emailHelp',
-    message: 'Use the email address of the Zendesk agent or admin that owns the API token.',
-  }),
-  'sources.app.zendesk.emailRequired': msg({
-    id: 'sources.app.zendesk.emailRequired',
-    message: 'Enter your Zendesk agent email address.',
-  }),
-  'sources.app.zendesk.emailInvalid': msg({
-    id: 'sources.app.zendesk.emailInvalid',
-    message: 'Enter a valid Zendesk agent email address.',
-  }),
-  'sources.app.zendesk.tokenHelp': msg({
-    id: 'sources.app.zendesk.tokenHelp',
+  'sources.app.zendesk.clientIdHelp': msg({
+    id: 'sources.app.zendesk.clientIdHelp',
     message:
-      'Use a Zendesk API token from Admin Center, Apps and integrations, APIs, API configuration.  The token carries the role of the agent or admin who creates it, and reads only what that role can read.',
+      'In Zendesk Admin Center, go to Apps and integrations, APIs, then OAuth clients.  Create an OAuth client, choose Confidential as the client kind, and copy its Identifier.',
   }),
-  'sources.app.zendesk.deniedToken': msg({
-    id: 'sources.app.zendesk.deniedToken',
+  'sources.app.zendesk.clientIdRequired': msg({
+    id: 'sources.app.zendesk.clientIdRequired',
+    message: 'Enter the Identifier of your Zendesk OAuth client.',
+  }),
+  'sources.app.zendesk.clientIdInvalid': msg({
+    id: 'sources.app.zendesk.clientIdInvalid',
+    message: 'Copy the Identifier from your Zendesk OAuth client.  It can contain up to 255 characters.',
+  }),
+  'sources.app.zendesk.clientSecretLabel': msg({
+    id: 'sources.app.zendesk.clientSecretLabel',
+    message: 'Client secret',
+  }),
+  'sources.app.zendesk.secretHelp': msg({
+    id: 'sources.app.zendesk.secretHelp',
     message:
-      'Zendesk refused the agent email or API token.  Check the email and create a new token in Admin Center, Apps and integrations, APIs, API configuration.',
+      'Copy the Secret from the same Zendesk OAuth client.  If you set allowed scopes, include read.  Zendesk attributes actions to the user who created the client.',
+  }),
+  'sources.app.zendesk.deniedClient': msg({
+    id: 'sources.app.zendesk.deniedClient',
+    message:
+      'Zendesk refused the OAuth credentials.  Check the subdomain, the Confidential client’s Identifier and Secret, and whether the client allows read access.',
+  }),
+  'sources.app.zendesk.reconnect': msg({
+    id: 'sources.app.zendesk.reconnect',
+    message:
+      'This Zendesk source uses an API token.  Create a Confidential OAuth client, then edit this source and save its client ID and secret to reconnect.',
   }),
   'sources.app.zendesk.tickets': msg({ id: 'sources.app.zendesk.tickets', message: 'Tickets' }),
   'sources.app.zendesk.users': msg({ id: 'sources.app.zendesk.users', message: 'Users' }),

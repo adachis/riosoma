@@ -3,6 +3,7 @@ import https from 'node:https';
 import { isIP, type LookupFunction } from 'node:net';
 import { Readable } from 'node:stream';
 import { isPublicAddress, type Resolve, type ResolvedAddress } from '../../automations/outbound.js';
+import { withAbort } from './core/abort.js';
 
 /**
  * Downloads a file from an address someone else chose, such as an attachment in an imported base
@@ -83,16 +84,18 @@ function target(address: string, base?: URL): URL {
  */
 export async function checkedAddress(
   url: URL,
-  options: Pick<DownloadOptions, 'resolve' | 'allowPrivate'>,
+  options: Pick<DownloadOptions, 'resolve' | 'allowPrivate' | 'signal'>,
 ): Promise<ResolvedAddress> {
+  options.signal?.throwIfAborted();
   const hostname = url.hostname.replace(/^\[(.*)\]$/, '$1');
   const literal = isIP(hostname);
   let found: ResolvedAddress[];
   if (literal) found = [{ address: hostname, family: literal === 6 ? 6 : 4 }];
   else {
     try {
-      found = await options.resolve(hostname);
+      found = await withAbort(() => options.resolve(hostname), options.signal);
     } catch {
+      options.signal?.throwIfAborted();
       throw new DownloadError('failed', 'resolve');
     }
   }
@@ -173,7 +176,9 @@ export async function download(address: string, options: DownloadOptions): Promi
   for (let hop = 0; ; hop++) {
     options.signal?.throwIfAborted();
     if (options.allowUrl && !options.allowUrl(url)) throw new DownloadError('blocked', url.protocol);
-    const incoming = await request(url, await checkedAddress(url, options), options, headers);
+    const pinnedTo = await checkedAddress(url, options);
+    options.signal?.throwIfAborted();
+    const incoming = await request(url, pinnedTo, options, headers);
     const status = incoming.statusCode ?? 0;
     if (
       options.redirect !== 'manual' &&

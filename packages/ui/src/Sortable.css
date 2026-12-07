@@ -153,7 +153,7 @@
     max-inline-size: calc(100vi - var(--rio-space-6));
     padding: var(--rio-space-2) var(--rio-space-3);
     border: 2px solid var(--rio-aa-focus);
-    border-radius: var(--rio-radius);
+    border-radius: var(--rio-c-card-radius, var(--rio-radius));
     background: var(--rio-surface);
     color: var(--rio-text);
     box-shadow: var(--rio-shadow-2);
@@ -192,7 +192,7 @@
     z-index: var(--rio-z-tooltip);
     padding: var(--rio-space-3);
     border: 1px solid var(--rio-aa-focus);
-    border-radius: var(--rio-radius);
+    border-radius: var(--rio-c-status-toast-radius, var(--rio-radius));
     background: var(--rio-surface);
     color: var(--rio-text);
   }

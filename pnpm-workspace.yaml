@@ -80,3 +80,5 @@ overrides:
   # GHSA-3gg2-335m-rxc6, GHSA-46wx-v44x-9hh2, GHSA-4h7h-rv7c-7m2v, GHSA-4m76-xfj5-7975, and GHSA-h7mg-cq63-vhpq: remove once @modelcontextprotocol/sdk requires hono 4.13.16 or later.
   hono: 4.13.16
   '@azure/msal-node': 7.1.0
+  # GHSA-6jpm-p5cq-9q44 is fixed in 5.51.3.  Vite resolves terser as an optional peer, so the lockfile keeps the old version without this.
+  terser: 5.51.4

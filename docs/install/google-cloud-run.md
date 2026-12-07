@@ -20,7 +20,7 @@ Riosoma runs as a Cloud Run service, and its database is a Cloud SQL for Postgre
 ```bash
 PROJECT=$(gcloud config get-value project)
 REGION=us-central1
-VERSION=0.96.0-rc.1
+VERSION=0.96.0-rc.2
 REPO=$REGION-docker.pkg.dev/$PROJECT/riosoma
 gcloud services enable run.googleapis.com sqladmin.googleapis.com artifactregistry.googleapis.com \
   secretmanager.googleapis.com servicenetworking.googleapis.com compute.googleapis.com
@@ -132,7 +132,7 @@ Cloud SQL backs up daily and keeps 14 backups, with point-in-time recovery, as c
 Back up, copy the new images, and deploy them.  Migrations run when the new revision starts.  See [Upgrades, backups, and rollbacks](upgrades.md).
 
 ```bash
-VERSION=0.96.0-rc.1
+VERSION=0.96.0-rc.2
 gcloud sql backups create --instance=riosoma --description="before $VERSION"
 for image in riosoma riosoma-connectors; do
   docker pull --platform linux/amd64 ghcr.io/adachis/$image:$VERSION

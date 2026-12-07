@@ -7,6 +7,7 @@ import {
   isHttpEngineConnection,
   isNoSqlKind,
   isNoSqlConnection,
+  zendeskReconnectMessage,
 } from '@riosoma/contracts';
 import type { MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
@@ -1355,17 +1356,20 @@ function authValues(auth: Postgres['auth'] | SqlServer['auth']): Partial<SourceF
 
 /** Fills the form from a stored connection, so editing shows what was saved. */
 export function fromConnection(connection: SourceConnection): SourceFormValues {
-  if (connection.kind === 'app')
+  if (connection.kind === 'app') {
+    const reconnect = zendeskReconnectMessage(connection);
     return {
       ...blankValues('app'),
       app: connection.app,
       appReports: connection.reports ?? [],
       appSettings: Object.fromEntries(
         Object.entries(connection.settings).filter(
-          (entry): entry is [string, string] => typeof entry[1] === 'string',
+          (entry): entry is [string, string] =>
+            typeof entry[1] === 'string' && !(reconnect && entry[0] === 'email'),
         ),
       ),
     };
+  }
   if (isHttpEngineConnection(connection))
     return {
       ...blankValues(connection.kind),

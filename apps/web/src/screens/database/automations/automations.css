@@ -1070,7 +1070,7 @@
     min-height: 44px;
     padding: var(--rio-space-2);
     border: 2px solid var(--rio-accent);
-    border-radius: var(--rio-radius-sm);
+    border-radius: calc(var(--rio-radius) / 2);
     color: var(--rio-text);
     background: var(--rio-surface);
     touch-action: none;

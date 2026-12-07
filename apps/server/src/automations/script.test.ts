@@ -140,6 +140,32 @@ describe('script isolation', () => {
     });
   });
 
+  it('times out a sleep that reaches the deadline when its timer fires before the clock runs out', async () => {
+    // A timer set late in a long event loop turn can fire a few milliseconds before the clock
+    // says the time is up.  A clock that runs slower than the timers reproduces that every time.
+    class SlowClock extends ScriptClock {
+      override used(): number {
+        return super.used() * 0.9;
+      }
+    }
+    const module = new TestQuickJSWASMModule(await newQuickJSWASMModule(DEBUG_SYNC));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    try {
+      const result = runScript('await sleep(10000)', {}, host, [], {
+        module,
+        limits: { ...scriptLimits(), timeoutMs: 30, memoryBytes: 16 * 1024 * 1024 },
+        clock: new SlowClock(30),
+      });
+      const settled = expect(result).rejects.toMatchObject({ messageKey: 'automations.script.timeout' });
+      await vi.advanceTimersByTimeAsync(100);
+      await settled;
+    } finally {
+      vi.useRealTimers();
+    }
+    expect([...module.contexts].every((context) => !context.alive)).toBe(true);
+    module.assertNoMemoryAllocated();
+  });
+
   it('stops unbounded memory allocation', async () => {
     await expect(
       run('const a = []\nwhile (true) a.push(new ArrayBuffer(1024 * 1024))', {}, 1000, true),

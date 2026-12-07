@@ -55,7 +55,7 @@
   }
 
   .rio-grid__cell .rio-choice-pill {
-    border-radius: var(--rio-c-status-info-badge-radius, var(--rio-radius-sm));
+    border-radius: var(--rio-c-status-info-badge-radius, calc(var(--rio-radius) / 2));
     font-size: var(--rio-text-sm);
   }
 
@@ -72,7 +72,7 @@
     inline-size: var(--rio-space-4);
     block-size: var(--rio-space-4);
     border: 1px solid var(--rio-aa-border);
-    border-radius: var(--rio-radius-sm);
+    border-radius: calc(var(--rio-radius) / 2);
     color: var(--rio-choice-on);
     vertical-align: middle;
   }
@@ -148,7 +148,7 @@
     block-size: var(--rio-space-6);
     padding: 0;
     border: 0;
-    border-radius: var(--rio-radius-sm);
+    border-radius: calc(var(--rio-radius) / 2);
     background: transparent;
     color: inherit;
     font: inherit;

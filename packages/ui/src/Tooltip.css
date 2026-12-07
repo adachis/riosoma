@@ -12,7 +12,7 @@
     padding-inline: var(--rio-space-2);
     /* Always a border, transparent outside forced colors, so the box never grows between modes. */
     border: 1px solid transparent;
-    border-radius: var(--rio-radius);
+    border-radius: var(--rio-c-overlay-popover-radius, var(--rio-radius));
     background-color: var(--rio-text);
     color: var(--rio-bg);
     font-family: var(--rio-font-body);

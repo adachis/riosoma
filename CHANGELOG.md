@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+## [0.96.0-rc.2] - 2026-12-07
+
+Riosoma 0.96.0-rc.2 is the second release candidate for 0.96.0.  It moves Zendesk sources over to OAuth sign-in, fixes missing corners and shadows across the themes, and fixes issues that came up during live tests against Google Cloud Storage and Airtable.  You can update straight from 0.95.0 or 0.96.0-rc.1, and there aren't any new database migrations in this release.
+
+### Upgrading
+
+- Zendesk sources now sign in with a Confidential OAuth client (using its client ID and secret) instead of an agent's email and API token.  Zendesk is retiring Support API tokens.  Accounts created on or after July 28, 2026 can't use them, no account can create new ones after October 27, 2026, and all of them stop working on April 30, 2027.  A Zendesk source saved with an API token stops syncing after this update and asks you to reconnect.  You just need to edit the source, create a Confidential OAuth client in Zendesk's Admin Center, and put in its client ID and secret.  The source keeps your subdomain and clears out the old token when you save.
+
+### Fixes
+
+- Some corners, shadows, and borders were pointing at style tokens that none of the themes actually define.  Those corners, shadows, and borders now use style tokens the themes define.  Inline code, grid choice pills and checkboxes, row header actions, automation port buttons, Airtable report formulas, and the governance settings were showing up with square corners in every theme.  The database prompt button had no shadow, and the demo banner had no bottom border.  Also, banners, the calendar, tooltips, and drag previews now use the theme's card, popover, or toast corners, so a two-line banner or tooltip won't turn into a stadium in themes that have pill-shaped controls.
+- The Discard and Save buttons now have room above and below them.  At the bottom of a settings page, they used to sit a pixel or two from both the bar's top border and the screen's bottom edge.
+- If a Google Cloud Storage attachment no longer exists, it's now treated as missing rather than as a storage failure, so copying an archive with a missing attachment can continue.
+- Airtable connection tests and requests now properly stop when they hit their timeout, even if the network stalls during the address lookup.
+- A script that sleeps past its time limit will now always end with the time limit error.  Before, it could finish without throwing the error if the server was busy.
+
+### Security and dependencies
+
+- terser has been removed from the dependency tree.  It was an optional peer of the build tool that wasn't being used anyway, and versions through 5.51.2 leak source in their source maps (GHSA-6jpm-p5cq-9q44).
+
 ## [0.96.0-rc.1] - 2026-12-05
 
 Riosoma 0.96.0-rc.1 is the release candidate for 0.96.0.  It adds new data sources and sign-in options, rebuilds every theme on the aggregate design system, and fixes layout, spacing, and sync problems found across the themes and browsers.  You can update straight from 0.95.0, and the app will run the database changes on startup (migrations 0151 to 0157).

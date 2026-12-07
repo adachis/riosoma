@@ -76,7 +76,7 @@ App sources support scheduled copies.  They read records only.  Edits in Riosoma
 
 Intercom’s companies object includes at most 10,000 companies.  Larger workspaces need a separate export for the remaining companies.
 
-Zendesk’s tickets object reads the incremental export, which also returns deleted tickets; Riosoma leaves those out.  Custom ticket fields become columns named by their field titles, and dropdown and multi-select values appear as their option names.  An object the token’s role cannot read is left out and named with the role it needs.
+Zendesk’s tickets object reads the incremental export and leaves out deleted tickets.  Custom ticket fields become columns named by their field IDs and labeled with their titles, and dropdown and multi-select values appear as their option names.  The source reads with the role of the person who created the OAuth client, and an object that role can’t read is left out and named with the role it needs.
 
 ## When a test fails
 

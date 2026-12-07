@@ -225,3 +225,33 @@ test('phone header controls remain reachable with monthly usage and a wide theme
     await asOwner(page, 'PATCH', '/api/me/preferences', { theme: prior.preferences.theme ?? 'nature' });
   }
 });
+
+test('the save bar keeps a gap between its buttons and the footer edges', async ({ page }) => {
+  await signIn(page);
+  // Boxes sit on fractional pixels, so distances are rounded to a 64th of a pixel before comparing.
+  const roundToLayoutUnit = (distance: number) => Math.round(distance * 64) / 64;
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto(`${base()}/settings/files`);
+    await expect(bar(page)).toBeVisible();
+    const footer = page.locator('.rio-shell__footer');
+    const footerBox = (await footer.boundingBox())!;
+    const border = await footer.evaluate((element) => parseFloat(getComputedStyle(element).borderTopWidth));
+    expect(footerBox.y + footerBox.height).toBeLessThanOrEqual(viewport.height);
+    for (const name of ['Discard', 'Save']) {
+      const box = (await bar(page).getByRole('button', { name, exact: true }).boundingBox())!;
+      expect(
+        roundToLayoutUnit(box.y - footerBox.y - border),
+        `${name} at ${viewport.width}`,
+      ).toBeGreaterThanOrEqual(8);
+      expect(
+        roundToLayoutUnit(footerBox.y + footerBox.height - box.y - box.height),
+        `${name} at ${viewport.width}`,
+      ).toBeGreaterThanOrEqual(8);
+      if (viewport.width < 768) expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+  }
+});

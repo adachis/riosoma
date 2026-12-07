@@ -9,6 +9,7 @@ import {
   SourceSecrets,
   parseRequestHeaders,
   requiredSecrets,
+  zendeskReconnectMessage,
   type SourceConnection,
   type SourceMeta,
   type SourceSelect,
@@ -75,7 +76,22 @@ export async function secretsFor(source: SourceRow, key: Buffer, db?: Queryable)
   );
 }
 
+/**
+ * Whether a save moves a Zendesk source from an API token to an OAuth client.  The old token then
+ * has to go, so the source keeps no secret it can no longer use.
+ */
+export function retiresZendeskToken(before: SourceConnection, after: SourceConnection): boolean {
+  return (
+    before.kind === 'app' &&
+    after.kind === 'app' &&
+    Boolean(zendeskReconnectMessage(before)) &&
+    !zendeskReconnectMessage(after)
+  );
+}
+
 export function checkSecrets(connection: SourceConnection, secrets: SourceSecrets): void {
+  const reconnect = connection.kind === 'app' && zendeskReconnectMessage(connection);
+  if (reconnect) throw new AppError('validation_failed', reconnect);
   const app = connection.kind === 'app' ? APP_CATALOG.find((app) => app.id === connection.app) : undefined;
   const required = requiredSecrets(connection);
   if (

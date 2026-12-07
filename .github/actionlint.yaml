@@ -3,3 +3,4 @@ self-hosted-runner:
     - riosoma
     - riosoma-host
     - riosoma-burst
+    - riosoma-browsers

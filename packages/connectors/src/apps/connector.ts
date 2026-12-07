@@ -10,6 +10,7 @@ import {
   RestConnection,
   RestEndpoint,
   RestAuth,
+  zendeskReconnectMessage,
   type AppCatalogEntry,
   type SourceObject,
   type SourceSelect,
@@ -452,6 +453,8 @@ export function createAppConnector(
   }
 
   function resolve(ctx: ConnectorContext) {
+    const reconnect = ctx.connection.kind === 'app' && zendeskReconnectMessage(ctx.connection);
+    if (reconnect) throw new ConnectorError(reconnect);
     const parsed = schema.safeParse(ctx.connection);
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
@@ -481,7 +484,9 @@ export function createAppConnector(
         throw new ConnectorError(
           'sources.app.secretMissing',
           undefined,
-          'labelMessageId' in secret ? { fieldMessageId: secret.labelMessageId } : undefined,
+          'labelMessageId' in secret && secret.labelMessageId
+            ? { fieldMessageId: secret.labelMessageId }
+            : undefined,
         );
 
     const target = preset.target.address;

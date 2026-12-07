@@ -12,7 +12,7 @@
   margin: 0;
   padding: var(--rio-space-4);
   border: 1px solid var(--rio-border);
-  border-radius: var(--rio-radius-md);
+  border-radius: var(--rio-c-card-radius, var(--rio-radius));
 }
 .rio-governance__control {
   display: grid;
@@ -27,7 +27,7 @@
   color: var(--rio-text);
   background: var(--rio-surface);
   border: 1px solid var(--rio-border);
-  border-radius: var(--rio-radius-sm);
+  border-radius: var(--rio-radius);
   font: inherit;
 }
 .rio-governance__check,

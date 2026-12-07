@@ -8,7 +8,7 @@
     border: 1px solid var(--rio-border);
     /* Every tone gets a stripe of the same width, so the meaning never changes the layout. */
     border-inline-start-width: 3px;
-    border-radius: var(--rio-radius);
+    border-radius: var(--rio-c-card-radius, var(--rio-radius));
     background-color: var(--rio-surface);
     color: var(--rio-text);
   }

@@ -601,7 +601,7 @@ export function useSourceForm({
                     {...(field
                       ? {
                           hint: i18n._(field.helpMessageId),
-                          ...('labelMessageId' in field ? { label: i18n._(field.labelMessageId) } : {}),
+                          ...(field.labelMessageId ? { label: i18n._(field.labelMessageId) } : {}),
                         }
                       : {})}
                     {...(kind && KIND_SECRET_HINTS[kind]?.[name]

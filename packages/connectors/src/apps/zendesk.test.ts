@@ -9,30 +9,37 @@ import { zendesk } from './zendesk.js';
 
 const select = (name: string) => ({ kind: 'object', object: { schema: null, name } }) as const;
 
-const token = randomBytes(24).toString('hex');
-const email = 'agent@example.test';
+const clientId = 'sample_source';
+const clientSecret = randomBytes(24).toString('hex');
+const accessToken = randomBytes(24).toString('hex');
 
-function context(settings: Record<string, string> = {}): ConnectorContext {
+function context(settings: Record<string, string> = {}, secret = clientSecret): ConnectorContext {
   return {
     connection: {
       kind: 'app',
       app: 'zendesk',
-      settings: { subdomain: 'https://sample.zendesk.com', email, ...settings },
+      settings: { subdomain: 'https://sample.zendesk.com', clientId, ...settings },
     },
-    secrets: { password: token },
+    secrets: { clientSecret: secret },
   };
 }
 
+type Answer = (request: FileRequest) => { body: unknown; status?: number; headers?: Record<string, string> };
+
 /** A fake Zendesk that answers from recorded responses, paced fast so tests stay quick. */
 function source(
-  answer: (request: FileRequest) => { body: unknown; status?: number; headers?: Record<string, string> },
+  answer: Answer,
   requestsPerSecond = 100,
+  {
+    now,
+    token = () => ({ body: { access_token: accessToken, token_type: 'bearer', expires_in: 1_800 } }),
+  }: { now?: () => number; token?: Answer } = {},
 ) {
   const network: FileNetwork = {
     allowsAddress: () => true,
     check: async () => ({ address: '127.0.0.1', family: 4 }),
     async request(request) {
-      const result = answer(request);
+      const result = (request.url.pathname === '/oauth/tokens' ? token : answer)(request);
       return {
         status: result.status ?? 200,
         headers: result.headers ?? {},
@@ -44,9 +51,10 @@ function source(
       };
     },
   };
-  return createAppConnector({ network, sockets: { connect: async () => {}, handshake: async () => {} } }, [
-    { ...zendesk, target: { ...zendesk.target, requestsPerSecond } },
-  ]);
+  return createAppConnector(
+    { network, now, sockets: { connect: async () => {}, handshake: async () => {} } },
+    [{ ...zendesk, target: { ...zendesk.target, requestsPerSecond } }],
+  );
 }
 
 async function readRows(
@@ -54,9 +62,10 @@ async function readRows(
   name: string,
   columns: string[],
   types: Record<string, string>,
+  ctx = context(),
 ): Promise<SourceRow[]> {
   const rows: SourceRow[] = [];
-  for await (const batch of connector.read(context(), select(name), {
+  for await (const batch of connector.read(ctx, select(name), {
     columns,
     types,
     keyColumns: ['id'],
@@ -84,7 +93,14 @@ const emptyPage = (name: string) => ({
 describe('Zendesk preset', () => {
   it('declares every object, next-url paging, and the incremental-export pace', () => {
     expect(zendesk.target.address).toEqual({ setting: 'subdomain', domain: 'zendesk.com' });
-    expect(zendesk.target.auth).toEqual({ method: 'basic', user: '{setting:email}/token' });
+    expect(zendesk.target.auth).toEqual({
+      method: 'oauth-client',
+      grant: 'client_credentials',
+      tokenUrl: '{setting:subdomain}/oauth/tokens',
+      clientId: '{setting:clientId}',
+      clientAuth: 'body',
+      scope: 'read',
+    });
     // Ten requests a minute is the incremental export's allowance.
     expect(zendesk.target.requestsPerSecond).toBe(10 / 60);
     expect(zendesk.objects.map((object) => object.name)).toEqual([
@@ -136,28 +152,112 @@ describe('Zendesk preset', () => {
     expect(zendesk.lastPage).toEqual({ path: 'end_of_stream', value: true });
   });
 
-  it('resolves the subdomain and signs in as email/token with the sealed API token', async () => {
-    let requested = false;
-    const connector = source((request) => {
-      requested = true;
-      expect(request.url.origin).toBe('https://sample.zendesk.com');
-      expect(request.url.pathname).toBe('/api/v2/users.json');
-      const authorization = `Basic ${Buffer.from(`${email}/token:${token}`).toString('base64')}`;
-      expect(new Headers(request.headers).get('authorization')).toBe(authorization);
-      expect(request.method).toBe('GET');
-      expect(request.url.href.includes(token)).toBe(false);
-      return emptyPage('users');
-    });
-    expect((await connector.preview(context(), select('users'), 1)).rows).toEqual([]);
-    expect(requested).toBe(true);
-    expect(Object.keys(context().secrets)).toEqual(['password']);
+  it('exchanges client credentials on the Zendesk host, reuses the bearer token, and renews it after expiry', async () => {
+    const secret = `${randomBytes(24).toString('hex')}+&=`;
+    const ctx = context({ subdomain: 'sample', clientId }, secret);
+    const tokens = [accessToken, randomBytes(24).toString('hex')];
+    let now = Date.now();
+    let exchanges = 0;
+    const authorizations: Array<string | null> = [];
+    const connector = source(
+      (request) => {
+        expect(request.url.origin).toBe('https://sample.zendesk.com');
+        expect(request.url.pathname).toBe('/api/v2/users.json');
+        authorizations.push(new Headers(request.headers).get('authorization'));
+        expect(request.method).toBe('GET');
+        expect(request.url.href.includes(secret)).toBe(false);
+        expect(tokens.some((token) => request.url.href.includes(token))).toBe(false);
+        return emptyPage('users');
+      },
+      100,
+      {
+        now: () => now,
+        token(request) {
+          const headers = new Headers(request.headers);
+          expect(request.url.href).toBe('https://sample.zendesk.com/oauth/tokens');
+          expect(request.method).toBe('POST');
+          expect(headers.get('content-type')).toBe('application/x-www-form-urlencoded');
+          expect(headers.has('authorization')).toBe(false);
+          expect([...new URLSearchParams(request.body)]).toEqual([
+            ['grant_type', 'client_credentials'],
+            ['scope', 'read'],
+            ['client_id', clientId],
+            ['client_secret', secret],
+          ]);
+          return { body: { access_token: tokens[exchanges++], token_type: 'bearer', expires_in: 120 } };
+        },
+      },
+    );
+    expect((await connector.preview(ctx, select('users'), 1)).rows).toEqual([]);
+    now += 1_000;
+    expect((await connector.preview(ctx, select('users'), 1)).rows).toEqual([]);
+    expect(exchanges).toBe(1);
+    now += 120_000;
+    expect((await connector.preview(ctx, select('users'), 1)).rows).toEqual([]);
+    expect(exchanges).toBe(2);
+    expect(authorizations).toEqual([`Bearer ${tokens[0]}`, `Bearer ${tokens[0]}`, `Bearer ${tokens[1]}`]);
+    expect(Object.keys(ctx.secrets)).toEqual(['clientSecret']);
   });
 
-  it('normalizes a bare subdomain and validates the address and agent email', () => {
+  it('reports a refused OAuth client when the token endpoint returns 401', async () => {
+    let exchanges = 0;
+    let reads = 0;
+    const connector = source(
+      () => {
+        reads++;
+        return emptyPage('users');
+      },
+      100,
+      {
+        token() {
+          exchanges++;
+          return { status: 401, body: { error: 'invalid_client' } };
+        },
+      },
+    );
+    const ctx = context({}, randomBytes(24).toString('hex'));
+    const denied = {
+      messageKey: 'sources.app.zendesk.deniedClient',
+      params: { keyUrl: zendesk.catalog.keyUrl, status: 401 },
+    };
+    const report = await connector.test(ctx);
+    expect(report.ok).toBe(false);
+    expect(report.steps.at(-1)).toMatchObject({ ...denied, step: 'authenticate', status: 'failed' });
+    await expect(connector.preview(ctx, select('users'), 1)).rejects.toMatchObject(denied);
+    expect(exchanges).toBe(2);
+    expect(reads).toBe(0);
+  });
+
+  it('asks saved API-token sources to reconnect before testing or reading', async () => {
+    let requests = 0;
+    const answer = () => {
+      requests++;
+      return emptyPage('users');
+    };
+    const connector = source(answer, 100, { token: answer });
+    const legacy: ConnectorContext = {
+      connection: {
+        kind: 'app',
+        app: 'zendesk',
+        settings: { subdomain: 'https://sample.zendesk.com', email: 'agent@example.test' },
+      },
+      secrets: { password: clientSecret },
+    };
+    const reconnect = { messageKey: 'sources.app.zendesk.reconnect' };
+    const report = await connector.test(legacy);
+    expect(report.ok).toBe(false);
+    expect(report.steps).toContainEqual(expect.objectContaining({ ...reconnect, status: 'failed' }));
+    await expect(readRows(connector, 'users', ['id'], { id: 'number' }, legacy)).rejects.toMatchObject(
+      reconnect,
+    );
+    expect(requests).toBe(0);
+  });
+
+  it('normalizes a bare subdomain and validates the address and client identifier', () => {
     const parsed = AppConnection.parse({
       kind: 'app',
       app: 'zendesk',
-      settings: { subdomain: 'Sample-Account', email },
+      settings: { subdomain: 'Sample-Account', clientId },
     });
     expect(parsed.settings.subdomain).toBe('https://sample-account.zendesk.com');
     for (const subdomain of [
@@ -169,23 +269,23 @@ describe('Zendesk preset', () => {
       'https://user:pass@sample.zendesk.com',
     ])
       expect(
-        AppConnection.safeParse({ kind: 'app', app: 'zendesk', settings: { subdomain, email } }).success,
+        AppConnection.safeParse({ kind: 'app', app: 'zendesk', settings: { subdomain, clientId } }).success,
       ).toBe(false);
     expect(
       AppConnection.safeParse({
         kind: 'app',
         app: 'zendesk',
-        settings: { subdomain: 'https://sample.zendesk.com:8080', email },
+        settings: { subdomain: 'https://sample.zendesk.com:8080', clientId },
       }).error?.issues[0]?.message,
     ).toBe('sources.app.zendesk.subdomainPort');
-    for (const badEmail of ['not-an-email', 'a@b', `${email}\r\nX-Injected: 1`])
+    for (const invalid of ['  ', 'x'.repeat(256), `${clientId}\r\nX-Injected: 1`])
       expect(
         AppConnection.safeParse({
           kind: 'app',
           app: 'zendesk',
-          settings: { subdomain: 'sample', email: badEmail },
-        }).success,
-      ).toBe(false);
+          settings: { subdomain: 'sample', clientId: invalid },
+        }).error?.issues[0]?.message,
+      ).toBe('sources.app.zendesk.clientIdInvalid');
     expect(AppConnection.safeParse({ kind: 'app', app: 'zendesk', settings: {} }).success).toBe(false);
   });
 

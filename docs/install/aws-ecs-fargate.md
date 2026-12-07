@@ -16,8 +16,8 @@ This guide uses the account's default VPC to stay short: the load balancer and t
 ```bash
 export AWS_REGION=us-east-1
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
-IMAGE=ghcr.io/adachis/riosoma:0.96.0-rc.1
-CONNECTORS_IMAGE=ghcr.io/adachis/riosoma-connectors:0.96.0-rc.1
+IMAGE=ghcr.io/adachis/riosoma:0.96.0-rc.2
+CONNECTORS_IMAGE=ghcr.io/adachis/riosoma-connectors:0.96.0-rc.2
 DOMAIN=riosoma.example.com
 CERT_ARN=arn:aws:acm:us-east-1:111122223333:certificate/your-certificate-id
 ```
@@ -219,8 +219,8 @@ Snapshot the database, then move the service to a task definition with the new i
 SNAPSHOT=riosoma-before-$(date -u +%Y%m%d-%H%M)
 aws rds create-db-snapshot --db-instance-identifier riosoma --db-snapshot-identifier $SNAPSHOT
 aws rds wait db-snapshot-available --db-snapshot-identifier $SNAPSHOT
-sed -i.bak -e 's|ghcr.io/adachis/riosoma-connectors:[^"]*|ghcr.io/adachis/riosoma-connectors:0.96.0-rc.1|' \
-  -e 's|ghcr.io/adachis/riosoma:[^"]*|ghcr.io/adachis/riosoma:0.96.0-rc.1|' task-definition.json
+sed -i.bak -e 's|ghcr.io/adachis/riosoma-connectors:[^"]*|ghcr.io/adachis/riosoma-connectors:0.96.0-rc.2|' \
+  -e 's|ghcr.io/adachis/riosoma:[^"]*|ghcr.io/adachis/riosoma:0.96.0-rc.2|' task-definition.json
 aws ecs register-task-definition --cli-input-json file://task-definition.json
 aws ecs update-service --cluster riosoma --service riosoma --task-definition riosoma
 aws ecs wait services-stable --cluster riosoma --services riosoma

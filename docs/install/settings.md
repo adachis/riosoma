@@ -466,7 +466,7 @@ Development and test builds keep every language and the pseudo-locales regardles
 
 | Setting | Default | Accepts | Secret |
 |---|---|---|---|
-| `RIOSOMA_VERSION` | `0.96.0-rc.1` | Text |  |
+| `RIOSOMA_VERSION` | `0.96.0-rc.2` | Text |  |
 | `RIOSOMA_PORT` | `8080` | Whole number, 1 or more |  |
 | `NODE_ENV` | `production` | Text |  |
 | `RIOSOMA_DRIVERS_DIR` | Unset | Text |  |

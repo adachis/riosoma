@@ -250,10 +250,12 @@
   --rio-toast-offset-block-end: calc(var(--rio-footer-height) + var(--rio-space-4));
 }
 
-@media (max-width: 767px) {
-  :root:has(.rio-shell[data-settings-page]) {
-    --rio-footer-height: max(48px, calc(var(--rio-target-primary) + 4px));
-  }
+/* A settings page's footer holds the save bar: a standard control, or a touch target on phones,
+   with a gap above and below it, plus the footer's 1px top border. */
+:root:has(.rio-shell[data-settings-page]) {
+  --rio-footer-height: calc(
+    max(var(--rio-control-height), var(--rio-target-primary)) + 2 * var(--rio-space-2) + 1px
+  );
 }
 
 @layer rio.app {
@@ -348,7 +350,7 @@
   padding: var(--rio-space-2) var(--rio-space-4);
   color: var(--rio-aa-text-muted);
   background: var(--rio-surface);
-  border-block-end: var(--rio-space-px) solid var(--rio-border);
+  border-block-end: 1px solid var(--rio-border);
   font-size: var(--rio-text-sm);
 }
 

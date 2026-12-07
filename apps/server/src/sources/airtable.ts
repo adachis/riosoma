@@ -41,6 +41,7 @@ import {
   type Limiter,
 } from '../data/imports/airtable/api.js';
 import { choiceName, planField, textOf, type FieldPlan, type Note } from '../data/imports/airtable/fields.js';
+import { withAbort } from '../data/imports/core/abort.js';
 import { allowsPrivate } from '../webhooks/url.js';
 import { fileNetwork } from './files.js';
 
@@ -100,7 +101,7 @@ export const RECORD_ID = 'Record ID';
 
 /** The most one answer from Airtable may hold, far more than a page of 100 records needs. */
 const MAX_ANSWER_BYTES = 50 * 1024 * 1024;
-/** How long a sync's whole read may take. */
+/** How long a whole read or listing may take, including waits. */
 const DEADLINE_MS = 20 * 60_000;
 /**
  * Requests a second to each base.  Airtable allows five, and spacing four evenly leaves room for
@@ -168,11 +169,15 @@ function slowDown(ms: number): ConnectorError {
   );
 }
 
+function timedOut(signal: AbortSignal): boolean {
+  return signal.aborted && signal.reason instanceof Error && signal.reason.name === 'TimeoutError';
+}
+
 /**
  * `fetch` through the guarded network, for the import's client.  An address the network refuses
  * leaves at once, since no retry would change its mind.
  */
-function guardedFetch(network: FileNetwork, idleMs: number): Fetch {
+function guardedFetch(network: FileNetwork, timeoutMs: number): Fetch {
   // An answer the client doesn't read, like a 429's, lets its connection go when it's canceled.
   const streamOf = (response: FileResponse) => {
     const chunks = response.body[Symbol.asyncIterator]();
@@ -192,6 +197,7 @@ function guardedFetch(network: FileNetwork, idleMs: number): Fetch {
     const target = new URL(url);
     if (!network.allowsAddress(target))
       throw new Unreachable(new FileNetworkError('https', `${target.protocol} addresses aren’t allowed`));
+    const signal = AbortSignal.any([init.signal, AbortSignal.timeout(timeoutMs)]);
     let response;
     try {
       response = await network.request({
@@ -199,8 +205,8 @@ function guardedFetch(network: FileNetwork, idleMs: number): Fetch {
         method: 'GET',
         headers: init.headers,
         maxBytes: MAX_ANSWER_BYTES,
-        signal: init.signal,
-        idleMs,
+        signal,
+        idleMs: timeoutMs,
       });
     } catch (error) {
       if (error instanceof FileNetworkError && ['https', 'blocked', 'tooLarge'].includes(error.problem))
@@ -430,31 +436,32 @@ export function createAirtableSourceConnector(options: AirtableSourceOptions = {
    * read, which has minutes, waits.  A wait that runs past the time the call's caller gave it ends
    * the same way, since waiting on Airtable is why it ran out.
    */
-  function baseLimiter(key: string, deadline: number): Limiter {
+  function baseLimiter(key: string, deadline: number, signal: AbortSignal): Limiter {
     const name = `airtable:${key}`;
     const shared = options.sharedLimiter?.(key);
     return {
-      async take(signal) {
-        const running = signal ?? new AbortController().signal;
+      async take() {
+        signal.throwIfAborted();
         for (;;) {
           const wait = (pauses.get(name) ?? 0) - clock.now();
           if (wait <= 0) break;
           if (clock.now() + wait + ROOM_AFTER_WAIT_MS > deadline) throw slowDown(wait);
           try {
-            await clock.sleep(wait, running);
+            await clock.sleep(wait, signal);
           } catch (error) {
-            if (running.aborted) throw slowDown(wait);
+            if (signal.aborted) throw slowDown(wait);
             throw error;
           }
         }
-        await pace(name, perSecond, running);
+        await pace(name, perSecond, signal);
+        signal.throwIfAborted();
         if (!shared) return;
         const started = clock.now();
         try {
-          await shared.take(running);
+          await withAbort(() => shared.take(signal), signal);
         } catch (error) {
           // The import's limiter only holds a request for long after Airtable asked it to slow down.
-          if (running.aborted) throw slowDown(clock.now() - started);
+          if (signal.aborted) throw slowDown(clock.now() - started);
           throw error;
         }
       },
@@ -490,33 +497,34 @@ export function createAirtableSourceConnector(options: AirtableSourceOptions = {
       apiUrl,
       token,
       clock,
-      limiter: (key) => baseLimiter(key, deadline),
+      limiter: (key) => baseLimiter(key, deadline, signal),
       signal,
       fetch: guardedFetch(network, timeoutMs),
     });
   }
 
-  /** A client for a call, which has the caller's own time unless it's a sync's whole read. */
+  /** A client for a call with a request timeout and an optional longer budget for waits. */
   function client(ctx: ConnectorContext, signal: AbortSignal, budgetMs?: number): AirtableClient {
     const timeoutMs = ctx.timeoutMs ?? 30_000;
     return clientFor(tokenOf(ctx), signal, timeoutMs, budgetMs ?? timeoutMs);
   }
 
   /** A call's signal: the caller's, and a deadline of its own. */
-  function signalOf(ctx: ConnectorContext, ms: number): AbortSignal {
-    return AbortSignal.any([...(ctx.signal ? [ctx.signal] : []), AbortSignal.timeout(ms)]);
+  function signalOf(ctx: ConnectorContext, ms = ctx.timeoutMs ?? 30_000): AbortSignal {
+    const deadline = AbortSignal.timeout(ms);
+    return ctx.signal ? AbortSignal.any([ctx.signal, deadline]) : deadline;
   }
 
   /**
    * The error a call leaves with.  The import's client says what went wrong in its own keys, and
    * never repeats the token, so its errors carry no words of Airtable's.
    */
-  function failure(error: unknown, purpose: 'records' | 'schema'): ConnectorError {
-    if (error instanceof ConnectorError) {
-      if (error.messageKey === AIRTABLE_KEYS.timeout)
-        return new ConnectorError(AIRTABLE_KEYS.read, 'Airtable took too long to answer');
-      return error;
-    }
+  function failure(error: unknown, purpose: 'records' | 'schema', signal: AbortSignal): ConnectorError {
+    if (error instanceof ConnectorError && error.messageKey !== AIRTABLE_KEYS.timeout) return error;
+    if (timedOut(signal) || error instanceof ConnectorError)
+      return new ConnectorError(AIRTABLE_KEYS.read, 'Airtable took too long to answer', {
+        reason: 'timeout',
+      });
     if (error instanceof Unreachable) {
       const reason = error.reason;
       if (reason instanceof FileNetworkError && reason.problem === 'tooLarge')
@@ -604,8 +612,9 @@ export function createAirtableSourceConnector(options: AirtableSourceOptions = {
       current = step;
       start = Date.now();
     };
-    const signal = signalOf(ctx, ctx.timeoutMs ?? 30_000);
+    const signal = signalOf(ctx);
     try {
+      signal.throwIfAborted();
       const address = new URL(apiUrl);
       const port = Number(address.port || (address.protocol === 'https:' ? 443 : 80));
       if (!network.allowsAddress(address))
@@ -613,10 +622,12 @@ export function createAirtableSourceConnector(options: AirtableSourceOptions = {
       const checked = await network.check(address, signal);
       passed('resolve');
       enter('connect');
+      signal.throwIfAborted();
       await sockets.connect(checked, port, signal);
       passed('connect');
       enter('tls');
       if (address.protocol === 'https:') {
+        signal.throwIfAborted();
         await sockets.handshake(checked, port, address.hostname, signal);
         passed('tls');
       } else steps.push({ step: 'tls', status: 'skipped', ms: null });
@@ -624,7 +635,7 @@ export function createAirtableSourceConnector(options: AirtableSourceOptions = {
       enter('authenticate');
       const api = client(ctx, signal);
       await api.whoami().catch((error: unknown) => {
-        throw failure(error, 'schema');
+        throw failure(error, 'schema', signal);
       });
       passed('authenticate');
 
@@ -632,7 +643,7 @@ export function createAirtableSourceConnector(options: AirtableSourceOptions = {
       enter('tables');
       const baseId = settingsOf(ctx).bases[0]!;
       const { tables } = await api.schema(baseId).catch((error: unknown) => {
-        throw failure(error, 'schema');
+        throw failure(error, 'schema', signal);
       });
       passed('tables');
 
@@ -643,7 +654,7 @@ export function createAirtableSourceConnector(options: AirtableSourceOptions = {
         try {
           await pages.next();
         } catch (error) {
-          throw failure(error, 'records');
+          throw failure(error, 'records', signal);
         } finally {
           await pages.return(undefined);
         }
@@ -652,20 +663,19 @@ export function createAirtableSourceConnector(options: AirtableSourceOptions = {
       return { ok: true, steps };
     } catch (error) {
       const known = error instanceof ConnectorError;
-      const messageKey =
-        signal.aborted && !ctx.signal?.aborted
-          ? AIRTABLE_KEYS.timeout
-          : known
-            ? ADVICE.has(error.messageKey)
-              ? error.messageKey
-              : `sources.test.${current}`
-            : error instanceof FileNetworkError
-              ? error.problem === 'resolve'
-                ? 'sources.test.resolve'
-                : error.problem === 'https' || error.problem === 'blocked'
-                  ? AIRTABLE_KEYS.unreachable
-                  : `sources.test.${current}`
-              : `sources.test.${current}`;
+      const messageKey = timedOut(signal)
+        ? AIRTABLE_KEYS.timeout
+        : known
+          ? ADVICE.has(error.messageKey)
+            ? error.messageKey
+            : `sources.test.${current}`
+          : error instanceof FileNetworkError
+            ? error.problem === 'resolve'
+              ? 'sources.test.resolve'
+              : error.problem === 'https' || error.problem === 'blocked'
+                ? AIRTABLE_KEYS.unreachable
+                : `sources.test.${current}`
+            : `sources.test.${current}`;
       const detail = known ? error.detail : error instanceof FileNetworkError ? error.detail : undefined;
       steps.push({
         step: current,
@@ -683,7 +693,7 @@ export function createAirtableSourceConnector(options: AirtableSourceOptions = {
     select: SourceSelect,
     limit: number,
   ): Promise<SourcePreviewRows> {
-    const signal = signalOf(ctx, ctx.timeoutMs ?? 30_000);
+    const signal = signalOf(ctx);
     let purpose: 'records' | 'schema' = 'schema';
     try {
       const api = client(ctx, signal);
@@ -713,7 +723,7 @@ export function createAirtableSourceConnector(options: AirtableSourceOptions = {
         rowEstimate: complete ? records.length : null,
       };
     } catch (error) {
-      throw failure(error, purpose);
+      throw failure(error, purpose, signal);
     }
   }
 
@@ -722,16 +732,19 @@ export function createAirtableSourceConnector(options: AirtableSourceOptions = {
     test,
     // One listing, a page a request, of every base the token sees, for choosing the source's bases.
     async bases(token, signal, timeoutMs = 30_000) {
+      const running = AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]);
       try {
-        const api = clientFor(token, AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]), timeoutMs);
+        const api = clientFor(token, running, timeoutMs);
         return (await api.bases()).map((base) => ({ id: base.id, name: base.name }));
       } catch (error) {
-        throw failure(error, 'schema');
+        throw failure(error, 'schema', running);
       }
     },
     async listObjects(ctx): Promise<SourceObject[]> {
+      const signal = signalOf(ctx, DEADLINE_MS);
       try {
-        const api = client(ctx, signalOf(ctx, DEADLINE_MS));
+        // Someone is waiting on a listing, so a long rate-limit pause ends it with advice instead.
+        const api = client(ctx, signal);
         const chosen = settingsOf(ctx).bases;
         // One listing, a page a request, names the bases, and each chosen base's schema lists its
         // tables.  A base the listing doesn't name goes by its ID.
@@ -751,16 +764,17 @@ export function createAirtableSourceConnector(options: AirtableSourceOptions = {
         }
         return objects;
       } catch (error) {
-        throw failure(error, 'schema');
+        throw failure(error, 'schema', signal);
       }
     },
     async describe(ctx, select) {
+      const signal = signalOf(ctx);
       try {
-        const api = client(ctx, signalOf(ctx, ctx.timeoutMs ?? 30_000));
+        const api = client(ctx, signal);
         const { table, tables } = await tableOf(api, ctx, select);
         return columnsOf(table, tables).map((entry) => entry.column);
       } catch (error) {
-        throw failure(error, 'schema');
+        throw failure(error, 'schema', signal);
       }
     },
     preview,
@@ -824,7 +838,7 @@ export function createAirtableSourceConnector(options: AirtableSourceOptions = {
         signal.throwIfAborted();
         if (held.length) yield held;
       } catch (error) {
-        throw failure(error, purpose);
+        throw failure(error, purpose, signal);
       }
     },
   };

@@ -110,7 +110,7 @@ describe('app source contracts', () => {
           subdomainRequired: true,
         });
       } else if (app.id === 'zendesk') {
-        expect(app.settings.map((setting) => setting.key)).toEqual(['subdomain', 'email']);
+        expect(app.settings.map((setting) => setting.key)).toEqual(['subdomain', 'clientId']);
         expect(app.settings[0]).toMatchObject({
           key: 'subdomain',
           type: 'address',
@@ -118,6 +118,11 @@ describe('app source contracts', () => {
           required: true,
           allowBareName: true,
           subdomainRequired: true,
+        });
+        expect(app.settings[1]).toMatchObject({ key: 'clientId', type: 'text', required: true });
+        expect(app.secret).toMatchObject({
+          name: 'clientSecret',
+          labelMessageId: 'sources.app.zendesk.clientSecretLabel',
         });
         for (const setting of app.settings) {
           expect(setting.labelMessageId).toMatch(/^sources\.app\./);

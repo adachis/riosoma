@@ -12,8 +12,7 @@ const listEndpoint = (name: string, size = 100) =>
     paging: size === 1 ? { style: 'none' } : { style: 'next-url', nextPath: 'links.next' },
   });
 
-// An API token signs in with the role of the agent or admin that owns it, so a refused object
-// names the agent role it needs rather than an OAuth scope the token does not carry.
+// Client credentials use the role of the Zendesk user who created the OAuth client.
 const listObject = (name: string): AppObject => ({
   name,
   labelMessageId: `sources.app.zendesk.${name}`,
@@ -139,29 +138,36 @@ export const zendesk: AppPreset = {
         },
       },
       {
-        key: 'email',
+        key: 'clientId',
         required: true,
         type: 'text',
-        maxLength: 254,
-        pattern:
-          "^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$",
-        labelMessageId: 'sources.app.zendesk.emailLabel',
-        helpMessageId: 'sources.app.zendesk.emailHelp',
-        requiredMessageId: 'sources.app.zendesk.emailRequired',
-        invalidMessageId: 'sources.app.zendesk.emailInvalid',
+        maxLength: 255,
+        pattern: '\\S',
+        labelMessageId: 'sources.app.zendesk.clientIdLabel',
+        helpMessageId: 'sources.app.zendesk.clientIdHelp',
+        requiredMessageId: 'sources.app.zendesk.clientIdRequired',
+        invalidMessageId: 'sources.app.zendesk.clientIdInvalid',
       },
     ],
     secret: {
-      name: 'password',
-      helpMessageId: 'sources.app.zendesk.tokenHelp',
-      deniedMessageId: 'sources.app.zendesk.deniedToken',
+      name: 'clientSecret',
+      labelMessageId: 'sources.app.zendesk.clientSecretLabel',
+      helpMessageId: 'sources.app.zendesk.secretHelp',
+      deniedMessageId: 'sources.app.zendesk.deniedClient',
     },
     keyUrl:
-      'https://support.zendesk.com/hc/en-us/articles/4408889192858-Managing-API-token-access-to-the-Zendesk-API',
+      'https://developer.zendesk.com/documentation/authentication/oauth-migration/#setting-up-an-oauth-client',
   },
   target: {
     address: { setting: 'subdomain', domain: 'zendesk.com' },
-    auth: { method: 'basic', user: '{setting:email}/token' },
+    auth: {
+      method: 'oauth-client',
+      grant: 'client_credentials',
+      tokenUrl: '{setting:subdomain}/oauth/tokens',
+      clientId: '{setting:clientId}',
+      clientAuth: 'body',
+      scope: 'read',
+    },
     // Incremental exports allow ten requests a minute.  This pace keeps every object under that
     // limit, and the transport waits out each 429's Retry-After before trying again.
     requestsPerSecond: 10 / 60,
@@ -188,8 +194,7 @@ export const zendesk: AppPreset = {
     listObject('satisfaction_ratings'),
     listObject('ticket_metrics'),
   ],
-  // Every valid token can read the users list's first page; a refusal here is skipped like any
-  // other object's, so a restricted role still proves itself on the objects it can read.
+  // Start with one user record.  A restricted role can still prove access on the objects it can read.
   test: { name: 'users', key: 'id', permission: 'agent', endpoint: listEndpoint('users', 1) },
   // The incremental export's end_of_stream ends the ticket read even when a cursor is offered.
   lastPage: { path: 'end_of_stream', value: true },

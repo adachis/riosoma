@@ -204,7 +204,7 @@
   }
   .rio-db-prompt > button {
     pointer-events: auto;
-    box-shadow: var(--rio-shadow-sm);
+    box-shadow: var(--rio-shadow-1);
   }
   .rio-db-header {
     container: rio-database-header / inline-size;

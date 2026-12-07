@@ -278,6 +278,8 @@ test('phone titles, search placeholder, Rio history, and label spacing fit their
     // one layout unit (a 60th of a pixel in Firefox).
     const roundToLayoutUnit = (distance: number) => Math.round(distance * 64) / 64;
     await visit(page, `${base()}/settings/appearance`);
+    // The page shows a spinner while it loads the theme list, which visit() does not wait for.
+    await expect(page.getByRole('combobox', { name: 'Theme', exact: true })).toBeVisible();
     const themeGap = await page.evaluate(() => {
       const combobox = [...document.querySelectorAll('.rio-combobox')].find((node) =>
         node.querySelector('.rio-label')?.textContent?.includes('Theme'),
@@ -288,6 +290,7 @@ test('phone titles, search placeholder, Rio history, and label spacing fit their
     });
     expect(roundToLayoutUnit(themeGap)).toBeGreaterThanOrEqual(8);
     await visit(page, `${base()}/settings/sources?source=new`);
+    await expect(page.locator('.rio-filterable-list .rio-field__control').first()).toBeVisible();
     const filterGap = await page.evaluate(() => {
       const field = document.querySelector('.rio-filterable-list .rio-field')!;
       const label = field.querySelector('.rio-field__label')!;

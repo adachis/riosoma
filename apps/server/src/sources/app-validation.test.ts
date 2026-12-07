@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { registerAppCatalog, SourceConnection, SourceCreate } from '@riosoma/contracts';
 import { parse } from '../http/validate.js';
-import { checkSecrets } from './store.js';
+import { checkSecrets, retiresZendeskToken } from './store.js';
 
 describe('app source request validation', () => {
   registerAppCatalog([
@@ -95,5 +95,42 @@ describe('app source request validation', () => {
     expect(() => checkSecrets(connection, {})).toThrowError(
       expect.objectContaining({ code: 'validation_failed', messageKey: 'sources.app.secretMissing' }),
     );
+  });
+
+  it('asks a saved Zendesk source to reconnect before requiring an OAuth client secret', () => {
+    expect(() =>
+      checkSecrets(
+        {
+          kind: 'app',
+          app: 'zendesk',
+          settings: { subdomain: 'https://sample.zendesk.com', email: 'agent@example.test' },
+        },
+        { password: 'old-credential' },
+      ),
+    ).toThrowError(
+      expect.objectContaining({ code: 'validation_failed', messageKey: 'sources.app.zendesk.reconnect' }),
+    );
+  });
+
+  it('drops a Zendesk API token only when the source moves to an OAuth client', () => {
+    // Stored connections are never reparsed, so a legacy one keeps its email setting.
+    const legacy: SourceConnection = {
+      kind: 'app',
+      app: 'zendesk',
+      settings: { subdomain: 'https://sample.zendesk.com', email: 'agent@example.test' },
+    };
+    const oauth: SourceConnection = {
+      kind: 'app',
+      app: 'zendesk',
+      settings: { subdomain: 'https://sample.zendesk.com', clientId: 'sample' },
+    };
+    expect(retiresZendeskToken(legacy, oauth)).toBe(true);
+    expect(retiresZendeskToken(oauth, oauth)).toBe(false);
+    expect(retiresZendeskToken(legacy, legacy)).toBe(false);
+    // The save path merges stored secrets with the new ones, then drops the retired token.
+    const secrets: Record<string, string> = { password: 'old-token', clientSecret: 'new-secret' };
+    if (retiresZendeskToken(legacy, oauth)) delete secrets.password;
+    expect(secrets).toEqual({ clientSecret: 'new-secret' });
+    expect(() => checkSecrets(oauth, secrets)).not.toThrow();
   });
 });

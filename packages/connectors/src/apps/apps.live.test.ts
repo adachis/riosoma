@@ -31,8 +31,8 @@ const oktaToken = process.env.RIOSOMA_TEST_OKTA_API_TOKEN;
 const freshdeskDomain = process.env.RIOSOMA_TEST_FRESHDESK_DOMAIN;
 const freshdeskKey = process.env.RIOSOMA_TEST_FRESHDESK_API_KEY;
 const zendeskSubdomain = process.env.RIOSOMA_TEST_ZENDESK_SUBDOMAIN;
-const zendeskEmail = process.env.RIOSOMA_TEST_ZENDESK_EMAIL;
-const zendeskToken = process.env.RIOSOMA_TEST_ZENDESK_API_TOKEN;
+const zendeskClientId = process.env.RIOSOMA_TEST_ZENDESK_CLIENT_ID;
+const zendeskClientSecret = process.env.RIOSOMA_TEST_ZENDESK_CLIENT_SECRET;
 const mailchimpKey = process.env.RIOSOMA_TEST_MAILCHIMP_API_KEY;
 const codaToken = process.env.RIOSOMA_TEST_CODA_TOKEN;
 const typeformToken = process.env.RIOSOMA_TEST_TYPEFORM_TOKEN;
@@ -277,15 +277,18 @@ describe.skipIf(!freshdeskDomain || !freshdeskKey)('Freshdesk live app source', 
 
 // The incremental export's ten-requests-a-minute pace makes a full read of every object slow,
 // so this check allows ample time even though a test account holds few records.
-describe.skipIf(!zendeskSubdomain || !zendeskEmail || !zendeskToken)('Zendesk live app source', () => {
-  it('tests, lists, previews, and reads every available object', { timeout: 1_200_000 }, async () => {
-    await checkLiveApp(
-      'zendesk',
-      { password: zendeskToken! },
-      { subdomain: zendeskSubdomain!, email: zendeskEmail! },
-    );
-  });
-});
+describe.skipIf(!zendeskSubdomain || !zendeskClientId || !zendeskClientSecret)(
+  'Zendesk live app source',
+  () => {
+    it('tests, lists, previews, and reads every available object', { timeout: 1_200_000 }, async () => {
+      await checkLiveApp(
+        'zendesk',
+        { clientSecret: zendeskClientSecret! },
+        { subdomain: zendeskSubdomain!, clientId: zendeskClientId! },
+      );
+    });
+  },
+);
 
 describe.skipIf(!mailchimpKey)('Mailchimp live app source', () => {
   it('tests, lists, previews, and reads every available object', { timeout: 300_000 }, async () => {

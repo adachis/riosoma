@@ -99,7 +99,7 @@ function isRelayUrl(value: string): boolean {
  * guarded by a one-time setup token printed to the log.
  */
 const EnvSchema = z.object({
-  RIOSOMA_VERSION: z.string().default('0.96.0-rc.1'),
+  RIOSOMA_VERSION: z.string().default('0.96.0-rc.2'),
   RIOSOMA_SMOKE_PROFILE: z.string().optional(),
   RIOSOMA_DATABASE_WAIT_SECONDS: z.coerce.number().int().nonnegative().max(2_147_483).default(120),
   RIOSOMA_AUTOMATIONS_SCRIPT_MEMORY_MB: z.coerce

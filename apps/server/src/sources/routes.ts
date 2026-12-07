@@ -47,6 +47,7 @@ import {
   connectorContext,
   loadSource,
   requireSourceAccess,
+  retiresZendeskToken,
   secretsFor,
   safeDetail,
   sourceAdmin,
@@ -202,6 +203,7 @@ export async function sourceRoutes(app: FastifyInstance): Promise<void> {
         if (value === null) delete secrets[name];
         else if (value !== undefined) secrets[name] = value;
       }
+      if (retiresZendeskToken(before.connection, connection)) delete secrets.password;
       if (retargeted && requiredSecrets(connection).some((name) => !secrets[name]))
         throw new AppError('validation_failed', 'sources.secretsReenter');
       // A MongoDB source's address can be in its secrets, so it's checked once they're settled.

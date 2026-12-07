@@ -159,7 +159,7 @@
   }
 
   .rio-tab-panel[data-focus-visible] {
-    border-radius: var(--rio-radius);
+    border-radius: var(--rio-c-card-radius, var(--rio-radius));
     box-shadow: var(--rio-focus-ring);
   }
 

@@ -311,7 +311,7 @@
 
   .rio-rich-text__content code {
     padding-inline: var(--rio-space-1);
-    border-radius: var(--rio-radius-sm);
+    border-radius: var(--rio-skin-surface-radius-sm, calc(var(--rio-radius) / 2));
     background-color: var(--rio-surface-sunken);
     font-family: var(--rio-c-type-mono-font, var(--rio-font-mono));
     font-size: inherit;

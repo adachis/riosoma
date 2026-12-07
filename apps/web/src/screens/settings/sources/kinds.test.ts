@@ -971,6 +971,27 @@ describe('Oracle and Firebird drafts', () => {
   });
 });
 
+describe('a saved Zendesk source', () => {
+  it('keeps the subdomain and saves new OAuth settings without the old agent email', () => {
+    const values = fromConnection({
+      kind: 'app',
+      app: 'zendesk',
+      settings: { subdomain: 'https://sample.zendesk.com', email: 'agent@example.test' },
+    });
+    expect(values.appSettings).toEqual({ subdomain: 'https://sample.zendesk.com' });
+    const connection = toConnection('app', {
+      ...values,
+      appSettings: { ...values.appSettings, clientId: 'sample_source' },
+    });
+    expect(connection).toEqual({
+      kind: 'app',
+      app: 'zendesk',
+      settings: { subdomain: 'https://sample.zendesk.com', clientId: 'sample_source' },
+    });
+    expect(requiredSecrets(connection!)).toEqual(['clientSecret']);
+  });
+});
+
 describe('a Microsoft 365 draft', () => {
   it('reads any address inside a site as the site, and keeps what names none', () => {
     const text = `${SITE}/Lists/Plants/AllItems.aspx\n\n  ${SITE}/SitePages/Home.aspx  \nnot a site`;

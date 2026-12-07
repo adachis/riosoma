@@ -22,16 +22,15 @@
     flex-shrink: 0;
   }
 
+  /* The buttons fill the settings footer, less its top border and a gap above and below, whatever
+     height a theme gives its other controls. */
+  .rio-settings-save-bar .rio-button {
+    min-block-size: 0;
+    block-size: calc(var(--rio-footer-height) - 2 * var(--rio-space-2) - 1px);
+  }
   @media (min-width: 768px) {
     .rio-settings-save-bar .rio-button {
-      min-block-size: 0;
-      block-size: calc(var(--rio-footer-height) - 4px);
       padding-inline: var(--rio-space-2);
-    }
-  }
-  @media (max-width: 767px) {
-    .rio-settings-save-bar .rio-button {
-      min-block-size: max(44px, var(--rio-target-primary));
     }
   }
 }

@@ -55,7 +55,7 @@ export type AppCatalogEntry = {
 );
 
 type AppSecretField = { name: AppSecretName; helpMessageId: string; optional?: true };
-type AppSecret = AppSecretField & { deniedMessageId: string };
+type AppSecret = AppSecretField & { deniedMessageId: string; labelMessageId?: string };
 type AppAdditionalSecret = AppSecretField & { labelMessageId: string };
 
 /** Whether the source settings select a connected account. */
@@ -271,3 +271,12 @@ export function appConnectionSchema(
 
 export const AppConnection = appConnectionSchema(APP_CATALOG);
 export type AppConnection = z.infer<typeof AppConnection>;
+
+export function zendeskReconnectMessage(connection: AppConnection) {
+  if (
+    connection.app === 'zendesk' &&
+    connection.settings?.clientId === undefined &&
+    typeof connection.settings?.email === 'string'
+  )
+    return 'sources.app.zendesk.reconnect';
+}

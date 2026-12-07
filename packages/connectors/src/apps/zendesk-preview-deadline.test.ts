@@ -24,6 +24,7 @@ function pacedUsers(): FileNetwork {
     allowsAddress: () => true,
     check: async () => ({ address: '127.0.0.1', family: 4 }),
     async request({ url }) {
+      const token = url.pathname === '/oauth/tokens';
       const offset = Number(url.searchParams.get('page[after]') ?? '0');
       const nextOffset = offset + 100;
       const next = new URL(url);
@@ -41,7 +42,9 @@ function pacedUsers(): FileNetwork {
         headers: {},
         url,
         body: (async function* () {
-          yield Buffer.from(JSON.stringify(document));
+          yield Buffer.from(
+            JSON.stringify(token ? { access_token: 'synthetic-access', expires_in: 1_800 } : document),
+          );
         })(),
         close() {},
       };
@@ -54,9 +57,9 @@ function context(): ConnectorContext {
     connection: {
       kind: 'app',
       app: 'zendesk',
-      settings: { subdomain: 'preview-deadline', email: 'agent@example.test' },
+      settings: { subdomain: 'preview-deadline', clientId: 'preview_deadline' },
     },
-    secrets: { password: 'synthetic-token' },
+    secrets: { clientSecret: 'synthetic-client-secret' },
     timeoutMs: 30_000,
   };
 }

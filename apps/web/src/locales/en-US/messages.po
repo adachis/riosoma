@@ -35852,28 +35852,33 @@ msgstr "Brands"
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts
-msgid "sources.app.zendesk.deniedToken"
-msgstr "Zendesk refused the agent email or API token.  Check the email and create a new token in Admin Center, Apps and integrations, APIs, API configuration."
+msgid "sources.app.zendesk.clientIdHelp"
+msgstr "In Zendesk Admin Center, go to Apps and integrations, APIs, then OAuth clients.  Create an OAuth client, choose Confidential as the client kind, and copy its Identifier."
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts
-msgid "sources.app.zendesk.emailHelp"
-msgstr "Use the email address of the Zendesk agent or admin that owns the API token."
+msgid "sources.app.zendesk.clientIdInvalid"
+msgstr "Copy the Identifier from your Zendesk OAuth client.  It can contain up to 255 characters."
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts
-msgid "sources.app.zendesk.emailInvalid"
-msgstr "Enter a valid Zendesk agent email address."
+msgid "sources.app.zendesk.clientIdLabel"
+msgstr "Client ID"
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts
-msgid "sources.app.zendesk.emailLabel"
-msgstr "Agent email"
+msgid "sources.app.zendesk.clientIdRequired"
+msgstr "Enter the Identifier of your Zendesk OAuth client."
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts
-msgid "sources.app.zendesk.emailRequired"
-msgstr "Enter your Zendesk agent email address."
+msgid "sources.app.zendesk.clientSecretLabel"
+msgstr "Client secret"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.deniedClient"
+msgstr "Zendesk refused the OAuth credentials.  Check the subdomain, the Confidential client’s Identifier and Secret, and whether the client allows read access."
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts
@@ -35892,8 +35897,18 @@ msgstr "Organizations"
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.reconnect"
+msgstr "This Zendesk source uses an API token.  Create a Confidential OAuth client, then edit this source and save its client ID and secret to reconnect."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
 msgid "sources.app.zendesk.satisfaction_ratings"
 msgstr "Satisfaction ratings"
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.secretHelp"
+msgstr "Copy the Secret from the same Zendesk OAuth client.  If you set allowed scopes, include read.  Zendesk attributes actions to the user who created the client."
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts
@@ -35969,11 +35984,6 @@ msgstr "Ticket metrics"
 #: apps/web/src/messages/app-sources.ts
 msgid "sources.app.zendesk.tickets"
 msgstr "Tickets"
-
-#. js-lingui-explicit-id
-#: apps/web/src/messages/app-sources.ts
-msgid "sources.app.zendesk.tokenHelp"
-msgstr "Use a Zendesk API token from Admin Center, Apps and integrations, APIs, API configuration.  The token carries the role of the agent or admin who creates it, and reads only what that role can read."
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts

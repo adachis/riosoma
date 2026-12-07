@@ -128,16 +128,19 @@ jobs:
               output.write(f'max_parallel={max_parallel}\n')
           PY
 
-  # Isolated shards run concurrently within one browser job unless burst is selected.
-  # Chromium runs the whole suite
-  # every night.  Firefox runs all of it on Saturday and WebKit
-  # on Sunday.  On the other nights those two run the tests where browsers differ most: startup, the
-  # main journey, working offline, and a page meeting a new version.  Each browser is its own job, so
-  # one that runs long never costs another its result.
+  # Isolated shards run concurrently within one browser job unless burst is selected.  Chromium runs
+  # the whole suite every night.  Firefox runs all of it on Saturday and WebKit on Sunday.  On the other
+  # nights those two run the tests where browsers differ most: startup, the main journey, working
+  # offline, and a page meeting a new version.  Each browser is its own job, so one that runs long never
+  # costs another its result.
+  #
+  # A normal run keeps two shards going at once, each with its own browser and app server, so it needs
+  # an 8-core runner.  These jobs go to the runners labeled riosoma-browsers.  A burst job runs a single
+  # shard, which any burst runner holds.
   browsers:
     needs: browser-plan
     if: github.repository == 'adachis/riosoma-dev'
-    runs-on: ${{ fromJSON(inputs.burst && '["self-hosted", "riosoma-burst"]' || '["self-hosted", "riosoma"]') }}
+    runs-on: ${{ fromJSON(inputs.burst && '["self-hosted", "riosoma-burst"]' || '["self-hosted", "riosoma-browsers"]') }}
     permissions:
       contents: read
     timeout-minutes: 330

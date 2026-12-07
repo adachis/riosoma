@@ -35852,27 +35852,32 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts
-msgid "sources.app.zendesk.deniedToken"
+msgid "sources.app.zendesk.clientIdHelp"
 msgstr ""
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts
-msgid "sources.app.zendesk.emailHelp"
+msgid "sources.app.zendesk.clientIdInvalid"
 msgstr ""
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts
-msgid "sources.app.zendesk.emailInvalid"
+msgid "sources.app.zendesk.clientIdLabel"
 msgstr ""
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts
-msgid "sources.app.zendesk.emailLabel"
+msgid "sources.app.zendesk.clientIdRequired"
 msgstr ""
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts
-msgid "sources.app.zendesk.emailRequired"
+msgid "sources.app.zendesk.clientSecretLabel"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.deniedClient"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -35892,7 +35897,17 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.reconnect"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
 msgid "sources.app.zendesk.satisfaction_ratings"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/app-sources.ts
+msgid "sources.app.zendesk.secretHelp"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -35968,11 +35983,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: apps/web/src/messages/app-sources.ts
 msgid "sources.app.zendesk.tickets"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: apps/web/src/messages/app-sources.ts
-msgid "sources.app.zendesk.tokenHelp"
 msgstr ""
 
 #. js-lingui-explicit-id

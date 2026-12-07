@@ -250,6 +250,12 @@ function standIn(options: { tokens?: string[]; expiresIn?: number; bucket?: stri
         objects.delete(name);
         return new Response(null, { status: 204 });
       }
+      if (!stored && url.searchParams.get('alt') === 'media')
+        // The service answers a media download in plain text, not JSON.
+        return new Response(`No such object: ${bucket}/${name}`, {
+          status: 404,
+          headers: { 'content-type': 'text/html; charset=UTF-8' },
+        });
       if (!stored) return notFound(`No such object: ${bucket}/${name}`);
       const ask = headers.get('range');
       const match = ask ? /bytes=(\d+)-(\d+)/.exec(ask) : null;
@@ -737,6 +743,22 @@ describe('deletes and copies', () => {
     await expect(storage.copy('att_gone', 'att_copy')).rejects.toMatchObject({ code: 'ENOENT' });
     await expect(bytesOf(storage.read('att_gone'))).rejects.toMatchObject({ code: 'ENOENT' });
     await expect(storage.delete('att_gone')).resolves.toBeUndefined();
+  });
+
+  it('treats the media download missing-object text as a missing file', async () => {
+    const plain = (text: string) => async () =>
+      new Response(text, { status: 404, headers: { 'content-type': 'text/html; charset=UTF-8' } });
+    const storage = gcsStorage(settings, {
+      fetch: plain('No such object: files/riosoma/att_gone'),
+      token: async () => 'stand-in-token',
+    });
+    await expect(bytesOf(storage.read('att_gone'))).rejects.toMatchObject({ code: 'ENOENT' });
+
+    const missingBucket = gcsStorage(settings, {
+      fetch: plain('The specified bucket does not exist.'),
+      token: async () => 'stand-in-token',
+    });
+    await expect(bytesOf(missingBucket.read('att_gone'))).rejects.toBeInstanceOf(StorageServiceError);
   });
 
   it('propagates an ambiguous authenticated 404 as a storage error', async () => {

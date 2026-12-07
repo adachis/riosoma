@@ -453,7 +453,15 @@ export async function runScript(
             const ms = args[0];
             if (typeof ms !== 'number' || !Number.isFinite(ms) || ms < 0)
               throw new ScriptError('automations.script.thrown');
-            await new Promise<void>((resolve) => setTimeout(resolve, Math.min(ms, remaining())));
+            const left = remaining();
+            if (ms >= left) {
+              // A sleep that reaches the time limit ends the run there.  A timer can fire a few
+              // milliseconds before the clock reads zero, so decide from the request.
+              await new Promise<void>((resolve) => setTimeout(resolve, left));
+              timeout();
+              return;
+            }
+            await new Promise<void>((resolve) => setTimeout(resolve, ms));
           } else {
             if (!HOST_METHODS[surface].includes(method))
               throw new ScriptError('automations.script.bridgeLimit');

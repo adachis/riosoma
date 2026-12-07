@@ -10,8 +10,12 @@ import { RateLimiter, systemClock } from '../../core/clock.js';
 import { PlatformClient } from '../http.js';
 import { smartsheetReader } from './reader.js';
 
-/** Reads only sheets inside a workspace named exactly "Riosoma tests".  No remote writes. */
+/**
+ * Reads only sheets inside one workspace, named exactly "Riosoma tests" unless
+ * `RIOSOMA_TEST_SMARTSHEET_WORKSPACE_NAME` names another.  No remote writes.
+ */
 const token = process.env.RIOSOMA_TEST_SMARTSHEET_TOKEN;
+const workspaceName = process.env.RIOSOMA_TEST_SMARTSHEET_WORKSPACE_NAME || 'Riosoma tests';
 const logs = vi.hoisted(() => ({ lines: [] as string[] }));
 vi.mock('../../../../logger.js', async (original) => {
   const actual = await original<typeof Logger>();
@@ -86,7 +90,7 @@ describe.skipIf(!token)('Smartsheet live migration', () => {
       secrets: () => [token!],
       rateLimitWaitMs: 60_000,
     });
-    const workspaces = (await list('/workspaces')).filter((workspace) => workspace.name === 'Riosoma tests');
+    const workspaces = (await list('/workspaces')).filter((workspace) => workspace.name === workspaceName);
     expect(workspaces).toHaveLength(1);
     await children('workspaces', workspaces[0]!.id, workspaces[0]!.name);
     expect(sheets.length).toBeGreaterThan(0);
