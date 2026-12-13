@@ -478,6 +478,12 @@ export const APP_CATALOG_ENTRIES = [
     },
     keyUrl:
       'https://developer.zendesk.com/documentation/authentication/oauth-migration/#setting-up-an-oauth-client',
+    retiredSignIn: {
+      setting: 'email',
+      replacedBy: 'clientId',
+      secrets: ['password'],
+      reconnectMessageId: 'sources.app.zendesk.reconnect',
+    },
   },
   {
     id: 'mailchimp',

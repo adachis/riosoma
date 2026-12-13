@@ -1,7 +1,7 @@
 {
   "connector": "couchdb",
-  "version": "0.96.0-rc.1",
-  "date": "2026-12-05T19:56:23.158Z",
+  "version": "0.96.0",
+  "date": "2026-12-11T22:47:17.550Z",
   "serverVersionTested": "couchdb 3.5.2",
   "capabilitiesPassed": [
     "describe",

@@ -6,6 +6,11 @@
     scroll-margin-block-start: var(--rio-space-4);
     overflow-wrap: anywhere;
   }
+  /* On the settings page, file checks sit inside the virus scanning section, so the space before the
+     next heading is the gap between two sections, not the gap between a heading and its text. */
+  .rio-file-scanner > .rio-file-scanner {
+    margin-block-end: calc(var(--rio-space-4) - var(--rio-space-3));
+  }
   .rio-file-scanner__status {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);

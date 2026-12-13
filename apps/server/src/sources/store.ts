@@ -4,12 +4,14 @@ import { appConnectionContext } from './app-connections.js';
 import {
   AppError,
   APP_CATALOG,
+  appReconnectMessage,
   appSecretFields,
   appUsesConnection,
   SourceSecrets,
   parseRequestHeaders,
   requiredSecrets,
-  zendeskReconnectMessage,
+  retiredAppSecrets,
+  type AppSecretName,
   type SourceConnection,
   type SourceMeta,
   type SourceSelect,
@@ -77,20 +79,16 @@ export async function secretsFor(source: SourceRow, key: Buffer, db?: Queryable)
 }
 
 /**
- * Whether a save moves a Zendesk source from an API token to an OAuth client.  The old token then
- * has to go, so the source keeps no secret it can no longer use.
+ * The secrets a save drops because it moves an app source off a sign-in method the app retired,
+ * so the source keeps no secret it can no longer use.
  */
-export function retiresZendeskToken(before: SourceConnection, after: SourceConnection): boolean {
-  return (
-    before.kind === 'app' &&
-    after.kind === 'app' &&
-    Boolean(zendeskReconnectMessage(before)) &&
-    !zendeskReconnectMessage(after)
-  );
+export function retiredSecrets(before: SourceConnection, after: SourceConnection): readonly AppSecretName[] {
+  if (before.kind !== 'app' || after.kind !== 'app') return [];
+  return retiredAppSecrets(before, after);
 }
 
 export function checkSecrets(connection: SourceConnection, secrets: SourceSecrets): void {
-  const reconnect = connection.kind === 'app' && zendeskReconnectMessage(connection);
+  const reconnect = connection.kind === 'app' && appReconnectMessage(connection);
   if (reconnect) throw new AppError('validation_failed', reconnect);
   const app = connection.kind === 'app' ? APP_CATALOG.find((app) => app.id === connection.app) : undefined;
   const required = requiredSecrets(connection);

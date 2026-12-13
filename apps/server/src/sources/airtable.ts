@@ -500,6 +500,7 @@ export function createAirtableSourceConnector(options: AirtableSourceOptions = {
       limiter: (key) => baseLimiter(key, deadline, signal),
       signal,
       fetch: guardedFetch(network, timeoutMs),
+      transportTries: budgetMs <= timeoutMs ? 1 : undefined,
     });
   }
 

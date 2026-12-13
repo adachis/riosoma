@@ -18,6 +18,11 @@ export interface Dialect {
   dollarQuotes?: 'bare' | 'tagged';
   /** Openings the guard refuses rather than follow, like triple-quoted strings */
   refused?: readonly string[];
+  /** Additional characters that can extend an unquoted name */
+  nameExtensions?: RegExp;
+  /** Additional set operators and clauses that can follow ORDER BY */
+  setOperators?: readonly string[];
+  orderSuffixes?: readonly string[];
 }
 
 /** Quoting that doubles the quote character inside a name. */
@@ -86,6 +91,15 @@ export const TRINO: Dialect = {
   lineComments: ['--'],
 };
 
+export const TERADATA: Dialect = {
+  quote: doubling('"'),
+  quotes: ["'", '"'],
+  lineComments: ['--'],
+  nameExtensions: /[#\p{M}\p{Pc}]/u,
+  setOperators: ['MINUS'],
+  orderSuffixes: ['WITH'],
+};
+
 /** Druid's SQL layer reads `//` as a comment to the end of the line, as well as `--`. */
 export const DRUID: Dialect = {
   quote: doubling('"'),
@@ -114,6 +128,10 @@ interface ScannedSql {
   clauseStart: number | undefined;
   suffixStart: number | undefined;
   endsWithLineComment: boolean;
+  firstToken: number | undefined;
+  words: { word: string; start: number; end: number }[];
+  orderCount: number;
+  hasSetOperator: boolean;
 }
 
 function scanSql(sql: string, dialect: Dialect): ScannedSql {
@@ -128,6 +146,10 @@ function scanSql(sql: string, dialect: Dialect): ScannedSql {
   let clauseStart: number | undefined;
   let suffixStart: number | undefined;
   let endsWithLineComment = false;
+  let firstToken: number | undefined;
+  const words: ScannedSql['words'] = [];
+  let orderCount = 0;
+  let hasSetOperator = false;
   for (let i = 0; i < text.length; i++) {
     const character = text[i]!;
     if (character === ';') throw refusal('it holds more than one statement');
@@ -148,6 +170,8 @@ function scanSql(sql: string, dialect: Dialect): ScannedSql {
       i = end + 1;
       continue;
     }
+    if (/\s/.test(character)) continue;
+    firstToken ??= i;
     if (dialect.quotes.includes(character)) {
       pendingOrder = undefined;
       let closed = false;
@@ -195,35 +219,61 @@ function scanSql(sql: string, dialect: Dialect): ScannedSql {
       depth === 0 &&
       /[A-Za-z_]/.test(character) &&
       !NAME_CHARACTER.test(text[i - 1] ?? '') &&
+      !dialect.nameExtensions?.test(text[i - 1] ?? '') &&
       text[i - 1] !== '.'
     ) {
       let end = i + 1;
       while (end < text.length && /[A-Za-z0-9_$]/.test(text[end]!)) end++;
+      if (
+        dialect.nameExtensions &&
+        (NAME_CHARACTER.test(text[end] ?? '') || dialect.nameExtensions.test(text[end] ?? ''))
+      ) {
+        pendingOrder = undefined;
+        i = end - 1;
+        continue;
+      }
       const word = text.slice(i, end).toUpperCase();
+      words.push({ word, start: i, end });
       if (word === 'ORDER') pendingOrder = i;
       else if (word === 'BY' && pendingOrder !== undefined) {
+        orderCount++;
         orderStart = pendingOrder;
         clauseStart = end;
         suffixStart = undefined;
         pendingOrder = undefined;
       } else {
         pendingOrder = undefined;
-        if (SET_OPERATORS.has(word)) {
+        if (SET_OPERATORS.has(word) || dialect.setOperators?.includes(word)) {
+          hasSetOperator = true;
           // Any earlier ORDER BY belonged to a branch before the set operator, not the whole query.
           orderStart = undefined;
           clauseStart = undefined;
           suffixStart = undefined;
-        } else if (orderStart !== undefined && suffixStart === undefined && STOP_AFTER_ORDER.has(word)) {
+        } else if (
+          orderStart !== undefined &&
+          suffixStart === undefined &&
+          (STOP_AFTER_ORDER.has(word) || dialect.orderSuffixes?.includes(word))
+        ) {
           suffixStart = i;
         }
       }
       i = end - 1;
-    } else if (!/\s/.test(character)) {
+    } else {
       pendingOrder = undefined;
     }
   }
   if (depth !== 0) throw refusal("its parentheses don't balance");
-  return { text, orderStart, clauseStart, suffixStart, endsWithLineComment };
+  return {
+    text,
+    orderStart,
+    clauseStart,
+    suffixStart,
+    endsWithLineComment,
+    firstToken,
+    words,
+    orderCount,
+    hasSetOperator,
+  };
 }
 
 function unquoteColumn(expr: string, dialect: Dialect): string | null {
@@ -268,12 +318,14 @@ function stripTrailingComments(clause: string, dialect: Dialect): string {
   return out.trim();
 }
 
+type OrderItem = { expr: string; suffix: string } & ({ name: string } | { position: number });
+
 function parseOrderItems(
-  clause: string,
+  clean: string,
   dialect: Dialect,
   columns?: readonly string[],
-): Array<{ expr: string; suffix: string }> | null {
-  const clean = stripTrailingComments(clause, dialect);
+  allowOrdinals = false,
+): OrderItem[] | null {
   if (!clean) return null;
   const parts: string[] = [];
   let start = 0;
@@ -296,7 +348,7 @@ function parseOrderItems(
   }
   parts.push(clean.slice(start).trim());
   const exact = columns ? new Set(columns) : null;
-  const items: Array<{ expr: string; suffix: string }> = [];
+  const items: OrderItem[] = [];
   for (const part of parts) {
     if (!part) return null;
     let rest = part;
@@ -311,6 +363,10 @@ function parseOrderItems(
       suffix = dir[0].replace(/\s+/g, ' ').toUpperCase() + suffix;
       rest = rest.slice(0, dir.index).trimEnd();
     }
+    if (allowOrdinals && /^\d+$/.test(rest)) {
+      items.push({ expr: rest, suffix, position: Number(rest) });
+      continue;
+    }
     const name = unquoteColumn(rest, dialect);
     if (!name) return null;
     if (exact) {
@@ -320,9 +376,99 @@ function parseOrderItems(
         : exact.has(name) || exact.has(name.toLowerCase()) || exact.has(name.toUpperCase());
       if (!known) return null;
     }
-    items.push({ expr: rest, suffix });
+    items.push({ expr: rest, suffix, name });
   }
   return items.length ? items : null;
+}
+
+const TOP_CONFLICTS = new Set([
+  'ALL',
+  'DISTINCT',
+  'NORMALIZE',
+  'JSON',
+  'WITH',
+  'QUALIFY',
+  'SAMPLE',
+  'EXPAND',
+  'INTO',
+]);
+
+/** Plans a Teradata order without letting a derived-table sort lose its row limit. */
+export function teradataOrder(
+  sql: string,
+  rows?: { columns: readonly string[]; projection: readonly string[]; limit?: number },
+): { body: string; order?: string; innerTop?: boolean } | undefined {
+  const scanned = scanSql(sql, TERADATA);
+  if (scanned.orderCount === 0) return undefined;
+  const refuseOrder = () => new ConnectorError('sources.sync.teradataOrder');
+  const { orderStart, clauseStart, suffixStart, firstToken, words, hasSetOperator } = scanned;
+  if (
+    scanned.orderCount !== 1 ||
+    orderStart === undefined ||
+    clauseStart === undefined ||
+    suffixStart !== undefined
+  )
+    throw refuseOrder();
+
+  const leading = words.filter(({ start }) => start < orderStart);
+  const selects = leading.filter(({ word }) => word === 'SELECT' || word === 'SEL');
+  const select = selects[0];
+  const hasTop = leading.some(({ word, start }, i) => {
+    const previous = leading[i - 1];
+    return (
+      word === 'TOP' &&
+      previous !== undefined &&
+      selects.includes(previous) &&
+      stripTrailingComments(scanned.text.slice(previous.end, start), TERADATA) === ''
+    );
+  });
+  if (hasTop && (hasSetOperator || selects.length !== 1)) throw refuseOrder();
+
+  const body = scanned.text.slice(0, orderStart).trimEnd();
+  const clause = stripTrailingComments(scanned.text.slice(clauseStart), TERADATA);
+  if (!body || !clause) throw refuseOrder();
+  // The metadata query selects no rows. Keep an existing TOP and its sort together.
+  if (!rows) return { body: hasTop ? sql : body };
+
+  const items = parseOrderItems(clause, TERADATA, undefined, true);
+  if (items) {
+    const names = new Set(rows.columns.map((name) => name.toUpperCase()));
+    const order = items.map((item) => {
+      if ('name' in item)
+        return names.has(item.name.toUpperCase()) ? `q.${item.expr}${item.suffix}` : undefined;
+      const index = item.position - 1;
+      const name = rows.columns[index];
+      if (name === undefined) throw refuseOrder();
+      const ref = TERADATA.quote(name);
+      // The connector can reorder, omit, or cast projected columns. An ordinal still sorts the original value.
+      const expr = !rows.projection.length || rows.projection[index] === ref ? item.expr : `q.${ref}`;
+      return `${expr}${item.suffix}`;
+    });
+    if (order.every((item) => item !== undefined))
+      return { body: hasTop ? sql : body, order: order.join(', ') };
+  }
+
+  // An existing TOP determines which rows the query returns. An outer TOP without an outer sort
+  // could choose the wrong subset of those rows.
+  if (hasTop && rows.limit === undefined) return { body: sql };
+  if (
+    hasTop ||
+    hasSetOperator ||
+    selects.length !== 1 ||
+    !select ||
+    select.start !== firstToken ||
+    leading.some(({ word }) => TOP_CONFLICTS.has(word)) ||
+    clause.includes('(')
+  )
+    throw refuseOrder();
+
+  // TOP with DISTINCT, QUALIFY, SAMPLE, or a set operation is not legal. Parenthesized sort
+  // expressions may contain ordered analytic functions, which TOP also cannot sort by.
+  const count = rows.limit ?? '100 PERCENT';
+  return {
+    body: `${scanned.text.slice(0, select.end)} TOP ${count} ${scanned.text.slice(select.end).trimStart()}`,
+    innerTop: true,
+  };
 }
 
 /**
@@ -358,7 +504,10 @@ export function guardedSelect(
   const limitPart = options.limit === undefined ? '' : ` LIMIT ${options.limit}`;
   if (scanned.orderStart !== undefined && scanned.clauseStart !== undefined) {
     const body = scanned.text.slice(0, scanned.orderStart).trimEnd();
-    const clause = scanned.text.slice(scanned.clauseStart, scanned.suffixStart).trim();
+    const clause = stripTrailingComments(
+      scanned.text.slice(scanned.clauseStart, scanned.suffixStart),
+      dialect,
+    );
     const items = body ? parseOrderItems(clause, dialect, options.columns) : null;
     if (items) {
       const orderSql = items

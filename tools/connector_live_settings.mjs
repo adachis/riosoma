@@ -62,12 +62,18 @@ export function liveSettings(kind, env = process.env) {
     Object.assign(connection, { account: value('ACCOUNT'), user: value('USER'), warehouse: value('WAREHOUSE'), database: value('DATABASE'),
       schema: value('SCHEMA') ?? 'PUBLIC', role: value('ROLE'), auth: value('PRIVATE_KEY') ? 'key-pair' : 'password' })
     Object.assign(secrets, { password: value('PASSWORD'), privateKeyPem: value('PRIVATE_KEY'), privateKeyPassphrase: value('PRIVATE_KEY_PASSPHRASE') })
+    object = { schema: connection.schema, name: value('TABLE') }
+    keyColumns = [value('KEY_COLUMN')]
   } else if (kind === 'bigquery') {
     Object.assign(connection, { projectId: value('PROJECT'), dataset: value('DATASET'), location: value('LOCATION') })
     secrets.serviceAccountJson = value('CREDENTIALS')
+    object = { schema: connection.dataset, name: value('TABLE') }
+    keyColumns = [value('KEY_COLUMN')]
   } else if (kind === 'databricks') {
     Object.assign(connection, { host: value('HOST'), httpPath: value('HTTP_PATH'), catalog: value('CATALOG'), schema: value('SCHEMA') ?? 'default' })
     secrets.token = value('TOKEN')
+    object = { schema: connection.schema, name: value('TABLE') }
+    keyColumns = [value('KEY_COLUMN')]
   } else if (kind === 'motherduck') {
     connection.database = value('DATABASE')
     secrets.token = value('TOKEN')

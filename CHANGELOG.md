@@ -2,6 +2,29 @@
 
 ## [Unreleased]
 
+## [0.96.0] - 2026-12-13
+
+Riosoma 0.96.0 has everything from 0.96.0-rc.1 and 0.96.0-rc.2 (listed below).  It also includes the fixes that came out of re-certifying every connector against live services.  Databricks and Airtable sources are also certified for the first time.  You can update straight from 0.95.0, 0.96.0-rc.1, or 0.96.0-rc.2.  If you're coming from 0.95.0, the app will run the database changes on startup (migrations 0151 to 0157).  There are no new migrations since the release candidates.
+
+### Connector certification
+
+- Every source connector was re-certified on 0.96.0 against live services and the local test fleet, so each certificate in [packages/connectors/certifications](packages/connectors/certifications/) now lists this version.
+- Databricks and Airtable sources have their own certificates now.  The Databricks source was tested against a SQL warehouse on Unity Catalog.  The Airtable source was tested against a real Airtable base.  The Teradata source's certificate will come in a later release because Teradata's test service was down for maintenance during certification.  The Teradata fixes below were tested against a real Teradata system before the outage.
+
+### Fixes
+
+- Teradata sources couldn't connect to any server because the connection sent the port as both the database port and the TLS port, so the driver rejected it.  Now a TLS connection just uses its port as the TLS port, and a plain connection uses it as the database port.  If you don't set a port, it defaults to 443 with TLS and 1025 without it, and toggling TLS on the form switches the port between those defaults.
+- Listing tables on a Teradata system was failing because one of the catalog queries used a reserved word for a column name.  Every name in those queries is quoted now.
+- Saved Teradata queries that ended with a sort were failing to preview or sync because Teradata doesn't allow sorting inside a subquery.  A sort by a selected column, alias, or position now moves to the outer query.  Other sorts keep their order.  If the sort can't be kept safely, the source just asks you to sort by a selected column instead of throwing a syntax error.
+- Testing an Airtable connection, previewing, or listing tables now stops at the first network error and tells you Airtable can't be reached.  Before, it kept retrying for about 30 seconds and then said Airtable took too long to answer.  Syncs still retry as before.
+- Help text under a setting (like the hint under "Files from outside the organization") no longer looks double-spaced in themes with tall body lines, and it has a gap above and below it.  The settings on the files page no longer sit right against each other while they load.
+- The "Virus scanning" heading on the files settings page now has the same spacing above it as all the other sections.
+- The time zone field no longer snaps back to the old time zone, and the suggestions don't close when you start typing right after opening a form.  You might've run into this when setting up a scheduled report on a phone.  The browser scrolled the form to show the field as you typed.  The scrolling caused the time zone to snap back and the suggestions to close.
+
+### Security and dependencies
+
+- Both images are now on the current distroless Node.js base image, which includes the fix for a high-severity glibc vulnerability (CVE-2026-136270).
+
 ## [0.96.0-rc.2] - 2026-12-07
 
 Riosoma 0.96.0-rc.2 is the second release candidate for 0.96.0.  It moves Zendesk sources over to OAuth sign-in, fixes missing corners and shadows across the themes, and fixes issues that came up during live tests against Google Cloud Storage and Airtable.  You can update straight from 0.95.0 or 0.96.0-rc.1, and there aren't any new database migrations in this release.

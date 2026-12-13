@@ -2,7 +2,7 @@
   "swagger": "2.0",
   "info": {
     "title": "Riosoma MCP",
-    "version": "0.96.0-rc.2"
+    "version": "0.96.0"
   },
   "basePath": "/",
   "schemes": ["https"],

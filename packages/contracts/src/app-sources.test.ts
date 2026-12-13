@@ -3,7 +3,10 @@ import {
   APP_CATALOG,
   appConnectionSchema,
   AppConnection,
+  appReconnectMessage,
   appUsesConnection,
+  registerAppCatalog,
+  retiredAppSecrets,
   type AppCatalogEntry,
 } from './app-sources.js';
 import { requiredSecrets, SourceConnection } from './sources.js';
@@ -546,4 +549,66 @@ it('requires a connection ID for connecting apps and never asks for a stored key
     { connectionId: 'own-account', token: 'untrusted' },
   ])
     expect(AppConnection.safeParse({ kind: 'app', app: 'github', settings }).success).toBe(false);
+});
+
+describe('retired app sign-in', () => {
+  const legacy: AppConnection = {
+    kind: 'app',
+    app: 'zendesk',
+    settings: { subdomain: 'https://sample.zendesk.com', email: 'agent@example.test' },
+  };
+  const oauth: AppConnection = {
+    ...legacy,
+    settings: { subdomain: 'https://sample.zendesk.com', clientId: 'sample' },
+  };
+
+  it.each(['hubspot', 'unknown-app'])('ignores saved email settings for %s', (app) => {
+    const before = { ...legacy, app };
+    expect(appReconnectMessage(before)).toBeUndefined();
+    expect(retiredAppSecrets(before, { ...oauth, app })).toEqual([]);
+  });
+
+  it('recognizes an OAuth client even when the old email is still stored', () => {
+    expect(
+      appReconnectMessage({ ...legacy, settings: { ...legacy.settings, ...oauth.settings } }),
+    ).toBeUndefined();
+  });
+
+  it.each([undefined, 42])('ignores a retired setting with a non-string value (%s)', (email) => {
+    expect(appReconnectMessage({ ...legacy, settings: { ...legacy.settings, email } })).toBeUndefined();
+  });
+
+  it('asks a legacy Zendesk source to reconnect and drops the token when it does', () => {
+    expect(appReconnectMessage(legacy)).toBe('sources.app.zendesk.reconnect');
+    expect(retiredAppSecrets(legacy, oauth)).toEqual(['password']);
+  });
+
+  it('does not retire secrets when the app changes', () => {
+    expect(retiredAppSecrets(legacy, { ...oauth, app: 'hubspot' })).toEqual([]);
+  });
+
+  it('reads sign-in metadata registered at runtime', () => {
+    const hubspot = APP_CATALOG.find((entry) => entry.id === 'hubspot');
+    assert(hubspot);
+    const before: AppConnection = { kind: 'app', app: hubspot.id, settings: { account: 'sample' } };
+    const after = { ...before, settings: { client: 'sample' } };
+    expect(appReconnectMessage(before)).toBeUndefined();
+    registerAppCatalog([
+      {
+        ...hubspot,
+        retiredSignIn: {
+          setting: 'account',
+          replacedBy: 'client',
+          secrets: ['token', 'refreshToken'],
+          reconnectMessageId: 'sources.app.example.reconnect',
+        },
+      },
+    ]);
+    try {
+      expect(appReconnectMessage(before)).toBe('sources.app.example.reconnect');
+      expect(retiredAppSecrets(before, after)).toEqual(['token', 'refreshToken']);
+    } finally {
+      registerAppCatalog([hubspot]);
+    }
+  });
 });

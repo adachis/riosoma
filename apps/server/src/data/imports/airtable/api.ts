@@ -130,6 +130,11 @@ export interface ClientOptions {
   limiter(key: string): Limiter;
   signal?: AbortSignal;
   fetch?: Fetch;
+  /**
+   * Tries for a request whose fetch throws (`TRIES` when unset).  A call that has only one request's
+   * time fails on the first one, since a person is waiting and backing off would outlast it.
+   */
+  transportTries?: number;
 }
 
 export class AirtableClient {
@@ -148,7 +153,7 @@ export class AirtableClient {
     purpose: Purpose,
     optional = false,
   ): Promise<T> {
-    const { clock, signal } = this.options;
+    const { clock, signal, transportTries = TRIES } = this.options;
     const limiter = this.options.limiter(key);
     const query = params.toString();
     const url = `${this.options.apiUrl}${path}${query ? `?${query}` : ''}`;
@@ -167,7 +172,7 @@ export class AirtableClient {
       } catch (error) {
         if (error instanceof Unreachable) throw error;
         signal?.throwIfAborted();
-        if (optional || attempt >= TRIES) throw unavailable();
+        if (optional || attempt >= transportTries) throw unavailable();
         await clock.sleep(backoff, signal);
         backoff *= 2;
         continue;

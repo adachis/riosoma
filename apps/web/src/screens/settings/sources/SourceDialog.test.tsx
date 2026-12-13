@@ -689,6 +689,35 @@ async function pick(user: UserEvent, label: RegExp, option: string) {
   await user.click(await screen.findByRole('option', { name: option }));
 }
 
+describe('Teradata ports', () => {
+  async function openTeradata(user: UserEvent) {
+    start();
+    await openAdd(user);
+    await user.click(screen.getByRole('option', { name: 'Teradata' }));
+    return screen.getByRole('switch', { name: 'Connect over HTTPS' });
+  }
+
+  it('switches between the TLS and native ports while the port is untouched', async () => {
+    const user = userEvent.setup();
+    const tls = await openTeradata(user);
+    expect(control('Port')).toHaveProperty('value', '443');
+    await user.click(tls);
+    expect(control('Port')).toHaveProperty('value', '1025');
+    await user.click(tls);
+    expect(control('Port')).toHaveProperty('value', '443');
+  });
+
+  it.each(['8443', '1433'])('keeps an entered port of %s across TLS changes', async (port) => {
+    const user = userEvent.setup();
+    const tls = await openTeradata(user);
+    await write(user, 'Port', port);
+    await user.click(tls);
+    expect(control('Port')).toHaveProperty('value', port);
+    await user.click(tls);
+    expect(control('Port')).toHaveProperty('value', port);
+  });
+});
+
 describe('analytics engines', () => {
   it('fills in the host, port, and HTTPS from a pasted ClickHouse Cloud address', async () => {
     const { fetcher } = start();

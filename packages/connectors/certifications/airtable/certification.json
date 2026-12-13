@@ -1,0 +1,15 @@
+{
+  "connector": "airtable",
+  "version": "0.96.0",
+  "date": "2026-12-11T22:30:51.963Z",
+  "serverVersionTested": "Airtable API v0",
+  "capabilitiesPassed": [
+    "describe",
+    "keys",
+    "list",
+    "paging",
+    "read",
+    "secrets",
+    "timeout"
+  ]
+}

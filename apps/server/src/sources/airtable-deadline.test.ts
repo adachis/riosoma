@@ -1,7 +1,14 @@
-import type { CheckedAddress, ConnectorContext, FileResponse, SourceRow } from '@riosoma/connectors';
+import {
+  ConnectorError,
+  type CheckedAddress,
+  type ConnectorContext,
+  type FileNetwork,
+  type FileResponse,
+  type SourceRow,
+} from '@riosoma/connectors';
 import type { SourceSelect } from '@riosoma/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RateLimiter } from '../data/imports/airtable/api.js';
+import { RateLimiter, TRIES } from '../data/imports/airtable/api.js';
 import {
   AIRTABLE_KEYS,
   createAirtableSourceConnector,
@@ -12,16 +19,19 @@ import { fileNetwork } from './files.js';
 
 const BASE = 'appDeadline000001';
 const TABLE = 'tblDeadline000001';
+const TOKEN = 'fixture-token';
+const REFUSED = 'connect ECONNREFUSED 127.0.0.1:443';
 const REQUEST_TIMEOUT_MS = 10;
-const ctx: ConnectorContext = {
+const source: ConnectorContext = {
   connection: { kind: 'airtable', bases: [BASE] },
-  secrets: { token: 'fixture-token' },
-  timeoutMs: REQUEST_TIMEOUT_MS,
+  secrets: { token: TOKEN },
 };
+const ctx = { ...source, timeoutMs: REQUEST_TIMEOUT_MS };
 const select: SourceSelect = { kind: 'object', object: { schema: BASE, name: TABLE } };
 const address: CheckedAddress = { address: '127.0.0.1', family: 4 };
 const readOptions = { columns: [RECORD_ID], keyColumns: [RECORD_ID], types: {} };
 const schema = { tables: [{ id: TABLE, name: 'Fixture', primaryFieldId: 'fldName', fields: [] }] };
+const backoffs = [1_000, 2_000, 4_000, 8_000, 16_000];
 
 function answer(
   url: URL,
@@ -82,6 +92,25 @@ function stalledConnector(
   });
 }
 
+function refusingConnector(options: AirtableSourceOptions = {}) {
+  const request = vi.fn<FileNetwork['request']>().mockRejectedValue(new Error(REFUSED));
+  const connector = stalledConnector('authenticate', {
+    requestsPerSecond: Infinity,
+    ...options,
+    network: { allowsAddress: () => true, check: async () => address, request },
+  });
+  return { connector, request };
+}
+
+function expectUnavailable(error: unknown) {
+  expect(error).toBeInstanceOf(ConnectorError);
+  expect(error).toMatchObject({ messageKey: 'sources.airtable.unavailable' });
+  expect(error).not.toHaveProperty('params.reason', 'timeout');
+  expect(String(error)).not.toContain('Airtable took too long to answer');
+  expect(String(error)).not.toContain(TOKEN);
+  expect(JSON.stringify(error)).not.toContain(TOKEN);
+}
+
 it.each(['resolve', 'connect', 'tls', 'authenticate', 'tables', 'rows'] as const)(
   'reports a connection timeout when the transport stalls at %s',
   async (step) => {
@@ -122,6 +151,14 @@ it('stops preview when the HTTP transport stalls', async () => {
     params: { reason: 'timeout' },
   });
 }, 2_000);
+
+it('rejects a refused preview in under one second on the real clock', async () => {
+  const { connector } = refusingConnector();
+  const start = performance.now();
+  const error = await connector.preview(source, select, 1).catch((error: unknown) => error);
+  expect(performance.now() - start).toBeLessThan(1_000);
+  expectUnavailable(error);
+});
 
 it('reports a connection timeout while queued behind another request in the shared limiter', async () => {
   const blocker = new AbortController();
@@ -170,9 +207,12 @@ describe('Airtable request deadlines', () => {
     vi.useRealTimers();
   });
 
-  it.each(['read', 'listObjects'] as const)(
-    'cuts off each stalled DNS lookup during %s',
-    async (operation) => {
+  it.each([
+    { operation: 'read', attempts: TRIES, waits: backoffs },
+    { operation: 'listObjects', attempts: 1, waits: [] },
+  ] as const)(
+    'cuts off each stalled DNS lookup during $operation',
+    async ({ operation, attempts, waits }) => {
       const resolve = vi.fn(() => stall());
       const network = fileNetwork({ resolve, allowPrivate: () => false });
       const aborted: { elapsed: number; reason: unknown }[] = [];
@@ -197,15 +237,15 @@ describe('Airtable request deadlines', () => {
       // Cover all five backoffs while leaving the operation's 20-minute deadline pending.
       await vi.advanceTimersByTimeAsync(32_000);
 
-      expect(request).toHaveBeenCalledTimes(6);
-      expect(resolve).toHaveBeenCalledTimes(6);
+      expect(request).toHaveBeenCalledTimes(attempts);
+      expect(resolve).toHaveBeenCalledTimes(attempts);
       expect(aborted).toEqual(
-        Array.from({ length: 6 }, () => ({
+        Array.from({ length: attempts }, () => ({
           elapsed: REQUEST_TIMEOUT_MS,
           reason: expect.objectContaining({ name: 'TimeoutError' }),
         })),
       );
-      expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([1_000, 2_000, 4_000, 8_000, 16_000]);
+      expect(sleep.mock.calls.map(([ms]) => ms)).toEqual(waits);
       const timeout = vi.mocked(AbortSignal.timeout);
       expect(timeout).toHaveBeenNthCalledWith(1, 20 * 60_000);
       expect(timeout.mock.results[0]!.value.aborted).toBe(false);
@@ -214,6 +254,83 @@ describe('Airtable request deadlines', () => {
       );
     },
   );
+
+  it.each(['preview', 'describe', 'listObjects', 'bases'] as const)(
+    'reports Airtable unavailable after one refused request during %s',
+    async (operation) => {
+      const { connector, request } = refusingConnector(options);
+      const calls = {
+        preview: () => connector.preview(source, select, 1),
+        describe: () => connector.describe(source, select),
+        listObjects: () => connector.listObjects(source),
+        bases: () => connector.bases(TOKEN, new AbortController().signal),
+      };
+      const pending = calls[operation]().catch((error: unknown) => error);
+
+      await vi.advanceTimersByTimeAsync(32_000);
+
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(sleep).not.toHaveBeenCalled();
+      expectUnavailable(await pending);
+    },
+  );
+
+  it('reports a failed authentication step after one refused connection test request', async () => {
+    const { connector, request } = refusingConnector(options);
+    const pending = connector.test(source);
+
+    await vi.advanceTimersByTimeAsync(32_000);
+
+    expect(request).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ url: new URL('https://airtable.example/v0/meta/whoami') }),
+    );
+    expect(sleep).not.toHaveBeenCalled();
+    const result = await pending;
+    expect(result.ok).toBe(false);
+    expect(result.steps.at(-1)).toMatchObject({
+      step: 'authenticate',
+      status: 'failed',
+      messageKey: 'sources.airtable.unavailable',
+    });
+    expect(JSON.stringify(result)).not.toContain(TOKEN);
+  });
+
+  it('backs off five times before giving up on a consistently refused read', async () => {
+    const { connector, request } = refusingConnector(options);
+    const rows = connector.read(source, select, readOptions)[Symbol.asyncIterator]();
+    const pending = rows.next().catch((error: unknown) => error);
+
+    await vi.advanceTimersByTimeAsync(32_000);
+
+    expect(request).toHaveBeenCalledTimes(TRIES);
+    expect(sleep.mock.calls.map(([ms]) => ms)).toEqual(backoffs);
+    expectUnavailable(await pending);
+  });
+
+  it('returns records when the next read attempt succeeds after a refusal', async () => {
+    const { connector, request } = refusingConnector(options);
+    const recordId = 'recDeadline000001';
+    request
+      .mockImplementationOnce(async ({ url }) => answer(url, schema))
+      .mockRejectedValueOnce(new Error(REFUSED))
+      .mockImplementationOnce(async ({ url }) => answer(url, { records: [{ id: recordId }] }));
+    const rows = connector.read(source, select, readOptions)[Symbol.asyncIterator]();
+    const pending = rows.next().catch((error: unknown) => error);
+
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(await pending).toEqual({
+      done: false,
+      value: [{ key: JSON.stringify([recordId]), values: { [RECORD_ID]: recordId } }],
+    });
+    await expect(rows.next()).resolves.toMatchObject({ done: true });
+    expect(request.mock.calls.map(([{ url }]) => url.pathname)).toEqual([
+      `/v0/meta/bases/${BASE}/tables`,
+      `/v0/${BASE}/${TABLE}`,
+      `/v0/${BASE}/${TABLE}`,
+    ]);
+    expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([1_000]);
+  });
 
   it('finishes a read after Retry-After exceeds the request timeout', async () => {
     const paths: string[] = [];

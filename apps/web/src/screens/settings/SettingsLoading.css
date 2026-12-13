@@ -1,12 +1,25 @@
 @layer rio.app {
+  /* The wrapper only lays a spinner over its content, so the settings inside it keep the gap their
+     container sets, as if the wrapper were not there. */
   .rio-settings-loading {
     display: grid;
+    gap: inherit;
     min-inline-size: 0;
   }
 
   .rio-settings-loading__content,
   .rio-settings-loading__indicator {
     grid-area: 1 / 1;
+    min-inline-size: 0;
+  }
+
+  .rio-settings-loading__content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: inherit;
+  }
+
+  .rio-settings-loading__content > * {
     min-inline-size: 0;
   }
 

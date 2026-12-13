@@ -38,6 +38,18 @@ export type AppCatalogEntry = {
      *  so changing the account clears them and the choices made from them. */
     accountFields?: true;
   };
+  /** A sign-in method the app no longer accepts.  A stored source that still uses it has to
+   *  reconnect, and reconnecting drops the secrets the old method stored. */
+  retiredSignIn?: {
+    /** A setting only the retired method saved. */
+    setting: string;
+    /** A setting the current method requires.  A source that has it already moved. */
+    replacedBy: string;
+    /** Secrets the retired method stored. */
+    secrets: readonly AppSecretName[];
+    /** Shown when a source still on the retired method is tested, saved, previewed, or synced. */
+    reconnectMessageId: string;
+  };
 } & (
   | {
       secret: AppSecret;
@@ -272,11 +284,17 @@ export function appConnectionSchema(
 export const AppConnection = appConnectionSchema(APP_CATALOG);
 export type AppConnection = z.infer<typeof AppConnection>;
 
-export function zendeskReconnectMessage(connection: AppConnection) {
+export function appReconnectMessage(connection: AppConnection): string | undefined {
+  const retired = APP_CATALOG.find((entry) => entry.id === connection.app)?.retiredSignIn;
   if (
-    connection.app === 'zendesk' &&
-    connection.settings?.clientId === undefined &&
-    typeof connection.settings?.email === 'string'
+    retired &&
+    connection.settings?.[retired.replacedBy] === undefined &&
+    typeof connection.settings?.[retired.setting] === 'string'
   )
-    return 'sources.app.zendesk.reconnect';
+    return retired.reconnectMessageId;
+}
+
+export function retiredAppSecrets(before: AppConnection, after: AppConnection): readonly AppSecretName[] {
+  if (before.app !== after.app || !appReconnectMessage(before) || appReconnectMessage(after)) return [];
+  return APP_CATALOG.find((entry) => entry.id === before.app)?.retiredSignIn?.secrets ?? [];
 }

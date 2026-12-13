@@ -161,3 +161,26 @@ test('unsafe project or dataset names are refused before any statement is sent',
     assert.equal(statements.length, 0, 'no statement is sent for an unsafe name')
   }
 })
+
+test('warehouse live settings read a table and its key column when they are given', async () => {
+  const { liveSettings } = await import('./connector_live_settings.mjs')
+  const snowflake = {
+    RIOSOMA_TEST_SNOWFLAKE_ACCOUNT: 'sample-account', RIOSOMA_TEST_SNOWFLAKE_USER: 'SAMPLE',
+    RIOSOMA_TEST_SNOWFLAKE_WAREHOUSE: 'SAMPLE_WH', RIOSOMA_TEST_SNOWFLAKE_DATABASE: 'SAMPLE_DB',
+    RIOSOMA_TEST_SNOWFLAKE_SCHEMA: 'SAMPLE_SCHEMA', RIOSOMA_TEST_SNOWFLAKE_PASSWORD: 'fixture-password',
+  }
+  const keyed = liveSettings('snowflake', { ...snowflake, RIOSOMA_TEST_SNOWFLAKE_TABLE: 'TITLES', RIOSOMA_TEST_SNOWFLAKE_KEY_COLUMN: 'TITLE_ID' })
+  assert.deepEqual(keyed.object, { schema: 'SAMPLE_SCHEMA', name: 'TITLES' })
+  assert.deepEqual(keyed.keyColumns, ['TITLE_ID'])
+  // Without a table, the runner still picks the largest one and its own key.
+  const open = liveSettings('snowflake', snowflake)
+  assert.equal(open.object, undefined)
+  assert.deepEqual(open.keyColumns, [])
+
+  const databricks = liveSettings('databricks', {
+    RIOSOMA_TEST_DATABRICKS_HOST: 'https://sample.cloud.databricks.com', RIOSOMA_TEST_DATABRICKS_HTTP_PATH: '/sql/1.0/warehouses/sample',
+    RIOSOMA_TEST_DATABRICKS_TOKEN: 'fixture-token', RIOSOMA_TEST_DATABRICKS_TABLE: 'titles', RIOSOMA_TEST_DATABRICKS_KEY_COLUMN: 'id',
+  })
+  assert.deepEqual(databricks.object, { schema: 'default', name: 'titles' })
+  assert.deepEqual(databricks.keyColumns, ['id'])
+})

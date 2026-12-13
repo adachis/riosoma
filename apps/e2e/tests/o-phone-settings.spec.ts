@@ -387,3 +387,74 @@ test('an unbroken database name can use both lines on a phone', async ({ page })
   });
   expect(lines).toBe(2);
 });
+
+test('help under a setting keeps its own line spacing and a gap above and below', async ({ page }) => {
+  await signIn(page);
+  await visit(page, `${base()}/settings/files`);
+  const original = await page.evaluate(() => ({
+    theme: document.documentElement.dataset.theme ?? '',
+    scheme: document.documentElement.dataset.scheme ?? '',
+  }));
+  // Boho's body lines are 1.55 times its type, which made the small help under a setting read
+  // double-spaced while it took its line height from the setting.
+  await useTheme(page, 'boho', 'eucalyptus');
+  try {
+    // Boxes sit on fractional pixels, so distances are rounded to a 64th of a pixel before comparing.
+    const roundToLayoutUnit = (distance: number) => Math.round(distance * 64) / 64;
+    for (const viewport of [PHONE, DESKTOP]) {
+      await page.setViewportSize(viewport);
+      await visit(page, `${base()}/settings/files`);
+      await expect(page.locator('html[data-theme="boho"]')).toHaveCount(1);
+      await expect(page.getByRole('button', { name: 'Files from outside the organization' })).toBeVisible();
+      const help = await page.locator('#file-checks .rio-setting > .rio-text').evaluateAll((elements) =>
+        elements.map((element) => {
+          const box = element.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          const tops = [
+            ...new Set([...range.getClientRects()].map((rect) => Math.round(rect.top * 64) / 64)),
+          ].sort((a, b) => a - b);
+          const next = element.closest('.rio-setting')!.nextElementSibling?.getBoundingClientRect();
+          return {
+            text: element.textContent!.slice(0, 24),
+            lineHeight: parseFloat(getComputedStyle(element).lineHeight),
+            pitch: tops.length > 1 ? tops[1]! - tops[0]! : null,
+            above: box.top - element.previousElementSibling!.getBoundingClientRect().bottom,
+            below: next ? next.top - box.bottom : null,
+          };
+        }),
+      );
+      expect(help).toHaveLength(2);
+      if (viewport === PHONE) expect(help.some((line) => line.pitch !== null)).toBe(true);
+      for (const line of help) {
+        const where = `${line.text} at ${viewport.width}`;
+        if (line.pitch !== null) expect(line.pitch, where).toBeLessThanOrEqual(line.lineHeight + 0.5);
+        expect(roundToLayoutUnit(line.above), where).toBeGreaterThanOrEqual(8);
+        if (line.below !== null) expect(roundToLayoutUnit(line.below), where).toBeGreaterThanOrEqual(8);
+      }
+      await expect(page.locator('body')).toHaveJSProperty('scrollWidth', viewport.width);
+    }
+  } finally {
+    if (original.theme) await useTheme(page, original.theme, original.scheme);
+  }
+});
+
+test('file checks end a section gap above virus scanning', async ({ page }) => {
+  await signIn(page);
+  for (const viewport of [PHONE, DESKTOP]) {
+    await page.setViewportSize(viewport);
+    await visit(page, `${base()}/settings/files`);
+    await expect(page.getByRole('button', { name: 'Files from outside the organization' })).toBeVisible();
+    // File checks sit inside the virus scanning section, whose own gap is meant for a heading and its text.
+    const gap = await page.locator('#file-checks').evaluate((element) => {
+      const next = element.nextElementSibling!;
+      return {
+        next: next.textContent!.slice(0, 24),
+        distance:
+          Math.round((next.getBoundingClientRect().top - element.getBoundingClientRect().bottom) * 64) / 64,
+      };
+    });
+    expect(gap.next).toBe('Virus scanning');
+    expect(gap.distance, `at ${viewport.width}`).toBeGreaterThanOrEqual(16);
+  }
+});

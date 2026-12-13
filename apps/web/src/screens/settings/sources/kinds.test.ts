@@ -988,6 +988,10 @@ describe('a saved Zendesk source', () => {
       app: 'zendesk',
       settings: { subdomain: 'https://sample.zendesk.com', clientId: 'sample_source' },
     });
+    expect(fromConnection(connection!).appSettings).toEqual({
+      subdomain: 'https://sample.zendesk.com',
+      clientId: 'sample_source',
+    });
     expect(requiredSecrets(connection!)).toEqual(['clientSecret']);
   });
 });

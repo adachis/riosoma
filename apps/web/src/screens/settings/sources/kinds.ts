@@ -1,13 +1,14 @@
 import {
   APP_CATALOG,
   appConnectionSchema,
+  appReconnectMessage,
   type AppCatalogEntry,
   type SourceReport,
   isHttpEngine,
   isHttpEngineConnection,
   isNoSqlKind,
   isNoSqlConnection,
-  zendeskReconnectMessage,
+  TERADATA_PORTS,
 } from '@riosoma/contracts';
 import type { MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
@@ -248,7 +249,7 @@ const DEFAULT_PORTS: Partial<Record<SourceKind, number>> = {
   ftps: 21,
   postgres: 5432,
   redshift: 5439,
-  teradata: 443,
+  teradata: TERADATA_PORTS.secure,
   db2: 50000,
   informix: 9089,
   mysql: 3306,
@@ -269,11 +270,11 @@ export function isAnalyticsKind(kind: SourceKind): kind is AnalyticsKind {
 }
 
 /**
- * The port after HTTPS is turned on or off: the other default when the port is still one of the
+ * The port after TLS is turned on or off: the other default when the port is still one of the
  * kind's defaults, and whatever someone typed otherwise.
  */
-export function portAfterSecure(kind: AnalyticsKind, port: number, secure: boolean): number {
-  const ports = ANALYTICS_PORTS[kind];
+export function portAfterSecure(kind: AnalyticsKind | 'teradata', port: number, secure: boolean): number {
+  const ports = kind === 'teradata' ? TERADATA_PORTS : ANALYTICS_PORTS[kind];
   const from = secure ? ports.plain : ports.secure;
   return port === from ? (secure ? ports.secure : ports.plain) : port;
 }
@@ -1357,15 +1358,16 @@ function authValues(auth: Postgres['auth'] | SqlServer['auth']): Partial<SourceF
 /** Fills the form from a stored connection, so editing shows what was saved. */
 export function fromConnection(connection: SourceConnection): SourceFormValues {
   if (connection.kind === 'app') {
-    const reconnect = zendeskReconnectMessage(connection);
+    const retiredSetting = appReconnectMessage(connection)
+      ? APP_CATALOG.find((entry) => entry.id === connection.app)?.retiredSignIn?.setting
+      : undefined;
     return {
       ...blankValues('app'),
       app: connection.app,
       appReports: connection.reports ?? [],
       appSettings: Object.fromEntries(
         Object.entries(connection.settings).filter(
-          (entry): entry is [string, string] =>
-            typeof entry[1] === 'string' && !(reconnect && entry[0] === 'email'),
+          (entry): entry is [string, string] => typeof entry[1] === 'string' && entry[0] !== retiredSetting,
         ),
       ),
     };

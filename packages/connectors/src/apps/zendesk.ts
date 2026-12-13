@@ -157,6 +157,12 @@ export const zendesk: AppPreset = {
     },
     keyUrl:
       'https://developer.zendesk.com/documentation/authentication/oauth-migration/#setting-up-an-oauth-client',
+    retiredSignIn: {
+      setting: 'email',
+      replacedBy: 'clientId',
+      secrets: ['password'],
+      reconnectMessageId: 'sources.app.zendesk.reconnect',
+    },
   },
   target: {
     address: { setting: 'subdomain', domain: 'zendesk.com' },

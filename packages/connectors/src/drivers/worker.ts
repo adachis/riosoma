@@ -87,8 +87,7 @@ async function run(message: Record<string, unknown>) {
         cop: 'false',
         tmode: 'ANSI',
         sslmode: c.secure ? 'VERIFY-FULL' : 'DISABLE',
-        https_port: String(c.port),
-        dbs_port: String(c.port),
+        ...(c.secure ? { https_port: String(c.port ?? 443) } : { dbs_port: String(c.port ?? 1025) }),
         ...(c.caPem ? { sslbase64: Buffer.from(String(c.caPem)).toString('base64url') } : {}),
         logon_timeout: String(Math.max(1, Math.ceil(Number(message.timeoutMs) / 1000))),
       });

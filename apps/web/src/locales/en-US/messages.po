@@ -39119,6 +39119,11 @@ msgstr "The source stopped answering partway through the sync."
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/server.ts
+msgid "sources.sync.teradataOrder"
+msgstr "This Teradata query can’t keep its sort.  In ORDER BY, use a column from the SELECT list."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
 msgid "sources.sync.timeout"
 msgstr "The sync took too long and stopped."
 

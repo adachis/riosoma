@@ -28,7 +28,8 @@ export interface Session {
     select: SourceSelect,
     columns: SourceColumn[],
     batchSize: number,
-    limit?: number,
+    limit: number | undefined,
+    sourceColumns: readonly SourceColumn[],
   ): AsyncIterable<Row[]>;
   /**
    * Runs one read for a live table in a transaction of its own, read-only where the system has
@@ -390,7 +391,7 @@ export function makeConnector(kind: SqlDialect, open: Open): Connector {
           positive(limit, 50);
           const columns = await s.describe(select);
           const rows = [];
-          for await (const batch of s.rows(select, columns, limit, limit)) {
+          for await (const batch of s.rows(select, columns, limit, limit, columns)) {
             for (const row of batch)
               rows.push(
                 columns.map((col) =>
@@ -424,7 +425,7 @@ export function makeConnector(kind: SqlDialect, open: Open): Connector {
             if (!col) throw new ConnectorError('sources.sync.columnMissing', undefined, { column: name });
             return col;
           });
-          const iterator = session.rows(select, requested, size)[Symbol.asyncIterator]();
+          const iterator = session.rows(select, requested, size, undefined, columns)[Symbol.asyncIterator]();
           try {
             for (;;) {
               const next = await budget.run(() => iterator.next(), cancel);

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { registerAppCatalog, SourceConnection, SourceCreate } from '@riosoma/contracts';
 import { parse } from '../http/validate.js';
-import { checkSecrets, retiresZendeskToken } from './store.js';
+import { checkSecrets, retiredSecrets } from './store.js';
 
 describe('app source request validation', () => {
   registerAppCatalog([
@@ -124,12 +124,12 @@ describe('app source request validation', () => {
       app: 'zendesk',
       settings: { subdomain: 'https://sample.zendesk.com', clientId: 'sample' },
     };
-    expect(retiresZendeskToken(legacy, oauth)).toBe(true);
-    expect(retiresZendeskToken(oauth, oauth)).toBe(false);
-    expect(retiresZendeskToken(legacy, legacy)).toBe(false);
+    expect(retiredSecrets(legacy, oauth)).toEqual(['password']);
+    expect(retiredSecrets(oauth, oauth)).toEqual([]);
+    expect(retiredSecrets(legacy, legacy)).toEqual([]);
     // The save path merges stored secrets with the new ones, then drops the retired token.
     const secrets: Record<string, string> = { password: 'old-token', clientSecret: 'new-secret' };
-    if (retiresZendeskToken(legacy, oauth)) delete secrets.password;
+    for (const name of retiredSecrets(legacy, oauth)) delete secrets[name];
     expect(secrets).toEqual({ clientSecret: 'new-secret' });
     expect(() => checkSecrets(oauth, secrets)).not.toThrow();
   });

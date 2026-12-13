@@ -1,6 +1,7 @@
 import {
   Button as AriaButton,
   ComboBox as AriaComboBox,
+  ComboBoxStateContext,
   Group,
   Input,
   type ComboBoxProps as AriaComboBoxProps,
@@ -12,12 +13,12 @@ import { useLingui } from '@lingui/react/macro';
 import { Icon } from '@riosoma/icons';
 import { Description, FieldError, Label } from './Field';
 import { ListBox } from './ListBox';
-import { ListPopover } from './ListPopover';
+import { ListPopover, type ListPopoverProps } from './ListPopover';
 import { cx } from './cx';
 import './ComboBox.css';
 import { Tooltip, TooltipTrigger } from './Tooltip';
 import { LongComboBoxOptions, selectItems } from './LongSelect';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { rememberPickerItem, type PickerItem } from './FilterableList';
 
 export interface ComboBoxProps<T extends object> extends Omit<AriaComboBoxProps<T>, 'className'> {
@@ -86,6 +87,22 @@ function useHiddenTabStops(open: boolean): void {
   }, [open]);
 }
 
+function ComboBoxPopover({
+  awaitingRevealScroll,
+  ...props
+}: ListPopoverProps & { awaitingRevealScroll: boolean }) {
+  const state = useContext(ComboBoxStateContext);
+  return (
+    <ListPopover
+      {...props}
+      isOpen={state?.isOpen === true && !awaitingRevealScroll}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) state?.close();
+      }}
+    />
+  );
+}
+
 /**
  * A choice you can also type.  Typing filters the options, and the panel stays open with an empty
  * state so "nothing matches" is a visible answer rather than a panel that disappears.
@@ -108,6 +125,7 @@ export function ComboBox<T extends object>({
   allowsEmptyCollection = true,
   renderEmptyState,
   listId,
+  onInputChange,
   onSelectionChange,
   onOpenChange,
   ...props
@@ -116,7 +134,18 @@ export function ComboBox<T extends object>({
   const [visibleItems, setVisibleItems] = useState<PickerItem[] | null>(null);
   const open = useRef(false);
   const [opened, setOpened] = useState(false);
-  useHiddenTabStops(opened);
+  const [awaitingRevealScroll, setAwaitingRevealScroll] = useState(false);
+  const revealFrame = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(revealFrame.current), []);
+  useHiddenTabStops(opened && !awaitingRevealScroll);
+  const deferSuggestionsDuringReveal = () => {
+    if (open.current && !awaitingRevealScroll) return;
+    // Focus and text insertion can each scroll the input into view.  Mount suggestions after the
+    // browser dispatches that scroll, before listening for subsequent ancestor movement.
+    setAwaitingRevealScroll(true);
+    cancelAnimationFrame(revealFrame.current);
+    revealFrame.current = requestAnimationFrame(() => setAwaitingRevealScroll(false));
+  };
   const updateVisibleItems = useCallback(
     (items: PickerItem[]) => {
       // Closing can flush a last visibility effect from the departing list
@@ -161,6 +190,10 @@ export function ComboBox<T extends object>({
         if (key != null && options && options.length > 10) rememberPickerItem(pickerId, String(key));
         onSelectionChange?.(key);
       }}
+      onInputChange={(value) => {
+        deferSuggestionsDuringReveal();
+        onInputChange?.(value);
+      }}
       onOpenChange={(isOpen, focusStrategy) => {
         open.current = isOpen;
         setOpened(isOpen);
@@ -173,7 +206,11 @@ export function ComboBox<T extends object>({
     >
       {label == null ? null : <Label>{label}</Label>}
       <Group className="rio-combobox__group">
-        <Input className="rio-combobox__input" placeholder={placeholder} />
+        <Input
+          className="rio-combobox__input"
+          placeholder={placeholder}
+          onFocusCapture={deferSuggestionsDuringReveal}
+        />
         <TooltipTrigger>
           <AriaButton
             className="rio-combobox__trigger"
@@ -187,7 +224,10 @@ export function ComboBox<T extends object>({
       </Group>
       {description == null ? null : <Description>{description}</Description>}
       {errorMessage == null ? null : <FieldError>{errorMessage}</FieldError>}
-      <ListPopover className={options && options.length > 10 ? 'rio-picker-popover' : undefined}>
+      <ComboBoxPopover
+        awaitingRevealScroll={awaitingRevealScroll}
+        className={options && options.length > 10 ? 'rio-picker-popover' : undefined}
+      >
         {options && options.length > 10 ? (
           <LongComboBoxOptions
             options={options}
@@ -211,7 +251,7 @@ export function ComboBox<T extends object>({
             {children}
           </ListBox>
         )}
-      </ListPopover>
+      </ComboBoxPopover>
     </AriaComboBox>
   );
 }

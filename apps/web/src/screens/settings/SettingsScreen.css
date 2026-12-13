@@ -85,6 +85,16 @@
     scroll-margin-block: var(--rio-space-8);
   }
 
+  /* Help text set right in a setting is a block of its own, so its lines follow its own small type
+     instead of the setting's taller body lines, and it sits a field's gap below its control. */
+  .rio-setting > .rio-text {
+    display: block;
+  }
+
+  .rio-setting > * + .rio-text {
+    margin-block-start: var(--rio-space-2);
+  }
+
   .rio-setting[data-setting-highlighted] {
     outline: 2px solid var(--rio-aa-focus);
     outline-offset: var(--rio-space-2);

@@ -39119,6 +39119,11 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/server.ts
+msgid "sources.sync.teradataOrder"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
 msgid "sources.sync.timeout"
 msgstr ""
 

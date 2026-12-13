@@ -420,6 +420,9 @@ export const ANALYTICS_PORTS = {
   druid: { secure: 9088, plain: 8888 },
 } as const;
 
+/** Teradata listens on HTTPS with TLS and on its native database port without TLS. */
+export const TERADATA_PORTS = { secure: 443, plain: 1025 } as const;
+
 /**
  * ClickHouse and ClickHouse Cloud, through the HTTP interface.  The host can be a whole address, like
  * the `https://abc123.us-east-1.aws.clickhouse.cloud:8443` ClickHouse Cloud shows, whose port wins.
@@ -479,16 +482,21 @@ export const DruidConnection = z.object({
   secure: Secure,
 });
 
-export const TeradataConnection = z.object({
-  kind: z.literal('teradata'),
-  host: Host,
-  port: Port.default(443),
-  secure: Secure,
-  caPem: CaPem,
-  user: Text,
-  database: Text.optional(),
-  logmech: z.enum(['TD2', 'LDAP']).default('TD2'),
-});
+export const TeradataConnection = z
+  .object({
+    kind: z.literal('teradata'),
+    host: Host,
+    port: Port.optional(),
+    secure: Secure,
+    caPem: CaPem,
+    user: Text,
+    database: Text.optional(),
+    logmech: z.enum(['TD2', 'LDAP']).default('TD2'),
+  })
+  .transform((connection) => ({
+    ...connection,
+    port: connection.port ?? (connection.secure ? TERADATA_PORTS.secure : TERADATA_PORTS.plain),
+  }));
 
 const IbmConnection = {
   host: Host,

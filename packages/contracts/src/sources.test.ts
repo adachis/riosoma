@@ -394,6 +394,32 @@ describe('Microsoft 365 source connections', () => {
   });
 });
 
+describe('Teradata connections', () => {
+  const base = { kind: 'teradata', host: 'db.example.com', user: 'reader' };
+
+  it.each([
+    [{}, true, 443],
+    [{ secure: true }, true, 443],
+    [{ secure: false }, false, 1025],
+  ])('defaults the port for %j', (settings, secure, port) => {
+    expect(SourceConnection.parse({ ...base, ...settings })).toEqual({
+      ...base,
+      secure,
+      port,
+      logmech: 'TD2',
+    });
+  });
+
+  it.each([
+    [true, 443],
+    [false, 443],
+    [true, 8443],
+  ])('preserves the saved port with secure=%s and port=%i', (secure, port) => {
+    const stored = { ...base, secure, port, logmech: 'TD2' };
+    expect(SourceConnection.parse(stored)).toEqual(stored);
+  });
+});
+
 describe('analytics engine connections', () => {
   const parse = (connection: unknown) => SourceConnection.safeParse(connection).success;
 

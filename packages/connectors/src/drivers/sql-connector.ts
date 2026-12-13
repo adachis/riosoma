@@ -3,6 +3,7 @@ import { makeConnector, scrub, type Row, type Session } from '../common.js';
 import { fromSql, objectSql, positive, quote } from '../sql.js';
 import { column } from '../values.js';
 import { ConnectorError, type Connector, type ConnectorContext } from '../types.js';
+import { teradataOrder } from '../warehouses/sql.js';
 import { driverProcess, type DriverColumn } from './process.js';
 import { installedDriverUrl } from './storage.js';
 
@@ -68,10 +69,28 @@ export function installedSqlConnector(kind: InstalledKind, catalog: CatalogQueri
         throw new ConnectorError('sources.sync.read');
       return fromSql(select, kind);
     };
-    const selectSql = (select: SourceSelect, projection: string, limit?: number, empty = false) => {
-      const top =
+    const selectSql = (
+      select: SourceSelect,
+      projection: string[],
+      rows?: { limit?: number; sourceColumns: readonly SourceColumn[] },
+    ) => {
+      const limit = rows?.limit;
+      let top =
         limit && kind !== 'db2' ? `${kind === 'teradata' ? 'TOP' : 'FIRST'} ${positive(limit, 50)} ` : '';
-      return `SELECT ${top}${projection} FROM ${source(select)}${empty ? ' WHERE 1=0' : ''}${limit && kind === 'db2' ? ` FETCH FIRST ${positive(limit, 50)} ROWS ONLY` : ''}${kind === 'db2' ? ' FOR READ ONLY' : ''}`;
+      let from = source(select);
+      let order = '';
+      if (kind === 'teradata' && select.kind === 'query') {
+        const sorted = teradataOrder(
+          select.sql,
+          rows && { limit, columns: rows.sourceColumns.map((column) => column.name), projection },
+        );
+        if (sorted) {
+          if (sorted.body !== select.sql) from = source({ kind: 'query', sql: sorted.body });
+          if (sorted.innerTop) top = '';
+          if (sorted.order) order = ` ORDER BY ${sorted.order}`;
+        }
+      }
+      return `SELECT ${top}${projection.join(', ') || '*'} FROM ${from}${rows ? '' : ' WHERE 1=0'}${order}${limit && kind === 'db2' ? ` FETCH FIRST ${positive(limit, 50)} ROWS ONLY` : ''}${kind === 'db2' ? ' FOR READ ONLY' : ''}`;
     };
     async function begin() {
       if (readOnly) return;
@@ -86,7 +105,7 @@ export function installedSqlConnector(kind: InstalledKind, catalog: CatalogQueri
       object.schema === null ? [object.name] : [object.schema, object.name];
     async function describe(select: SourceSelect): Promise<SourceColumn[]> {
       await begin();
-      const metadata = await execute(selectSql(select, '*', undefined, true));
+      const metadata = await execute(selectSql(select, []));
       await process.call('clear');
       // A table's catalog names the booleans its driver reads as small integers.  A query's can't.
       const booleans = new Set<string>();
@@ -134,21 +153,18 @@ export function installedSqlConnector(kind: InstalledKind, catalog: CatalogQueri
       async select() {
         throw new ConnectorError('sources.kindUnavailable');
       },
-      async *rows(select, columns, batchSize, limit) {
+      async *rows(select, columns, batchSize, limit, sourceColumns) {
         await begin();
-        const projection =
-          columns
-            .map((col) => {
-              const ref = quote(col.name, kind);
-              // Text casts happen before the native driver can round keys or exact decimals.
-              return /^(bigint|int8|serial8|bigserial|decimal|numeric|number|decfloat|money)/i.test(
-                col.sourceType,
-              )
-                ? `CAST(${ref} AS VARCHAR(128)) AS ${ref}`
-                : ref;
-            })
-            .join(', ') || '*';
-        await execute(selectSql(select, projection, limit));
+        const projection = columns.map((col) => {
+          const ref = quote(col.name, kind);
+          // Text casts happen before the native driver can round keys or exact decimals.
+          return /^(bigint|int8|serial8|bigserial|decimal|numeric|number|decfloat|money)/i.test(
+            col.sourceType,
+          )
+            ? `CAST(${ref} AS VARCHAR(128)) AS ${ref}`
+            : ref;
+        });
+        await execute(selectSql(select, projection, { limit, sourceColumns }));
         try {
           for (;;) {
             const batch = await fetch(Math.min(positive(batchSize, 5000), 50000));

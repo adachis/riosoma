@@ -50,7 +50,7 @@ const rows = [
 ];
 function result(sql) {
   if (sql.includes('blocked')) return new Promise(() => {});
-  if (/AS version/i.test(sql)) return { names:['version'],types:['VARCHAR'], rows:[['test database']] };
+  if (/AS "?version"?/i.test(sql)) return { names:['version'],types:['VARCHAR'], rows:[['test database']] };
   // Informix can't take a parameter inside a function like this one.
   if (/COALESCE\(\?/.test(sql)) throw new Error('Not implemented yet.');
   if (/sysxtdtypes/.test(sql)) return {names:['column_name'],types:['VARCHAR'],rows:[['enabled']]};

@@ -1,7 +1,7 @@
 {
   "connector": "bucket",
-  "version": "0.96.0-rc.1",
-  "date": "2026-12-05T19:36:02.102Z",
+  "version": "0.96.0",
+  "date": "2026-12-11T22:26:53.017Z",
   "serverVersionTested": "MinIO",
   "capabilitiesPassed": [
     "describe",

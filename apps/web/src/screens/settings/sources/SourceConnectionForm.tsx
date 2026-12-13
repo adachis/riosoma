@@ -247,14 +247,16 @@ export function SourceConnectionForm({
       {...state('port')}
     />
   );
-  /** HTTPS, which moves the port to the other default when it's still on one of the kind's own. */
+  /** TLS, which moves the port to the other default when it's still on one of the kind's own. */
   const secureSwitch = (description: string) => (
     <Switch
       isSelected={values.secure}
       onChange={(secure) =>
         onChange({
           secure,
-          ...(isAnalyticsKind(kind) ? { port: portAfterSecure(kind, values.port, secure) } : {}),
+          ...(isAnalyticsKind(kind) || kind === 'teradata'
+            ? { port: portAfterSecure(kind, values.port, secure) }
+            : {}),
         })
       }
       isDisabled={isDisabled}

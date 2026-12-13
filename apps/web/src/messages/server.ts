@@ -1794,6 +1794,10 @@ export const SERVER_MESSAGES: Record<string, MessageDescriptor> = {
     id: 'sources.sync.read',
     message: 'The source stopped answering partway through the sync.',
   }),
+  'sources.sync.teradataOrder': msg({
+    id: 'sources.sync.teradataOrder',
+    message: 'This Teradata query can’t keep its sort.  In ORDER BY, use a column from the SELECT list.',
+  }),
   'sources.sync.objectMissing': msg({
     id: 'sources.sync.objectMissing',
     message: 'The source no longer has {object}.',

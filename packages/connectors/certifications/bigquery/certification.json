@@ -1,7 +1,7 @@
 {
   "connector": "bigquery",
-  "version": "0.96.0-rc.1",
-  "date": "2026-12-05T23:55:20.471Z",
+  "version": "0.96.0",
+  "date": "2026-12-11T22:30:29.327Z",
   "serverVersionTested": "BigQuery",
   "capabilitiesPassed": [
     "describe",

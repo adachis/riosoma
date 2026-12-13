@@ -3,6 +3,7 @@ import {
   appAddressProblem,
   appConnectionSchema,
   appDeniedMessage,
+  appReconnectMessage,
   appUsesConnection,
   GraphQlConnection,
   isAppAddress,
@@ -10,7 +11,6 @@ import {
   RestConnection,
   RestEndpoint,
   RestAuth,
-  zendeskReconnectMessage,
   type AppCatalogEntry,
   type SourceObject,
   type SourceSelect,
@@ -453,7 +453,7 @@ export function createAppConnector(
   }
 
   function resolve(ctx: ConnectorContext) {
-    const reconnect = ctx.connection.kind === 'app' && zendeskReconnectMessage(ctx.connection);
+    const reconnect = ctx.connection.kind === 'app' && appReconnectMessage(ctx.connection);
     if (reconnect) throw new ConnectorError(reconnect);
     const parsed = schema.safeParse(ctx.connection);
     if (!parsed.success) {

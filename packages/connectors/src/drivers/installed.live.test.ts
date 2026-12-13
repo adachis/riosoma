@@ -32,6 +32,8 @@ interface LiveSystem {
   stored(name: string): string;
   /** What a boolean column reads as, for a system without booleans */
   booleans: 'checkbox' | 'number';
+  /** The test query, for a system whose reserved words include the test's column names */
+  query?: string;
 }
 
 const rows = (values: (a: string, b: string, c: string) => string[]) => values('a', 'b', 'c');
@@ -49,9 +51,11 @@ const systems: LiveSystem[] = [
       ...(env.RIOSOMA_TERADATA_TLS ? { secure: env.RIOSOMA_TERADATA_TLS !== 'off' } : {}),
     }),
     create: [
-      `CREATE MULTISET TABLE rio_test_items (id BIGINT NOT NULL PRIMARY KEY, amount DECIMAL(24,8),
-        title VARCHAR(100), enabled BYTEINT, day DATE, instant TIMESTAMP(3), ratio FLOAT,
-        code VARCHAR(20) NOT NULL UNIQUE)`,
+      // Teradata reserves several of these names (TITLE, DAY, and ENABLED among them), so the
+      // fixture quotes every column.
+      `CREATE MULTISET TABLE rio_test_items ("id" BIGINT NOT NULL PRIMARY KEY, "amount" DECIMAL(24,8),
+        "title" VARCHAR(100), "enabled" BYTEINT, "day" DATE, "instant" TIMESTAMP(3), "ratio" FLOAT,
+        "code" VARCHAR(20) NOT NULL UNIQUE)`,
       ...rows((a, b, c) => [
         `INSERT INTO rio_test_items VALUES (9007199254740993, 1234567890123456.12345678, 'First', 1,
           DATE '2026-01-01', TIMESTAMP '2026-01-01 12:00:00.000', 0.5, '${a}')`,
@@ -59,12 +63,13 @@ const systems: LiveSystem[] = [
           TIMESTAMP '2026-01-02 12:00:00.000', 1.25, '${b}')`,
         `INSERT INTO rio_test_items VALUES (9007199254740995, NULL, NULL, NULL, NULL, NULL, NULL, '${c}')`,
       ]),
-      'CREATE VIEW rio_test_view AS SELECT id, title FROM rio_test_items',
+      'CREATE VIEW rio_test_view AS SELECT "id", "title" FROM rio_test_items',
     ],
     drop: ['DROP VIEW rio_test_view', 'DROP TABLE rio_test_items'],
     slow: 'SELECT COUNT(*) AS n FROM DBC.ColumnsV a CROSS JOIN DBC.ColumnsV b CROSS JOIN DBC.ColumnsV c',
     stored: (name) => name,
     booleans: 'number',
+    query: `SELECT "id", "title" FROM rio_test_items WHERE "code" = 'b'`,
   },
   {
     connector: db2Connector,
@@ -185,8 +190,7 @@ async function runStatements(
             password: ctx.secrets.password,
             tmode: 'TERA',
             sslmode: c.secure ? 'VERIFY-FULL' : 'DISABLE',
-            https_port: String(c.port),
-            dbs_port: String(c.port),
+            ...(c.secure ? { https_port: String(c.port) } : { dbs_port: String(c.port) }),
           }
         : `DATABASE=${String(c.database)};HOSTNAME=${String(c.host)};PORT=${String(c.port)};PROTOCOL=TCPIP;UID=${String(c.user)};PWD=${ctx.secrets.password}${c.secure ? ';SECURITY=SSL' : ''}`;
     const child = fork(script, [], {
@@ -308,7 +312,9 @@ for (const system of systems) {
     it('previews rows converted to their field types', async () => {
       const preview = await system.connector.preview(ctx, { kind: 'object', object: items }, 2);
       expect(preview.rows).toHaveLength(2);
-      const first = preview.rows.find((row) => row[2] === 'First')!;
+      // Teradata returns a table's rows in no set order, so the conversions are read from all three.
+      const all = await system.connector.preview(ctx, { kind: 'object', object: items }, 3);
+      const first = all.rows.find((row) => row[2] === 'First')!;
       expect(first).toBeDefined();
       expect(first.slice(2, 7)).toEqual([
         'First',
@@ -348,7 +354,7 @@ for (const system of systems) {
     it('previews a query contained in one SELECT', async () => {
       const preview = await system.connector.preview(
         ctx,
-        { kind: 'query', sql: "SELECT id, title FROM rio_test_items WHERE code = 'b'" },
+        { kind: 'query', sql: system.query ?? "SELECT id, title FROM rio_test_items WHERE code = 'b'" },
         5,
       );
       expect(preview.rows).toEqual([[9007199254740994, 'Second']]);

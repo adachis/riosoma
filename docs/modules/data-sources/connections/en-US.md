@@ -13,7 +13,7 @@ Add these connections through {{ui:settings.nav.sources}} → {{ui:sources.add}}
 
 ## Teradata
 
-Choose {{ui:sources.kind.teradata}}.  Enter the host, port, user, password, and optional database.  TLS verifies the certificate and host name by default.  The TLS port defaults to 443.  A non-TLS connection needs the database’s native port, usually 1025.  Choose TD2 or LDAP for the sign-in method.  A private certificate authority can be supplied as PEM text.
+Choose {{ui:sources.kind.teradata}}.  Enter the host, port, user, password, and optional database.  TLS verifies the certificate and host name by default.  The port defaults to 443 with TLS and 1025 without it.  Choose TD2 or LDAP for the sign-in method.  A private certificate authority can be supplied as PEM text.
 
 Tables and views come from the database catalog, with catalog row estimates and unique key candidates.  Big integers and exact decimals travel as text before the driver can round them.  Queries are contained inside one SELECT.  Use a login with only read privileges.
 

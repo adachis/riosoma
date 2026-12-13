@@ -1,7 +1,7 @@
 {
   "connector": "db2",
-  "version": "0.96.0-rc.1",
-  "date": "2026-12-05T19:47:39.646Z",
+  "version": "0.96.0",
+  "date": "2026-12-11T22:38:39.719Z",
   "serverVersionTested": "Db2 12.1.5.0",
   "capabilitiesPassed": [
     "describe",

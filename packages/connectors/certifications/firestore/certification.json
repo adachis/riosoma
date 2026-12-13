@@ -1,7 +1,7 @@
 {
   "connector": "firestore",
-  "version": "0.96.0-rc.1",
-  "date": "2026-12-05T22:25:50.377Z",
+  "version": "0.96.0",
+  "date": "2026-12-11T22:43:05.193Z",
   "serverVersionTested": "Firestore API v1",
   "capabilitiesPassed": [
     "describe",
