@@ -1,0 +1,10 @@
+{
+  "name": "visual-gate",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "P4 visual diff gate for UI pull requests",
+  "scripts": { "test": "node --test test/" },
+  "peerDependencies": { "playwright": ">=1.50.0" },
+  "devDependencies": { "playwright": "1.64.1" }
+}

@@ -1,0 +1,18 @@
+{
+  "app": "riosoma",
+  "fixedTime": "2026-01-15T12:00:00Z",
+  "screens": [
+    { "id": "sign-in", "path": "/sign-in" },
+    { "id": "databases", "path": "/", "signedIn": true }
+  ],
+  "noise": {
+    "maskSelectors": ["time", "[data-relative-time]", ".rio-avatar img", ".rio-spinner", "[aria-busy='true']"],
+    "notes": [
+      "Relative times (\"2 minutes ago\", \"just now\") and absolute timestamps change on every run.",
+      "Record ids, run ids, and generated database names contain random suffixes.",
+      "User avatars and generated initials colors may differ.",
+      "Spinners and skeleton loaders may be at any angle or step.",
+      "Text anti-aliasing can move glyph edges by one pixel."
+    ]
+  }
+}

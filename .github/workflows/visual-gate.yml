@@ -1,0 +1,84 @@
+name: Visual gate
+
+# Captures the same screens on the base branch and on the pull request, boxes the pixel differences,
+# and has a model decide whether each box is noise, intended, or a regression.  See
+# tools/visual-gate/README.md.  The gate code and noise table always come from the base branch.
+on:
+  pull_request:
+    paths:
+      - 'apps/web/**'
+      - 'packages/ui/**'
+      - 'packages/tokens/**'
+      - 'themes/**'
+      - 'tools/visual-gate/**'
+      - 'apps/e2e/tests/visual-gate.spec.ts'
+
+concurrency:
+  group: visual-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    # Forks get no secrets, so the reviewer could not run.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ vars.RIOSOMA_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 60
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.RIOSOMA_ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.RIOSOMA_OPENAI_API_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: runner.environment == 'github-hosted'
+        with:
+          node-version: '24'
+      - name: Install pnpm on hosted runners
+        if: runner.environment == 'github-hosted'
+        run: npm install --global pnpm@11.22.0 --no-audit --no-fund
+      - name: Install PostgreSQL 18 on hosted runners
+        if: runner.environment == 'github-hosted'
+        run: bash base/tools/ci/install-hosted.sh postgres18
+      - name: Build and capture the base branch
+        working-directory: base
+        env:
+          P4_SHOTS_DIR: ${{ github.workspace }}/shots/before
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm turbo run build --filter=@riosoma/server... --filter=@riosoma/testkit
+          pnpm --filter @riosoma/e2e exec playwright install --with-deps chromium
+          pnpm --filter @riosoma/e2e exec playwright test tests/visual-gate.spec.ts --project=chromium
+      - name: Build and capture the pull request
+        working-directory: pr
+        env:
+          P4_SHOTS_DIR: ${{ github.workspace }}/shots/after
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm turbo run build --filter=@riosoma/server... --filter=@riosoma/testkit
+          pnpm --filter @riosoma/e2e exec playwright test tests/visual-gate.spec.ts --project=chromium
+      - name: Review the differences
+        working-directory: base/tools/visual-gate
+        env:
+          INTENT: ${{ github.event.pull_request.title }}
+        run: |
+          npm install --no-save --no-audit --no-fund --no-package-lock playwright@1.64.1
+          node p4-gate.mjs compare --config visual-gate.config.json \
+            --before "$GITHUB_WORKSPACE/shots/before" --after "$GITHUB_WORKSPACE/shots/after" \
+            --out "$GITHUB_WORKSPACE/visual-gate-out" --intent "$INTENT"
+      - name: Summary
+        if: always()
+        run: cat visual-gate-out/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: visual-gate
+          path: visual-gate-out
