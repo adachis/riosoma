@@ -1,8 +1,8 @@
 {
   "connector": "snowflake",
-  "version": "0.96.0",
-  "date": "2026-12-11T22:30:18.031Z",
-  "serverVersionTested": "Snowflake 10.44.101",
+  "version": "0.96.1",
+  "date": "2026-12-25T00:57:07.151Z",
+  "serverVersionTested": "Snowflake 10.44.109",
   "capabilitiesPassed": [
     "describe",
     "filter",

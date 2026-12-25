@@ -1,5 +1,6 @@
 import { Worker } from 'node:worker_threads';
 import type { PdfInspection } from '../library-text-parser.js';
+import { READER_READY, readerDeadline } from '../reader-deadline.js';
 
 export type PdfCheckResult =
   PdfInspection | { reason: 'files.checks.inspectionLimit' | 'files.checks.unreadable' };
@@ -22,11 +23,13 @@ export async function checkPdf(bytes: Buffer): Promise<PdfCheckResult> {
       const finish = (result: PdfCheckResult) => {
         if (finished) return;
         finished = true;
-        clearTimeout(timer);
+        stopClock();
         resolve(result);
       };
-      const timer = setTimeout(() => finish({ reason: 'files.checks.inspectionLimit' }), 5000);
-      worker.once('message', (result: PdfCheckResult) => finish(result));
+      const stopClock = readerDeadline(worker, () => finish({ reason: 'files.checks.inspectionLimit' }));
+      worker.on('message', (result: typeof READER_READY | PdfCheckResult) => {
+        if (result !== READER_READY) finish(result);
+      });
       worker.once('error', (error: Error & { code?: string }) =>
         finish({
           reason:

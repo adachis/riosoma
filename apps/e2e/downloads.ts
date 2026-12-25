@@ -1,15 +1,5 @@
 import { expect, type Download, type Locator, type Page, type Response } from './accessibility';
 
-export function expectSuggestedFilename(download: Download, name: string): void {
-  // Linux WebKit 2370 uses libsoup 3.6.6.  Its soup_message_headers_get_content_disposition()
-  // replaces internal spaces with underscores in the filename it returns to WebKit's
-  // ResourceResponse::platformSuggestedFilename(), including for synthetic blob headers.
-  // The canary in m-downloads.spec.ts fails when WebKit starts returning spaces again.
-  const browser = download.page().context().browser()?.browserType().name();
-  const usesLibsoup = browser === 'webkit' && process.platform === 'linux';
-  expect(download.suggestedFilename()).toBe(usesLibsoup ? name.replaceAll(' ', '_') : name);
-}
-
 export async function downloadNamedBlob(page: Page, press: Locator, name: string): Promise<Download> {
   const clicked = await page.evaluateHandle(() => {
     const names = new Map<string, string>();
@@ -40,7 +30,7 @@ export async function downloadNamedBlob(page: Page, press: Locator, name: string
       `filename="${name}"`,
       `filename*=UTF-8''${encodeURIComponent(name)}`,
     ]);
-    expectSuggestedFilename(file, name);
+    expect(file.suggestedFilename()).toBe(name);
     return file;
   } finally {
     page.off('response', record);

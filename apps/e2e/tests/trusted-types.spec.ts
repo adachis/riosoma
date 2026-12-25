@@ -2,12 +2,7 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Download, type Page } from '../accessibility';
 import { base } from '../base';
-import {
-  isSelectReport,
-  policyViolations,
-  selectConsoleError,
-  type PolicyReport,
-} from '../policy-violations';
+import { policyViolations } from '../policy-violations';
 import { createDatabase, createView, offlineMap, openTable, signIn, visit } from '../helpers';
 
 // Chromium's headless shell stalls on PDF navigations.  The full browser includes the viewer.
@@ -33,25 +28,12 @@ test.use({
   },
 });
 
-// WebKit can report one browser-internal slot attribute per created select.  Count inserted
-// selects and require the app bundle as the source to bound the exception in the main test.
-function withoutWebKitSelectReports(violations: PolicyReport[], selects: number): PolicyReport[] {
-  let excused = 0;
-  return violations.filter((report) => {
-    if (excused < selects && isSelectReport(report) && report.source.startsWith(`${base()}/assets/`)) {
-      excused += 1;
-      return false;
-    }
-    return true;
-  });
-}
-
 test('main screens run under enforced Trusted Types without CSP violations', async ({
   page,
   context,
   browserName,
 }) => {
-  const { violations, selects } = await policyViolations(context, browserName === 'webkit');
+  const { violations } = await policyViolations(context);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await signIn(page);
@@ -181,31 +163,15 @@ test('main screens run under enforced Trusted Types without CSP violations', asy
   await visit(page, `${base()}/settings/appearance`);
   await expect(page.getByRole('combobox', { name: 'Search settings' })).toBeVisible();
   expect(errors).toEqual([]);
-  if (browserName === 'webkit') {
-    // The Appearance screen's pickers create <select> elements, so the counting must have seen them.
-    expect(selects()).toBeGreaterThan(0);
-    expect(withoutWebKitSelectReports(violations, selects())).toEqual([]);
-  } else {
-    expect(violations).toEqual([]);
-  }
+  expect(violations).toEqual([]);
 });
 
-test('only WebKit reports creating a <select>, which the main test excuses there', async ({
-  page,
-  context,
-  browserName,
-}) => {
+test('creating a <select> breaks no policy in any browser', async ({ page, context }) => {
   const { violations } = await policyViolations(context);
   await signIn(page);
   await visit(page, `${base()}/`);
   await expect(page.getByRole('heading', { name: 'Databases', exact: true })).toBeVisible();
   const start = violations.length;
-  const consoleErrors: ReturnType<typeof selectConsoleError>[] = [];
-  page.on('console', (message) => {
-    if (message.type() !== 'error') return;
-    const { url, lineNumber: line, columnNumber: column } = message.location();
-    consoleErrors.push({ text: message.text(), url, line, column });
-  });
   await page.evaluate(() => {
     document.createElement('select');
     // A blocked inline <style> reports in every engine, after any report the <select> raised.
@@ -214,20 +180,9 @@ test('only WebKit reports creating a <select>, which the main test excuses there
     document.head.append(sentinel);
     sentinel.remove();
   });
-  const reports = () => violations.slice(start);
-  await expect.poll(() => reports().filter((report) => report.directive === 'style-src-elem').length).toBe(1);
-  // When this fails in WebKit, Playwright's WebKit includes the upstream fix: remove the exception above.
-  if (browserName === 'webkit') {
-    expect(reports().map((report) => report.directive)).toEqual(['style-src-attr', 'style-src-elem']);
-    expect(reports().filter(isSelectReport)).toHaveLength(1);
-    // The sentinel has identical console text.  Its style-src-elem report must stay distinguishable.
-    await expect
-      .poll(() => consoleErrors)
-      .toEqual([selectConsoleError(page.url()), selectConsoleError(page.url())]);
-  } else {
-    expect(reports()).toHaveLength(1);
-    expect(reports().filter(isSelectReport)).toHaveLength(0);
-  }
+  const reports = () => violations.slice(start).map((report) => report.directive);
+  await expect.poll(reports).toContain('style-src-elem');
+  expect(reports()).toEqual(['style-src-elem']);
 });
 
 test('untyped DOM sinks and unapproved policy names are rejected', async ({ page, browserName }) => {

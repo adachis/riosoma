@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '../accessibility';
-import { signIn } from '../helpers';
+import { phoneModeForClicks, signIn } from '../helpers';
 
 test.use({ serviceWorkers: 'block' });
 const token = ['browser', 'test', 'token'].join('-');
@@ -122,7 +122,7 @@ for (const platform of ['notion', 'monday'] as const) {
 }
 
 test.describe('phone previews', () => {
-  test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  test.use({ viewport: { width: 375, height: 812 }, isMobile: phoneModeForClicks, hasTouch: true });
   for (const platform of ['notion', 'monday'] as const) {
     test(`${platform} preview fits and keeps the actions reachable`, async ({ page }) => {
       const dialog = await preview(page, platform);

@@ -75,7 +75,24 @@ it('terminates PDF parsing at its hard deadline', async () => {
   vi.useFakeTimers();
   const pending = documentMessage(input, DocumentImportSettings.parse({}), new AbortController().signal);
   const rejected = expect(pending).rejects.toMatchObject({ messageKey: 'import.document.invalid' });
+  await vi.waitFor(() => expect(state.workers).toHaveLength(1));
+  state.workers[0]!.emit('message', 'ready');
   await vi.advanceTimersByTimeAsync(5000);
   await rejected;
   expect(state.workers[0]!.terminate).toHaveBeenCalledOnce();
+});
+it('counts only the time a PDF reader spends on the file, and still ends one that never starts', async () => {
+  const input = await source();
+  vi.useFakeTimers();
+  const read = () => documentMessage(input, DocumentImportSettings.parse({}), new AbortController().signal);
+  const late = read();
+  await vi.advanceTimersByTimeAsync(20_000);
+  state.workers[0]!.emit('message', 'ready');
+  await vi.advanceTimersByTimeAsync(4_999);
+  state.workers[0]!.emit('message', { pages: 1 });
+  expect((await late).role).toBe('user');
+  const never = expect(read()).rejects.toMatchObject({ messageKey: 'import.document.invalid' });
+  await vi.advanceTimersByTimeAsync(30_000);
+  await never;
+  expect(state.workers[1]!.terminate).toHaveBeenCalledOnce();
 });

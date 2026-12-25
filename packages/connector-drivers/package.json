@@ -1,6 +1,6 @@
 {
   "name": "@riosoma/connector-drivers",
-  "version": "0.96.0",
+  "version": "0.96.1",
   "private": true,
   "type": "module",
   "exports": {
@@ -21,23 +21,23 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@clickhouse/client": "1.25.0",
+    "@clickhouse/client": "1.26.0",
     "@databricks/sql": "2.4.0",
-    "@google-cloud/bigquery": "9.6.1",
+    "@google-cloud/bigquery": "9.7.2",
     "@riosoma/connectors": "workspace:*",
     "@riosoma/contracts": "workspace:*",
     "@riosoma/db": "workspace:*",
-    "mongodb": "7.9.1",
-    "mssql": "12.8.3",
-    "mysql2": "3.26.0",
-    "node-firebird": "2.21.0",
+    "mongodb": "7.10.1",
+    "mssql": "12.8.9",
+    "mysql2": "3.27.0",
+    "node-firebird": "2.28.0",
     "oracledb": "7.0.1",
-    "snowflake-sdk": "3.4.1"
+    "snowflake-sdk": "3.5.0"
   },
   "devDependencies": {
     "@riosoma/testkit": "workspace:*",
     "@types/mssql": "12.3.2",
-    "@types/node": "24.19.4",
+    "@types/node": "24.19.5",
     "@types/pg": "8.23.1",
     "pg": "8.23.1"
   }

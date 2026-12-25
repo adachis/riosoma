@@ -1,7 +1,7 @@
 {
   "connector": "mysql",
-  "version": "0.96.0",
-  "date": "2026-12-11T22:32:26.084Z",
+  "version": "0.96.1",
+  "date": "2026-12-25T00:14:03.440Z",
   "serverVersionTested": "8.4.11",
   "capabilitiesPassed": [
     "describe",

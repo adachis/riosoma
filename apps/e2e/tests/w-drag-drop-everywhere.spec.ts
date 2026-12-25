@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '../accessibility';
-import { asOwner, createDatabase, newId, openTable, signIn } from '../helpers';
+import { asOwner, createDatabase, newId, openTable, phoneModeForClicks, signIn } from '../helpers';
 import { base } from '../base';
 import { dragInput } from '../pointer-input';
 import { releaseDrag } from '../drag-release';
@@ -192,7 +192,7 @@ test('keeps Recent list gestures from changing the filing location and refuses s
 });
 
 test.describe('phone touch', () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: phoneModeForClicks });
   test('reorders dashboard tiles with touch while neighboring tiles stay still', async ({
     page,
     context,

@@ -183,6 +183,26 @@ test('an emailed sign-in preserves a deep link in another browser and refuses re
   }
 });
 
+/**
+ * Expires this browser's session as its next database is created.  Expiring it any earlier lets a
+ * background read open the sign-in dialog over the Create button before the click lands.
+ */
+async function expireOnCreate(page: Page): Promise<void> {
+  const cookie = (await page.context().cookies()).find((item) => item.name === 'rio_session');
+  expect(cookie).toBeTruthy();
+  let expire = true;
+  await page.route('**/api/databases', async (route) => {
+    if (expire && route.request().method() === 'POST') {
+      expire = false;
+      await rows(
+        "UPDATE rio_app.sessions SET expires_at = clock_timestamp() - interval '1 second' WHERE token_hash = $1",
+        [createHash('sha256').update(cookie!.value).digest('hex')],
+      );
+    }
+    await route.continue();
+  });
+}
+
 test('session expiry keeps a half-filled form after signing back in by keyboard', async ({ page }) => {
   await signIn(page);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -191,12 +211,7 @@ test('session expiry keeps a half-filled form after signing back in by keyboard'
   const name = `資料 📚 مكتبة ${randomBytes(4).toString('hex')}`;
   await draft.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
   // Only this browser's session expires, as it would after its idle deadline.
-  const cookie = (await page.context().cookies()).find((item) => item.name === 'rio_session');
-  expect(cookie).toBeTruthy();
-  await rows(
-    "UPDATE rio_app.sessions SET expires_at = clock_timestamp() - interval '1 second' WHERE token_hash = $1",
-    [createHash('sha256').update(cookie!.value).digest('hex')],
-  );
+  await expireOnCreate(page);
   await draft.getByRole('button', { name: 'Create', exact: true }).click();
   const reauthenticate = page.getByRole('dialog', { name: 'Sign in again' });
   await expect(reauthenticate).toBeVisible();
@@ -236,11 +251,7 @@ test('a session refetch clears a private draft before adopting another person', 
       Reflect.set(window, 'sessionDocument', marker);
       return marker;
     });
-    const cookie = (await page.context().cookies()).find((item) => item.name === 'rio_session')!;
-    await rows(
-      "UPDATE rio_app.sessions SET expires_at = clock_timestamp() - interval '1 second' WHERE token_hash = $1",
-      [createHash('sha256').update(cookie.value).digest('hex')],
-    );
+    await expireOnCreate(page);
     await draft.getByRole('button', { name: 'Create', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'Sign in again' })).toBeVisible();
     const memberCookie = (await member.context.cookies()).find((item) => item.name === 'rio_session')!;

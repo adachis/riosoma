@@ -89,6 +89,7 @@ process.once('message', ({ url, workerData, memoryBytes }: WorkerRequest) => {
       if (message.kind === 'ready') {
         // File work waits for a baseline, so fixed native thread startup cannot hide decoding allocations.
         baselineRss = process.memoryUsage.rss();
+        process.send!({ kind: 'reading' } satisfies WorkerHostMessage);
         worker.postMessage('start');
       } else
         finish(exceeded(message.heapBytes, message.externalBytes) ? failed('memory-limit') : message.result);

@@ -34,13 +34,15 @@ export function contractAdapter(input: ContractAdapterInput): ConnectorContract 
     .filter((name): name is string => name !== null)
     .map(quote)
     .join('.');
+  const varies = (type: 'number' | 'string') => (name: string) =>
+    expectedRows.some((row) => typeof row.values[name] === type) &&
+    new Set(expectedRows.map((row) => row.values[name])).size > 1;
   const field =
-    read.columns.find(
-      (name) =>
-        expectedRows.some(
-          (row) => typeof row.values[name] === 'number' || typeof row.values[name] === 'string',
-        ) && new Set(expectedRows.map((row) => row.values[name])).size > 1,
-    ) ?? read.keyColumns[0];
+    // Firestore returns a document's fields in no set order, never matches a timestamp against text,
+    // and sorts only by an indexed field, so its probe always compares a number.
+    (kind === 'firestore' ? read.columns.find(varies('number')) : undefined) ??
+    read.columns.find((name) => varies('number')(name) || varies('string')(name)) ??
+    read.keyColumns[0];
   const chosen = expectedRows[1]?.values[field ?? ''];
   const literal = typeof chosen === 'number' ? String(chosen) : `'${String(chosen).replaceAll("'", "''")}'`;
   const ascending = [...expectedRows].sort((a, b) => {

@@ -418,7 +418,7 @@ it('evaluates JavaScript formula sources over only the records the reader can se
     headers: editor.headers,
   });
   expect(exported.statusCode, exported.body).toBe(200);
-  expect(exported.body).not.toContain('9912');
+  expect(exported.body).not.toMatch(/\b9912\d?\b/);
   const restriction = await server.app.inject({
     method: 'PUT',
     url: `/api/fields/${left.fields[1]!.id}/permissions`,
@@ -1001,7 +1001,7 @@ it('reads only permitted sources in rows, formulas, filters, groups, exports, pu
   });
   expect(exported.statusCode, exported.body).toBe(200);
   expect(exported.body).toContain('2');
-  expect(exported.body).not.toContain('99123');
+  expect(exported.body).not.toMatch(/\b99123\b/);
   const schema = await server.app.inject({
     url: `/api/databases/${databaseId}/schema`,
     headers: editor.headers,
@@ -1019,7 +1019,7 @@ it('reads only permitted sources in rows, formulas, filters, groups, exports, pu
     url: `/api/public/views/${shared.json<{ linkId: string }>().linkId}/rows`,
   });
   expect(publicRows.statusCode, publicRows.body).toBe(200);
-  expect(publicRows.body).not.toContain('99123');
+  expect(publicRows.body).not.toMatch(/\b99123\b/);
   await command(databaseId, {
     kind: 'view.update',
     viewId: output.view.id,
@@ -1039,7 +1039,7 @@ it('reads only permitted sources in rows, formulas, filters, groups, exports, pu
     headers: editor.headers,
   });
   expect(history.statusCode, history.body).toBe(200);
-  expect(history.body).not.toContain('9912');
+  expect(history.body).not.toMatch(/\b9912\d?\b/);
 });
 
 it('publishes only unclassified mapping sources even without field permission rules', async () => {
@@ -1099,7 +1099,7 @@ it('publishes only unclassified mapping sources even without field permission ru
     url: `/api/public/views/${shared.json<{ linkId: string }>().linkId}/rows`,
   });
   expect(response.statusCode, response.body).toBe(200);
-  expect(response.body).not.toContain('99123');
+  expect(response.body).not.toMatch(/\b99123\b/);
   expect(response.json<RowsPage>().rows[0]?.values[output.fields[1]!.id]).toBe(2);
   const exported = await server.app.inject({
     url: `/api/views/${output.view.id}/export?format=csv&timeZone=UTC&locale=en-US`,

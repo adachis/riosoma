@@ -10,6 +10,6 @@
     "test": "pnpm run typecheck && pnpm run lint && pnpm run build && node ../../node_modules/vitest/vitest.mjs run"
   },
   "dependencies": {
-    "zapier-platform-core": "19.3.0"
+    "zapier-platform-core": "19.4.0"
   }
 }

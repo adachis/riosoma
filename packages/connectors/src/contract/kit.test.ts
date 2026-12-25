@@ -2,12 +2,14 @@ import { SourceConnection } from '@riosoma/contracts';
 import { describe, expect, it } from 'vitest';
 import { makeConnector, type Session } from '../common.js';
 import { ConnectorError, type Connector } from '../types.js';
+import { contractAdapter } from './adapter.js';
 import { runConnectorContract, type ConnectorContract } from './kit.js';
 import { relationalFixture as relational } from './relational.js';
 import { assertBatch, assertSecretFree, ContractViolation } from './assertions.js';
 import { requiredCapabilities } from './capabilities.js';
 import { createGraphQlConnector } from '../api/graphql.js';
 import { FileNetworkError } from '../files/network.js';
+import { createNoSqlConnector } from '../nosql/connector.js';
 import { observeConnector } from './observe.js';
 
 describe('shared connector contract', () => {
@@ -18,6 +20,51 @@ describe('shared connector contract', () => {
       expect(result.capabilitiesPassed).toEqual(requiredCapabilities(kind).sort());
     },
   );
+
+  it('certifies a source whose deadline passes before its session opens', async () => {
+    const spec = relational('mysql', {
+      through: (connector) => ({
+        ...connector,
+        // A stalled host can spend the whole budget between starting the call and opening a session.
+        listObjects: (ctx) => {
+          const { connection } = ctx;
+          return connector.listObjects({
+            ...ctx,
+            get connection() {
+              if (ctx.timeoutMs === 10) for (const start = Date.now(); Date.now() - start < 15;);
+              return connection;
+            },
+          });
+        },
+      }),
+    });
+    const result = await runConnectorContract(spec);
+    expect(result.capabilitiesPassed).toContain('timeout');
+  });
+
+  it.each([
+    ['day', 'name', 'amount'],
+    ['name', 'amount', 'day'],
+    ['amount', 'day', 'name'],
+  ])('compares Firestore by a number when its fields arrive as %s, %s, %s', (...columns) => {
+    const values = [
+      { day: '2026-01-15T00:00:00.000Z', name: 'Alpha', amount: 12.5 },
+      { day: '2026-01-16T00:00:00.000Z', name: 'Beta', amount: 25.25 },
+    ];
+    const adapter = contractAdapter({
+      connector: createNoSqlConnector('firestore'),
+      context: relational('postgres').context,
+      select: { kind: 'object', object: { schema: null, name: 'items' } },
+      columns: [],
+      keys: [['__name__']],
+      read: { columns, types: {}, keyColumns: ['__name__'] },
+      expectedRows: values.map((row, index) => ({ key: String(index), values: row })),
+      requests: () => [],
+      failure: () => Promise.reject(new Error('unused')),
+    });
+    expect(adapter.filter?.requestIncludes).toEqual(['fieldFilter', 'amount', '25.25']);
+    expect(adapter.sort?.requestIncludes).toEqual(['orderBy', 'amount', 'DESCENDING']);
+  });
 
   it('requires evidence for every declared pushdown capability', async () => {
     const spec = relational('postgres');

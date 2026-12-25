@@ -1,7 +1,7 @@
 {
   "connector": "opensearch",
-  "version": "0.96.0",
-  "date": "2026-12-11T22:52:27.857Z",
+  "version": "0.96.1",
+  "date": "2026-12-25T00:40:29.475Z",
   "serverVersionTested": "opensearch 3.8.0",
   "capabilitiesPassed": [
     "describe",

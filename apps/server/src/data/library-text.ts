@@ -1,5 +1,6 @@
 import { Worker } from 'node:worker_threads';
 import { AppError } from '@riosoma/contracts';
+import { READER_READY, readerDeadline } from './reader-deadline.js';
 
 const invalid = () => new AppError('validation_failed', 'libraries.unreadable');
 const limit = () => new AppError('payload_too_large', 'libraries.limit');
@@ -73,17 +74,23 @@ export async function prepareLibraryText(
     const thread = worker;
     return await new Promise<LibraryText>((resolve, reject) => {
       const finish = (error?: unknown, result?: LibraryText) => {
-        clearTimeout(timer);
+        stopClock();
         signal?.removeEventListener('abort', abort);
         if (error) reject(error);
         else resolve(result!);
       };
       const abort = () => finish(signal!.reason);
-      const timer = setTimeout(() => finish(limit()), 5000);
-      signal?.addEventListener('abort', abort, { once: true });
-      thread.once('message', (result: LibraryText & { error?: string }) =>
-        finish(result.error ? (result.error === 'libraries.limit' ? limit() : invalid()) : undefined, result),
+      const stopClock = readerDeadline(
+        thread,
+        () => finish(limit()),
+        // Not the file's fault, so this isn't a named refusal, and the indexing job tries again.
+        () => finish(new Error('the library text reader did not start')),
       );
+      signal?.addEventListener('abort', abort, { once: true });
+      thread.on('message', (result: typeof READER_READY | (LibraryText & { error?: string })) => {
+        if (result === READER_READY) return;
+        finish(result.error ? (result.error === 'libraries.limit' ? limit() : invalid()) : undefined, result);
+      });
       thread.once('error', (error: Error & { code?: string }) =>
         finish(error.code === 'ERR_WORKER_OUT_OF_MEMORY' ? limit() : invalid()),
       );

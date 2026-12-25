@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -20,9 +20,9 @@ async function fixture(program: string, check: (url: URL) => Promise<void>) {
 
 it('terminates an actual worker that cannot finish reading its generated file before the deadline', async () => {
   await fixture(
-    "import { workerData } from 'node:worker_threads'; while (workerData.bytes.length) {}",
+    // The program notes when it starts, because a busy machine can take any time to load it.
+    "import { workerData } from 'node:worker_threads'; import { writeFileSync } from 'node:fs'; writeFileSync(new URL('started', import.meta.url), String(Date.now())); while (workerData.bytes.length) {}",
     async (url) => {
-      const start = Date.now();
       const result = await runLimitedWorker(
         url,
         { bytes: Buffer.from('Generated slow file') },
@@ -33,7 +33,7 @@ it('terminates an actual worker that cannot finish reading its generated file be
         code: 'timeout',
         messageKey: 'ingest.extract.timeout',
       });
-      expect(Date.now() - start).toBeLessThan(3000);
+      expect(Date.now() - Number(await readFile(new URL('started', url), 'utf8'))).toBeLessThan(3000);
     },
   );
 });

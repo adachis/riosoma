@@ -1,7 +1,7 @@
 {
   "connector": "motherduck",
-  "version": "0.96.0",
-  "date": "2026-12-11T22:45:30.031Z",
+  "version": "0.96.1",
+  "date": "2026-12-25T00:55:35.402Z",
   "serverVersionTested": "DuckDB v1.5.5",
   "capabilitiesPassed": [
     "describe",

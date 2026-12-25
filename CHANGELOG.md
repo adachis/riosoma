@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+## [0.96.1] - 2026-12-25
+
+Riosoma 0.96.1 is a security and maintenance release.  It updates the web server (Fastify), the SQL Server driver (tedious), and the HTTP client library (axios) because all three had high-severity vulnerabilities.  It also updates other dependencies and fixes a bug where a busy server could refuse small files.  You can update straight from 0.95.0 or any 0.96.0 release, and there aren't any new database migrations since 0.96.0.
+
+### Security and dependencies
+
+- Fastify is now on 5.12.10.  Older versions had an issue (CVE-2026-135218) where anyone who could reach your server could send a request in tiny pieces and use up its memory until it crashed, without signing in.  If your server is reachable from the internet, update soon.  The update also fixes a flaw that could let a request past a sign-in check (CVE-2026-133326).  Riosoma's own sign-in checks aren't written in the way that flaw needs.
+- The SQL Server driver (tedious) is now on 20.6.0.  In older versions, a malicious or compromised SQL Server could send a bad packet size and lock up the connector service talking to it (CVE-2026-150442).  If you're connecting to SQL Server databases you don't control, update soon.
+- axios is now on 1.22.0, which fixes a crash that another vulnerability could trigger in requests that can be canceled (CVE-2026-139876).
+- semver, minimatch, and hono are updated to address lower-severity advisories (CVE-2026-137201 in semver and CVE-2026-154431 in hono).  Riosoma doesn't use the affected part of hono.
+- nodemailer is now on 10.6.10, which fixes several ways an unusual address could send an email to the wrong domain.  Riosoma already refused those addresses.
+- The MySQL, MongoDB, Firebird, SQL Server, Snowflake, ClickHouse, and BigQuery drivers are updated, along with the map, text editor, and document export libraries.
+
+### Fixes
+
+- A busy server is much less likely to say that a small file is too large.  Riosoma gives itself a few seconds to read each file, and that time used to include starting the program that reads it.  So when the server got overloaded, a small document in a knowledge library could fail permanently, and checking or importing a PDF could fail too.  The time now starts when the reading does, and if a library document's reader can't start, Riosoma tries the document again.  If you had a small document fail with a message about limits, upload it again.
+
 ## [0.96.0] - 2026-12-13
 
 Riosoma 0.96.0 has everything from 0.96.0-rc.1 and 0.96.0-rc.2 (listed below).  It also includes the fixes that came out of re-certifying every connector against live services.  Databricks and Airtable sources are also certified for the first time.  You can update straight from 0.95.0, 0.96.0-rc.1, or 0.96.0-rc.2.  If you're coming from 0.95.0, the app will run the database changes on startup (migrations 0151 to 0157).  There are no new migrations since the release candidates.

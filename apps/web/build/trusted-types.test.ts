@@ -16,7 +16,6 @@ const parse = (source: string) =>
 
 describe('dependency Trusted Types adapter', () => {
   for (const name of [
-    '@react-aria/live-announcer',
     '@tiptap/core',
     'prosemirror-view',
     'maplibre-gl/dist/maplibre-gl.mjs',
@@ -24,23 +23,27 @@ describe('dependency Trusted Types adapter', () => {
     'zrender/lib/canvas/Painter.js',
   ]) {
     it(`adapts the installed ${name} sinks`, () => {
-      const id =
-        name === '@react-aria/live-announcer'
-          ? createRequire(
-              createRequire(require.resolve('react-aria-components')).resolve('react-aria/package.json'),
-            ).resolve('./dist/private/live-announcer/LiveAnnouncer.mjs')
-          : require.resolve(name);
+      const id = require.resolve(name);
       const source = readFileSync(id, 'utf8');
       const adapted = adaptTrustedTypes(source, id, parse);
       expect(adapted?.code).toContain(
-        name === '@react-aria/live-announcer' || name === 'zrender/lib/canvas/Painter.js'
-          ? '.replaceChildren()'
-          : '__rioHTML(',
+        name === 'zrender/lib/canvas/Painter.js' ? '.replaceChildren()' : '__rioHTML(',
       );
       expect(adapted?.code).not.toContain('createPolicy("ProseMirrorClipboard"');
       expect(() => parse(adapted!.code)).not.toThrow();
     });
   }
+  it('accepts the installed live announcer with native clears', () => {
+    const id = createRequire(
+      createRequire(require.resolve('react-aria-components')).resolve('react-aria/package.json'),
+    ).resolve('./dist/private/live-announcer/LiveAnnouncer.mjs');
+    const source = readFileSync(id, 'utf8');
+    expect(source).toContain('this.assertiveLog.replaceChildren()');
+    expect(source).toContain('this.politeLog.replaceChildren()');
+    expect(adaptTrustedTypes(source, id, parse)).toBeUndefined();
+    expect(unadaptedSinks(source, id, parse)).toEqual([]);
+  });
+
   it('adapts minified workers and all HTML parser argument positions', () => {
     const adapted = adaptTrustedTypes(
       'a.innerHTML=x,b.outerHTML=y;c.insertAdjacentHTML("beforeend",z);d.parseFromString(h,"text/html");r.createContextualFragment(f);new Worker(u);new SharedWorker(v);',
@@ -76,6 +79,8 @@ describe('bundle Trusted Types guard', () => {
     const source = "this.assertiveLog.innerHTML = ''; this.politeLog.innerHTML = message;";
     expect(unadaptedSinks(source, id, parse)).toHaveLength(2);
     const adapted = adaptTrustedTypes(source, id, parse)!.code;
+    expect(adapted).toContain('this.assertiveLog.replaceChildren()');
+    expect(adapted).toContain('this.politeLog.innerHTML = __rioHTML(message)');
     expect(unadaptedSinks(adapted, id, parse)).toEqual([]);
   });
 

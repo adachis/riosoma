@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '../accessibility';
-import { downloadNamedBlob, expectSuggestedFilename } from '../downloads';
+import { downloadNamedBlob } from '../downloads';
 import { createDatabase, openTable, signIn } from '../helpers';
 
 /** A view downloads from its menu as a CSV file or an Excel workbook, named for the table and view. */
@@ -48,7 +48,7 @@ test('the browser suggests the exact filename for a blob and an HTTP attachment'
     await expect(blob).toHaveAttribute('download', name);
     for (const link of [blob, page.getByRole('link', { name: 'Attachment' })]) {
       const [file] = await Promise.all([page.waitForEvent('download'), link.click()]);
-      expectSuggestedFilename(file, name);
+      expect(file.suggestedFilename()).toBe(name);
       expect(readFileSync((await file.path())!, 'utf8')).toBe('A,B\n');
     }
   } finally {

@@ -1,6 +1,6 @@
 {
   "name": "@riosoma/icons",
-  "version": "0.96.0",
+  "version": "0.96.1",
   "private": true,
   "type": "module",
   "sideEffects": [
@@ -21,7 +21,7 @@
     "@fortawesome/fontawesome-common-types": "7.3.1"
   },
   "devDependencies": {
-    "@types/react": "19.3.3",
-    "vite": "8.4.0"
+    "@types/react": "19.3.4",
+    "vite": "8.4.4"
   }
 }

@@ -84,7 +84,8 @@ test('org charts navigate, reparent with undo, retain deep links, and share read
   await page.getByRole('searchbox', { name: 'Find a record' }).fill('Developer');
   await page.getByRole('searchbox', { name: 'Find a record' }).press('Enter');
   await expect(page.getByRole('searchbox', { name: 'Find a record' })).toBeFocused();
-  await expect.poll(() => new URL(page.url()).searchParams.get('org')).toContain('Developer');
+  // The search text reaches the address before the chart moves, so wait for the found record itself.
+  await expect.poll(() => new URL(page.url()).searchParams.get('org')).toContain(table.records[1]!);
   const centered = page.url();
   await page.reload();
   await expect(card('Developer')).toHaveAttribute('aria-selected', 'true');
@@ -166,9 +167,15 @@ test('org charts navigate, reparent with undo, retain deep links, and share read
     const child = publicTree.getByRole('treeitem', { name: labelName('Developer') });
     await expect(child).toBeFocused();
     await expect(child).toHaveAttribute('aria-level', '2');
-    await expect.poll(() => new URL(publicPage.url()).searchParams.get('org')).toContain('Developer');
-    const sharedAddress = publicPage.url();
+    // A shared chart's record IDs aren't the ones created above, so compare the address with the camera.
     const transform = await publicTree.locator(':scope > g').getAttribute('transform');
+    await expect
+      .poll(() => {
+        const camera = JSON.parse(new URL(publicPage.url()).searchParams.get('org') ?? '{}');
+        return `translate(${camera.x} ${camera.y}) scale(${camera.zoom})`;
+      })
+      .toBe(transform);
+    const sharedAddress = publicPage.url();
     await publicPage.reload();
     await expect(child).toHaveAttribute('aria-selected', 'true');
     await expect(publicTree.locator(':scope > g')).toHaveAttribute('transform', transform!);

@@ -1,7 +1,7 @@
 {
   "connector": "influxdb",
-  "version": "0.96.0",
-  "date": "2026-12-11T22:56:48.933Z",
+  "version": "0.96.1",
+  "date": "2026-12-25T00:47:27.355Z",
   "serverVersionTested": "influxdb 3.11.5",
   "capabilitiesPassed": [
     "describe",

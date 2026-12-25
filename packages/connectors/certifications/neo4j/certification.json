@@ -1,7 +1,7 @@
 {
   "connector": "neo4j",
-  "version": "0.96.0",
-  "date": "2026-12-11T22:55:22.267Z",
+  "version": "0.96.1",
+  "date": "2026-12-25T00:43:56.311Z",
   "serverVersionTested": "neo4j 5.26.31",
   "capabilitiesPassed": [
     "describe",

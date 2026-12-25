@@ -249,8 +249,14 @@ it('marks a mismatch without naming a correct value, blocks confirmation, and re
   const selected = await checks(draft);
   const check = selected.checks.find((check) => check.field === 'amount')!;
   const mismatched = await answer(draft, check, 'wrong');
-  expect(mismatched).toMatchObject({ passed: false, needsCorrection: true });
-  expect(JSON.stringify(mismatched)).not.toContain('1200');
+  // The exact answer leaves no field that could name the right value.
+  expect(mismatched).toEqual({
+    passed: false,
+    checkId: check.id,
+    revision: expect.any(Number),
+    messageId: 'ingest.drafts.mismatch',
+    needsCorrection: true,
+  });
   const marked = await read(draft.tableId, draft.id);
   expect(marked.markedRowCount).toBe(1);
   expect(marked.mismatches).toEqual([expect.objectContaining({ answer: 'wrong', current: 1200.5 })]);

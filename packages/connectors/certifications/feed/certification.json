@@ -1,7 +1,7 @@
 {
   "connector": "feed",
-  "version": "0.96.0",
-  "date": "2026-12-11T22:25:29.447Z",
+  "version": "0.96.1",
+  "date": "2026-12-25T00:00:16.417Z",
   "serverVersionTested": "Riosoma-Test-Fleet/1.0",
   "capabilitiesPassed": [
     "describe",

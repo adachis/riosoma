@@ -10,7 +10,7 @@ import {
 } from '../accessibility';
 import { base } from '../base';
 import { asOwner, captureOwnerTheme, createDatabase, newId } from '../helpers';
-import { labelName, offlineMap, OWNER, signIn, visit } from '../helpers';
+import { labelName, offlineMap, OWNER, phoneModeForClicks, signIn, visit } from '../helpers';
 /**
  * An accessibility and phone layout pass over the app's screens, each opened with records of its
  * own.  Every screen gets axe's WCAG 2.1 AA rules at desktop width and at 375 by 812, and at phone
@@ -673,7 +673,11 @@ test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
 
 for (const size of SIZES) {
   test.describe(`at ${size.name} width`, () => {
-    test.use({ viewport: size.viewport, isMobile: size.phone, hasTouch: size.phone });
+    test.use({
+      viewport: size.viewport,
+      isMobile: size.phone ? phoneModeForClicks : false,
+      hasTouch: size.phone,
+    });
 
     test('the sign-in page, a public form, and a shared view', async ({ page }) => {
       await visit(page, `${base()}/sign-in`);
@@ -891,7 +895,7 @@ for (const size of SIZES) {
 
 test.describe('on a phone', () => {
   const phone = SIZES[1];
-  test.use({ viewport: phone.viewport, isMobile: true, hasTouch: true });
+  test.use({ viewport: phone.viewport, isMobile: phoneModeForClicks, hasTouch: true });
 
   test('the grid, the view switcher, and a kanban are comfortable to use by touch', async ({
     page,

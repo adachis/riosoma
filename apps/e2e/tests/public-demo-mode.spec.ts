@@ -1,10 +1,5 @@
 import { expect, test, type Page } from '../accessibility';
-import {
-  isSelectReport,
-  policyViolations,
-  selectConsoleError,
-  type PolicyReport,
-} from '../policy-violations';
+import { policyViolations } from '../policy-violations';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { resolve } from 'node:path';
@@ -119,27 +114,6 @@ function browserFailures(page: Page) {
       refusals.push(`${response.status()} ${response.url()}`);
   });
   return { errors, refusals };
-}
-
-function expectOnlyWebKitSelectReports(
-  errors: ReturnType<typeof browserFailures>['errors'],
-  reports: PolicyReport[],
-  url: string,
-) {
-  const assetPath = `${new URL(url).origin}/assets/`;
-  expect(
-    reports.filter(
-      (report) =>
-        !isSelectReport(report) ||
-        report.documentURL !== url ||
-        !report.source.startsWith(assetPath) ||
-        !report.source.endsWith('.js') ||
-        (report.target !== 'SELECT' && report.target !== '#document'),
-    ),
-  ).toEqual([]);
-  expect(errors).toEqual(reports.map(() => selectConsoleError(url)));
-  errors.length = 0;
-  reports.length = 0;
 }
 
 test.describe('Editor demo interactions', () => {
@@ -336,10 +310,7 @@ for (const role of ['reader', 'editor', 'creator', 'owner'] as const) {
     test.beforeEach(() => startDemo(role));
     test.afterEach(stopDemo);
     for (const width of [1280, 390]) {
-      test(`${role} demo tour opens without refused requests at ${width}px`, async ({
-        page,
-        browserName,
-      }) => {
+      test(`${role} demo tour opens without refused requests at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
         const { errors, refusals } = browserFailures(page);
         const { violations } = await policyViolations(page.context());
@@ -383,14 +354,8 @@ for (const role of ['reader', 'editor', 'creator', 'owner'] as const) {
               );
               await expect(request.getByRole('textbox', { name: 'Email address' })).toBeVisible();
               await page.waitForLoadState('networkidle');
-              // WebKit commit 5949381 fixes the native <select> slot attribute reported here.
-              // Pair each enforcement report with a console error inside this dialog's opening.
-              if (browserName === 'webkit') {
-                expectOnlyWebKitSelectReports(errors, violations, page.url());
-              } else {
-                expect(errors).toEqual([]);
-                expect(violations).toEqual([]);
-              }
+              expect(errors).toEqual([]);
+              expect(violations).toEqual([]);
               expect(refusals).toEqual([]);
               await request.getByRole('button', { name: 'Close', exact: true }).click();
             }
@@ -417,13 +382,8 @@ for (const role of ['reader', 'editor', 'creator', 'owner'] as const) {
         const share = page.getByRole('dialog', { name: /^Share / });
         await expect(share).toBeVisible();
         await page.waitForLoadState('networkidle');
-        // ShareDialog's RoleSelect creates the same native control for owners.
-        if (browserName === 'webkit' && role === 'owner') {
-          expectOnlyWebKitSelectReports(errors, violations, page.url());
-        } else {
-          expect(errors).toEqual([]);
-          expect(violations).toEqual([]);
-        }
+        expect(errors).toEqual([]);
+        expect(violations).toEqual([]);
         expect(refusals).toEqual([]);
         await share.getByRole('button', { name: 'Close', exact: true }).click();
         await page.getByRole('button', { name: /^Search (?:⌘K|Ctrl\+K)$/ }).click();

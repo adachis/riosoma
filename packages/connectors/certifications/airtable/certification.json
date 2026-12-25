@@ -1,7 +1,7 @@
 {
   "connector": "airtable",
-  "version": "0.96.0",
-  "date": "2026-12-11T22:30:51.963Z",
+  "version": "0.96.1",
+  "date": "2026-12-25T00:31:14.621Z",
   "serverVersionTested": "Airtable API v0",
   "capabilitiesPassed": [
     "describe",

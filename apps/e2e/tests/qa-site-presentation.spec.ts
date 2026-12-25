@@ -7,7 +7,16 @@ import { base } from '../base';
 import { startStack } from '../stack';
 import { expectVideoFrames } from '../video-frames';
 import { recordMediaRecovery, attachMediaRecovery } from '../media-recovery';
-import { labelName, asOwner, createDatabase, newId, runCommands, signIn, visit } from '../helpers';
+import {
+  labelName,
+  asOwner,
+  createDatabase,
+  isSkippedPageFade,
+  newId,
+  runCommands,
+  signIn,
+  visit,
+} from '../helpers';
 
 const load = createRequire(new URL('../../server/package.json', import.meta.url));
 const sharp = load('sharp') as (input: Buffer) => { png(): { toBuffer(): Promise<Buffer> } };
@@ -958,7 +967,7 @@ for (const width of [390, 1280])
         const site = await visitor.newPage();
         const violations: string[] = [];
         site.on('console', (message) => {
-          if (message.type() === 'error') violations.push(message.text());
+          if (message.type() === 'error' && !isSkippedPageFade(message)) violations.push(message.text());
         });
         await visit(site, `${base()}/sites/${slug}/home`);
         await site.waitForLoadState('load');

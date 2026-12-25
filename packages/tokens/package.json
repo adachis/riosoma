@@ -1,6 +1,6 @@
 {
   "name": "@riosoma/tokens",
-  "version": "0.96.0",
+  "version": "0.96.1",
   "private": true,
   "type": "module",
   "sideEffects": [
@@ -17,6 +17,6 @@
   },
   "dependencies": {},
   "devDependencies": {
-    "vite": "8.4.0"
+    "vite": "8.4.4"
   }
 }

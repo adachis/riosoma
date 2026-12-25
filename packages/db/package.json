@@ -1,6 +1,6 @@
 {
   "name": "@riosoma/db",
-  "version": "0.96.0",
+  "version": "0.96.1",
   "private": true,
   "type": "module",
   "exports": {
@@ -21,10 +21,10 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@aws-sdk/rds-signer": "3.1181.0",
+    "@aws-sdk/rds-signer": "3.1192.0",
     "@azure/identity": "4.14.1",
     "@riosoma/contracts": "workspace:*",
-    "google-auth-library": "11.3.4",
+    "google-auth-library": "11.4.1",
     "pg": "8.23.1",
     "ssh2": "1.17.0"
   },

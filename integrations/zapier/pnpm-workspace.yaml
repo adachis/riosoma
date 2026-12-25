@@ -7,6 +7,8 @@ packages:
 # 4.0.6, a patch release.
 overrides:
   form-data: 4.0.6
+  # GHSA-rfgr-cjwv-66j6: remove once zapier-platform-core requires semver 7.8.6 or later.
+  semver: 7.8.6
 
 # Newly published versions wait three days, as in Riosoma's workspace.  See
 # docs/developer/dependencies.md for letting one urgent security fix through early.

@@ -108,12 +108,20 @@ describe.skipIf(!url)('druid against a real cluster', () => {
         throw new Error(`the ingestion ended ${status.status.status}: ${status.status.errorMsg ?? ''}`);
       await wait(2_000);
     }
-    // Segments take a moment to load after the task, and a query counts only the loaded ones.
+    // Segments take a moment to load after the task, and a query counts only the loaded ones.  The
+    // system tables learn each segment's rows later still, and the connector's estimates come from them.
+    const count = async (query: string) => {
+      const counted = (await call('POST', '/druid/v2/sql', { query }).catch(() => [])) as Array<{
+        rows: number | null;
+      }>;
+      return Number(counted[0]?.rows ?? 0);
+    };
     for (let tries = 0; ; tries++) {
-      const counted = (await call('POST', '/druid/v2/sql', {
-        query: `SELECT COUNT(*) AS "rows" FROM "${datasource}"`,
-      }).catch(() => [])) as Array<{ rows: number }>;
-      if (counted[0]?.rows === 13) break;
+      const loaded = await count(`SELECT COUNT(*) AS "rows" FROM "${datasource}"`);
+      const listed = await count(
+        `SELECT SUM("num_rows") AS "rows" FROM sys.segments WHERE "is_active" = 1 AND "datasource" = '${datasource}'`,
+      );
+      if (loaded === 13 && listed === 13) break;
       if (tries > 60) throw new Error('the datasource never loaded');
       await wait(2_000);
     }

@@ -22,27 +22,8 @@ RUN node tools/font_license_gate.cjs && node tools/release/stage-themes.mjs them
 
 # IBM's client loads these libraries at runtime.  Keep their Debian release aligned with distroless.
 FROM mirror.gcr.io/library/debian:13-slim@sha256:a99cfc517144bc59b1978475ec53b46ecabec7e43635402ee5b77cc54cd1b20a AS driver-libraries
-# Distroless lags Debian security for zlib and OpenSSL.  Each package in the overlay list is copied
-# over the runtime with its dpkg record, so scanners see the patched version.  Drop a package from
-# the list once the pinned distroless digest ships at least the version beside it.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      -o 'Dpkg::Options::=--path-include=/usr/share/doc/zlib1g/*' \
-      -o 'Dpkg::Options::=--path-include=/usr/share/doc/libssl3t64/*' \
-      -o 'Dpkg::Options::=--path-include=/usr/share/lintian/overrides/libssl3t64' \
-      libxml2 libpam0g libcrypt1 libaudit1 libeconf0 libcap-ng0 liblzma5 zlib1g libssl3t64 \
- && arch=$(dpkg --print-architecture) \
- && mkdir -p /out/overlay/var/lib/dpkg/status.d \
- && for overlay in 'zlib1g 1:1.3.dfsg+really1.3.1-1+deb13u1' 'libssl3t64 3.5.10-1~deb13u1'; do \
-      set -- $overlay \
-      && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "$1")" ge "$2" \
-      && md5sum -c "/var/lib/dpkg/info/$1:$arch.md5sums" \
-      && dpkg-query -L "$1" | while IFS= read -r file; do \
-           if [ -f "$file" ] || [ -L "$file" ]; then cp -a --parents "$file" /out/overlay/; fi; \
-         done \
-      && dpkg-query -s "$1" > "/out/overlay/var/lib/dpkg/status.d/$1" \
-      && cp "/var/lib/dpkg/info/$1:$arch.md5sums" "/out/overlay/var/lib/dpkg/status.d/$1.md5sums" \
-      || exit 1; \
-    done \
+      libxml2 libpam0g libcrypt1 libaudit1 libeconf0 libcap-ng0 liblzma5 zlib1g \
  && mkdir -p /out/lib \
  && for library in libxml2.so.2 libpam.so.0 libcrypt.so.1 libaudit.so.1 libeconf.so.0 libcap-ng.so.0 liblzma.so.5 libz.so.1; do \
       location=$(find /usr/lib -name "$library" -print -quit); test -n "$location"; cp -L "$location" /out/lib/; \
@@ -52,7 +33,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Databricks, ClickHouse, and MongoDB, behind a small API only the server calls.  It keeps no shell,
 # package manager, or system tools either, and publishes no port of its own.
 FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:5fdb66b60fd1637afb585b529db7d4a3c58df77d6deecae93e6fb918844497fe AS connectors
-ARG RIOSOMA_VERSION=0.96.0
+ARG RIOSOMA_VERSION=0.96.1
 # The token comes from the file the server writes into storage both mount, unless it's set outright.
 ENV NODE_ENV=production \
     RIOSOMA_VERSION=${RIOSOMA_VERSION} \
@@ -60,7 +41,6 @@ ENV NODE_ENV=production \
     RIOSOMA_CONNECTOR_SERVICE_PORT=8091 \
     RIOSOMA_CONNECTOR_SERVICE_TOKEN_FILE=/connector-token/token
 WORKDIR /app/connectors
-COPY --from=driver-libraries /out/overlay/ /
 COPY --from=build --chown=nonroot:nonroot /out/connectors /app/connectors
 COPY --from=build --chown=nonroot:nonroot /out/connector-token /connector-token
 USER nonroot
@@ -72,7 +52,7 @@ CMD ["dist/main.js"]
 # The runtime keeps no shell, package manager, or system tools.
 FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:5fdb66b60fd1637afb585b529db7d4a3c58df77d6deecae93e6fb918844497fe AS runtime
 # The release this image was built from, reported by /healthz.
-ARG RIOSOMA_VERSION=0.96.0
+ARG RIOSOMA_VERSION=0.96.1
 # The connector service image built with this one, by digest, which the one-click updater reads to
 # update the connector service along with Riosoma.  Empty in a local build.
 ARG RIOSOMA_CONNECTORS_DIGEST=
@@ -85,7 +65,6 @@ ENV NODE_ENV=production \
     RIOSOMA_PORT=8080
 WORKDIR /app/server
 COPY --from=driver-libraries /out/lib/ /usr/lib/
-COPY --from=driver-libraries /out/overlay/ /
 COPY --from=build --chown=nonroot:nonroot /out/server /app/server
 COPY --from=build --chown=nonroot:nonroot /src/apps/web/dist /app/web
 COPY --from=build --chown=nonroot:nonroot /out/themes /app/themes

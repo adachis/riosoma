@@ -30,7 +30,7 @@ export const safeConstructions: SafeConstruction[] = [
   },
   {
     module: '/node_modules/dompurify/dist/purify.es.mjs',
-    sha256: '5e8c53cd086a012531fc754ee6a7ad7a02e8a06fc4dadd805b912e128c3f6c58',
+    sha256: '28fc777156fb3fcd565e6cd6521743b8928191517ea795c8a86913bfd1c8b8d7',
     sinks: ['dynamic setAttribute', 'innerHTML', 'parseFromString'],
     reason:
       'The private rio-sanitizer capability supplies dirtyPayload and emptyHTML to the inert parser.  Attribute writes pass DOMPurify checks, including its Trusted Types attribute conversion.  Only the central sanitizer supplies that private capability.',
@@ -100,7 +100,7 @@ export const safeConstructions: SafeConstruction[] = [
   },
   {
     module: '/node_modules/maplibre-gl/dist/maplibre-gl.mjs',
-    sha256: 'd87aaccc3363444c84c4b0d5ffd9a9af6cdfe4ec1325ec263685427848f14c47',
+    sha256: '0557999aed4fba4a0dfb5654ee96c26c696bbe8ccfd95fd0577ff1ea9dd10458',
     sinks: ['possible script.src', 'possible script.text'],
     reason:
       'The src receiver is the media source element created by the video loader.  The text fields belong to formatted labels, glyph runs, collision boxes, and style expressions, not script elements.',
@@ -135,7 +135,7 @@ export const safeConstructions: SafeConstruction[] = [
   },
   {
     module: '/node_modules/marked/lib/marked.esm.js',
-    sha256: '4d2d824f3035e79b6887380d88c6c9ca0958215d1f4f6c053c562d60babc7172',
+    sha256: '04084ba8bdd3c68a4aa98b15159f931efa5177cfc2347e9924eda880c174fe8f',
     sinks: ['possible script.src', 'possible script.text'],
     reason:
       'The text and src fields belong to markdown tokens and the inline lexer queue.  This module tokenizes strings without constructing DOM elements.',
@@ -163,7 +163,7 @@ export const safeConstructions: SafeConstruction[] = [
   },
   {
     module: '/node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs',
-    sha256: '159cb02b80cd4a34fd595a64ff46eb1a6750ed028a5f288954113bd90156a443',
+    sha256: '309bf825150d4f1785d2517fa52e31d200a3623998cb9f36a93e400edef530fd',
     sinks: ['possible script.text'],
     reason:
       'The text fields belong to formatted labels, glyph runs, and style expressions in a DOM-free worker.  Remote script evaluation is removed by the adapter.',

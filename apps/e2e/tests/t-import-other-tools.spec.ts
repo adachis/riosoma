@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '../accessibility';
 import { base } from '../base';
-import { signIn } from '../helpers';
+import { phoneModeForClicks, signIn } from '../helpers';
 
 /**
  * Bringing a whole database across from Teable or SeaTable: the choice in the import menu and the
@@ -89,7 +89,7 @@ test('the palette offers both, and the menu works from the keyboard', async ({ p
 });
 
 test.describe('on a phone', () => {
-  test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  test.use({ viewport: { width: 375, height: 812 }, isMobile: phoneModeForClicks, hasTouch: true });
 
   test('the dialog fits the screen and reaches its buttons', async ({ page }) => {
     await signIn(page);

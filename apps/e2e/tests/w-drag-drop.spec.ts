@@ -1,7 +1,15 @@
 import { openNewField } from '../grid-fields';
 import { releaseDrag } from '../drag-release';
 import { expect, test, type BrowserContext, type JSHandle, type Locator, type Page } from '../accessibility';
-import { asOwner, createDatabase, openTable, runCommands, signIn, visit } from '../helpers';
+import {
+  asOwner,
+  createDatabase,
+  openTable,
+  phoneModeForClicks,
+  runCommands,
+  signIn,
+  visit,
+} from '../helpers';
 
 test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
 
@@ -312,7 +320,7 @@ test('picks up a sort with the keyboard, previews, cancels, and drops once', asy
 });
 
 test.describe('phone touch', () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: phoneModeForClicks });
   for (const side of ['below', 'left', 'right'] as const) {
     test(`cancels a touch release ${side === 'below' ? side : `${side} of`} a scrolled overflowing filter panel`, async ({
       page,
@@ -664,7 +672,7 @@ test('reorders after a pen hold while ordinary contact can scroll', async ({ pag
 
 for (const theme of ['nature', 'system-7'])
   test.describe(theme === 'nature' ? 'phone filter touch' : 'phone filter touch in System 7', () => {
-    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: phoneModeForClicks });
     test.beforeEach(async ({ page }) => {
       await page.route('**/api/auth/session', async (route) => {
         const response = await route.fetch();

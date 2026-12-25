@@ -87,9 +87,26 @@ it('holds PDF inspection at its deadline and terminates the worker', async () =>
   vi.useFakeTimers();
   const pending = builtInFileChecks({ bytes });
   expect(state.workers).toHaveLength(1);
+  state.workers[0]!.emit('message', 'ready');
   await vi.advanceTimersByTimeAsync(5000);
   expect(await pending).toMatchObject({ state: 'held', reason: 'files.checks.inspectionLimit' });
   expect(state.workers[0]!.terminate).toHaveBeenCalledOnce();
+});
+
+it('counts only the time a PDF reader spends on the file, and still ends one that never starts', async () => {
+  const bytes = await source();
+  vi.useFakeTimers();
+  const late = builtInFileChecks({ bytes });
+  await vi.advanceTimersByTimeAsync(20_000);
+  state.workers[0]!.emit('message', 'ready');
+  await vi.advanceTimersByTimeAsync(4_999);
+  state.workers[0]!.emit('message', { encrypted: false, activeContent: false });
+  expect(await late).toMatchObject({ state: 'safe' });
+  const never = builtInFileChecks({ bytes });
+  await vi.advanceTimersByTimeAsync(30_000);
+  expect(await never).toMatchObject({ state: 'held', reason: 'files.checks.inspectionLimit' });
+  expect(state.workers[1]!.terminate).toHaveBeenCalledOnce();
+  expect(vi.getTimerCount()).toBe(0);
 });
 
 it.each(['infected', 'unavailable', 'unapproved'] as const)(

@@ -1,4 +1,5 @@
 import { fork, type ChildProcess } from 'node:child_process';
+import { READER_START_MS } from '../../data/reader-deadline.js';
 import { failed, LIMITS, type ExtractionResult } from './types.js';
 
 export interface WorkerLimits {
@@ -12,7 +13,9 @@ export interface WorkerRequest {
   memoryBytes: number;
 }
 
-export type WorkerHostMessage = { kind: 'ready' } | { kind: 'result'; result: ExtractionResult };
+/** `ready` means the host can take its request, and `reading` means the reader is about to open the file. */
+export type WorkerHostMessage =
+  { kind: 'ready' } | { kind: 'reading' } | { kind: 'result'; result: ExtractionResult };
 
 /** The deadline belongs to the parent, so even a parser that blocks its event loop is terminated. */
 export async function runLimitedWorker(
@@ -58,7 +61,9 @@ export async function runLimitedWorker(
         clearTimeout(timer);
         resolve(result);
       };
-      const timer = setTimeout(() => finish(failed('timeout')), milliseconds);
+      const expired = () => finish(failed('timeout'));
+      // Starting a process and a thread says nothing about the file, so that time is counted apart.
+      let timer = setTimeout(expired, READER_START_MS);
       host.on('message', (message: WorkerHostMessage) => {
         if (settled) return;
         if (message.kind === 'ready') {
@@ -66,6 +71,9 @@ export async function runLimitedWorker(
           host.send(request, (error) => {
             if (error) finish(failed('worker-died'));
           });
+        } else if (message.kind === 'reading') {
+          clearTimeout(timer);
+          timer = setTimeout(expired, milliseconds);
         } else finish(message.result);
       });
       host.once('error', () => finish(failed('worker-died')));

@@ -38,14 +38,18 @@ export function relationalFixture(
     ...(options.serverSecrets === false ? {} : { serverSecrets: [['server', 'secret', '79461'].join('-')] }),
     timeoutMs: 1_000,
   };
-  let stopped = false;
+  let open = 0;
+  let begun = false;
   let closed = Promise.resolve();
   let onClose: () => void = () => undefined;
   const requests: string[] = [];
-  const direct = makeConnector(kind, async (ctx) => {
+  const made = makeConnector(kind, async (ctx) => {
+    let ended = false;
+    open += 1;
     const session: Session = {
       close: async () => {
-        stopped = true;
+        if (!ended) open -= 1;
+        ended = true;
         onClose();
       },
       version: async () => 'fixture-1',
@@ -75,6 +79,18 @@ export function relationalFixture(
     };
     return session;
   });
+  const direct: Connector = {
+    ...made,
+    listObjects: async (ctx) => {
+      begun = true;
+      try {
+        return await made.listObjects(ctx);
+      } finally {
+        // A deadline that passes before the session opens leaves nothing to close.
+        if (open === 0) onClose();
+      }
+    },
+  };
   const connector = options.through ? options.through(direct) : direct;
   const probe = (text: string) => async (ctx: ConnectorContext) => {
     requests.length = 0;
@@ -111,7 +127,7 @@ export function relationalFixture(
     failure: (ctx) =>
       connector.describe(ctx, { kind: 'object', object: { schema: 'fixture', name: 'missing' } }),
     timeout: async (ctx) => {
-      stopped = false;
+      begun = false;
       closed = new Promise<void>((resolve) => {
         onClose = resolve;
       });
@@ -119,11 +135,12 @@ export function relationalFixture(
         return await connector.listObjects(ctx);
       } finally {
         // The service observes a closed socket after the proxy reports its timeout.  Include that
-        // cleanup in the probe's duration, under the contract's existing limit.
-        await closed;
+        // cleanup in the probe's duration, under the contract's existing limit.  A call that gave up
+        // before it reached the connector has no cleanup to wait for.
+        if (begun) await closed;
       }
     },
-    stopped: () => stopped,
+    stopped: () => open === 0,
     executions: () => requests.filter((text) => text.includes('SELECT 1; SELECT 2')),
   };
 }

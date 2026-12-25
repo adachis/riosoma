@@ -8,6 +8,7 @@ import { startServer, type ServerFixture, type SignedIn } from '../test/fixture.
 import * as outbound from '../automations/outbound.js';
 import { eicar, standIn, unreachableScanner } from './files/scan-test-support.js';
 import { indexLibraryNext, LIBRARY_INDEX_LIMITS, stopLibraryIndexRuns } from './library-index.js';
+import * as deadline from './reader-deadline.js';
 
 let kit: TestPostgres;
 let server: ServerFixture;
@@ -1255,6 +1256,29 @@ it('resumes a job a stopped server left behind and fails one that keeps stopping
     errorKey: 'libraries.indexFailed',
   });
   expect(await jobs()).toEqual([]);
+});
+
+it('tries a document again when its reader never started', async () => {
+  const libraryId = await library({ kind: 'personal' });
+  const { documentId } = await document(libraryId, undefined, server.owner, randomUUID(), false);
+  // The reader itself is real.  Only its start clock runs out at once instead of after 30 seconds.
+  const clock = vi
+    .spyOn(deadline, 'readerDeadline')
+    .mockImplementationOnce((_reader, _expired, unstarted) => {
+      setImmediate(unstarted!);
+      return () => undefined;
+    });
+  await indexLibraryNext(server.app);
+  expect(clock).toHaveBeenCalledOnce();
+  expect(await listed(libraryId)).toMatchObject([{ id: documentId, status: 'indexing' }]);
+  expect(await jobs()).toMatchObject([{ document_id: documentId, attempts: 1, lease_token: null }]);
+  await query(
+    server.pool,
+    sql`UPDATE ${ident(server.schemas.app, 'knowledge_index_jobs')}
+    SET lease_at = clock_timestamp() - interval '1 second' WHERE document_id = ${documentId}`,
+  );
+  await settle();
+  expect(await listed(libraryId)).toMatchObject([{ id: documentId, status: 'ready' }]);
 });
 
 /**

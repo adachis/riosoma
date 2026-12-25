@@ -1,9 +1,11 @@
 import { randomBytes } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import type { SessionInfo } from '../../packages/contracts/src/auth.js';
 import {
   expect,
   request,
   type BrowserContext,
+  type ConsoleMessage,
   type Locator,
   type Page,
   type Request,
@@ -62,6 +64,60 @@ export async function ensureOwner(): Promise<void> {
 }
 
 /**
+ * Whether a message is Firefox 162 saying it skipped the fade between two published pages.
+ * Playwright's build counts the new document as hidden while it opens, so it logs this for any page
+ * with `@view-transition`, and the page itself works.
+ */
+export function isSkippedPageFade(message: ConsoleMessage): boolean {
+  return (
+    message.text() ===
+    '[JavaScript Error: "InvalidStateError: Skipped ViewTransition due to document being hidden"]'
+  );
+}
+
+/** Runs in the page: whether the document that replaced `identity` is ready for its screen's controls. */
+function hasArrived({
+  identity,
+  waitForAppLoaded,
+}: {
+  identity: Awaited<ReturnType<typeof documentIdentity>>;
+  waitForAppLoaded: boolean;
+}): boolean {
+  const root = document.getElementById('root');
+  // An interactive document can still be loading route modules or the database schema.
+  // Wait for the app's page loading states before starting the caller's control assertions.
+  // Published sites are rendered on the server and have no app root to wait for.
+  return (
+    Reflect.get(document, Symbol.for('rio.accessibility.document')) !== identity &&
+    document.readyState !== 'loading' &&
+    (!waitForAppLoaded ||
+      !root ||
+      // The built HTML puts a hidden recovery screen here before React mounts.
+      // It is not app content and cannot establish that the route has started loading.
+      ([...root.children].some((child) => child.id !== 'rio-startup-error') &&
+        !root.querySelector(
+          '.rio-feature-loading--page[aria-busy="true"], .rio-database-screen[aria-busy="true"]',
+        )))
+  );
+}
+
+/** A question the old document can't answer because it is being replaced.  Any other failure is real. */
+function leavingDocument(error: unknown): false {
+  if (String(error).includes('Execution context was destroyed')) return false;
+  throw error;
+}
+
+/**
+ * Phone mode for a test that presses with the mouse, for `test.use`.  Firefox drops the pointer events of
+ * a mouse click there, so such a test keeps the touch screen and the phone's width without it.  A test
+ * that taps, as a person does, runs in phone mode in every browser.
+ */
+export const phoneModeForClicks = (
+  { browserName }: { browserName: string },
+  use: (isMobile: boolean) => Promise<void>,
+): Promise<void> => use(browserName !== 'firefox');
+
+/**
  * Callers wait for their screen's controls after a full-document visit.  Tests that hold a boot
  * request to inspect a loading state can opt out of app readiness while still waiting for the
  * replacement document.
@@ -71,7 +127,8 @@ export async function visit(
   url: string,
   { waitForAppLoaded = true }: { waitForAppLoaded?: boolean } = {},
 ): Promise<void> {
-  const chromium = page.context().browser()?.browserType().name() === 'chromium';
+  const browserName = page.context().browser()?.browserType().name();
+  const chromium = browserName === 'chromium';
   const origin = chromium ? new URL(url, page.url()).origin : undefined;
   for (let attempt = 0; attempt < 2; attempt++) {
     const previous = await documentIdentity(page);
@@ -88,33 +145,25 @@ export async function visit(
     // Revisit once for that interruption; other failures retain their existing behavior.
     if (chromium) page.on('requestfailed', requestFailed);
     try {
-      if (page.context().browser()?.browserType().name() === 'firefox') {
+      if (browserName === 'firefox') {
         // Firefox's navigation command can leave stale state that also blocks later input actions.
         // Navigate in the page and wait for the replacement document before using its controls.
         // Document identity stays reliable even when the browser rounds navigation timestamps.
-        await page.evaluate((destination) => window.location.assign(destination), url);
+        const scriptsOff = await page.evaluate((destination) => {
+          window.location.assign(destination);
+          return window.matchMedia('(scripting: none)').matches;
+        }, url);
+        if (scriptsOff) {
+          // Its waitForFunction never returns on a page whose scripts are off, so ask from here instead.
+          const state = { identity: previous, waitForAppLoaded };
+          while (!(await page.evaluate(hasArrived, state).catch(leavingDocument))) await delay(20);
+          return;
+        }
       } else {
         await page.goto(url, { waitUntil: 'commit', signal: interrupted.signal });
       }
       const ready = await page.waitForFunction(
-        ({ identity, waitForAppLoaded }) => {
-          const root = document.getElementById('root');
-          // An interactive document can still be loading route modules or the database schema.
-          // Wait for the app's page loading states before starting the caller's control assertions.
-          // Published sites are rendered on the server and have no app root to wait for.
-          return (
-            Reflect.get(document, Symbol.for('rio.accessibility.document')) !== identity &&
-            document.readyState !== 'loading' &&
-            (!waitForAppLoaded ||
-              !root ||
-              // The built HTML puts a hidden recovery screen here before React mounts.
-              // It is not app content and cannot establish that the route has started loading.
-              ([...root.children].some((child) => child.id !== 'rio-startup-error') &&
-                !root.querySelector(
-                  '.rio-feature-loading--page[aria-busy="true"], .rio-database-screen[aria-busy="true"]',
-                )))
-          );
-        },
+        hasArrived,
         { identity: previous, waitForAppLoaded },
         { signal: interrupted.signal },
       );

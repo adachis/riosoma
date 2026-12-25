@@ -123,7 +123,7 @@ it.each(['firefox', 'webkit'])('retains %s navigation behavior on request failur
 it('uses location.assign in Firefox and waits for a replacement document', async () => {
   const fixture = browserPage('firefox');
   const assign = vi.fn();
-  vi.stubGlobal('window', { location: { assign } });
+  vi.stubGlobal('window', { location: { assign }, matchMedia: () => ({ matches: false }) });
   fixture.evaluate.mockImplementationOnce(async (fn, arg) => {
     (fn as (arg: unknown) => void)(arg);
   });
@@ -141,6 +141,39 @@ it('uses location.assign in Firefox and waits for a replacement document', async
   expect(ready(argument)).toBe(false);
   document[Symbol.for('rio.accessibility.document')] = 'replacement-document';
   expect(ready(argument)).toBe(true);
+});
+
+it('asks Firefox itself for the replacement document when the page has no scripts', async () => {
+  const fixture = browserPage('firefox');
+  const assign = vi.fn();
+  vi.stubGlobal('window', {
+    location: { assign },
+    matchMedia: (media: string) => ({ matches: media === '(scripting: none)' }),
+  });
+  const document = {
+    readyState: 'complete',
+    getElementById: () => null,
+    [Symbol.for('rio.accessibility.document')]: 'previous-document',
+  };
+  vi.stubGlobal('document', document);
+  const answers: unknown[] = [];
+  const ask = async (fn: unknown, arg: unknown) => {
+    answers.push((fn as (arg: unknown) => unknown)(arg));
+    return answers.at(-1) as undefined;
+  };
+  fixture.evaluate
+    .mockImplementationOnce(ask)
+    .mockImplementationOnce(ask)
+    .mockRejectedValueOnce(new Error('page.evaluate: Execution context was destroyed'))
+    .mockImplementationOnce((fn, arg) => {
+      document[Symbol.for('rio.accessibility.document')] = 'replacement-document';
+      return ask(fn, arg);
+    });
+  await visit(fixture.page, destination);
+  expect(assign).toHaveBeenCalledWith(destination);
+  // waitForFunction never returns in Firefox when the page's scripts are off.
+  expect(fixture.waitForFunction).not.toHaveBeenCalled();
+  expect(answers).toEqual([true, false, true]);
 });
 
 it('keeps the app readiness opt-out and disposes the readiness handle', async () => {

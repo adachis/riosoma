@@ -1,7 +1,7 @@
 {
   "connector": "druid",
-  "version": "0.96.0",
-  "date": "2026-12-11T22:45:11.301Z",
+  "version": "0.96.1",
+  "date": "2026-12-25T01:05:48.198Z",
   "serverVersionTested": "Apache Druid 37.0.0",
   "capabilitiesPassed": [
     "describe",

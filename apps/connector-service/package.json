@@ -1,6 +1,6 @@
 {
   "name": "@riosoma/connector-service",
-  "version": "0.96.0",
+  "version": "0.96.1",
   "private": true,
   "type": "module",
   "exports": {
@@ -22,13 +22,13 @@
     "@riosoma/connector-drivers": "workspace:*",
     "@riosoma/connectors": "workspace:*",
     "@riosoma/contracts": "workspace:*",
-    "fastify": "5.12.8",
+    "fastify": "5.12.10",
     "pino": "10.4.0"
   },
   "devDependencies": {
     "@riosoma/testkit": "workspace:*",
-    "@types/node": "24.19.4",
-    "mongodb": "7.9.1",
-    "tsx": "4.23.15"
+    "@types/node": "24.19.5",
+    "mongodb": "7.10.1",
+    "tsx": "4.23.16"
   }
 }

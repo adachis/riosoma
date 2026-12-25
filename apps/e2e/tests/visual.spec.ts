@@ -71,12 +71,13 @@ test('the gallery and main screens in six themes', async ({ page }) => {
   }
 });
 
-test('phone-width screens', async ({ browser, page: ownerPage }) => {
+test('phone-width screens', async ({ browser, browserName, page: ownerPage }) => {
   // The fresh phone context needs an owner before it captures the sign-in screen.
   await signIn(ownerPage);
   const context = await browser.newContext({
     viewport: { width: 375, height: 812 },
-    isMobile: true,
+    // Firefox drops the pointer events of a mouse click in phone mode, and this test clicks.
+    isMobile: browserName !== 'firefox',
     hasTouch: true,
   });
   const page = await context.newPage();
