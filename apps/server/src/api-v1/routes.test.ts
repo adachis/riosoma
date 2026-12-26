@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import {
   newId,
   type TokenCreated,
@@ -13,9 +13,15 @@ import {
   type DatabaseSchema,
   type ViewMeta,
 } from '@riosoma/contracts';
-import { ident, query, renderSql, sql } from '@riosoma/db';
+import { ident, query, renderSql, sql, withTransaction } from '@riosoma/db';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
 import type { z } from 'zod';
+import {
+  dropOnceSaved,
+  failAfterFirstSave,
+  isCommandLock,
+  savesCommand,
+} from '../test/failing-statements.js';
 import { startServer, type ServerFixture } from '../test/fixture.js';
 import { readFixture, saveView } from '../data/snapshots.test-helpers.js';
 import { AccessScope } from '../data/access.js';
@@ -29,6 +35,9 @@ beforeAll(async () => {
   server = await startServer(kit, 'rest');
   token = await makeToken();
 }, 60_000);
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 afterAll(async () => {
   await server?.close();
   await kit?.stop();
@@ -1394,4 +1403,145 @@ it('lists views through schema scope and database access, including only live ta
   });
   await command(fixture.table.databaseId, { kind: 'table.trash', tableId: fixture.table.id });
   expect((await server.app.inject({ url: path, headers: headers(schemaToken) })).statusCode).toBe(404);
+});
+
+it('warns that POST /api/tokens may have saved when it drops on commit, while GET /api/tokens still says busy on read timeouts', async () => {
+  const restore = dropOnceSaved(
+    server.pool,
+    (text) => text.includes('INSERT INTO') && text.includes('api_tokens'),
+    '08006',
+  );
+  const created = await server.app.inject({
+    method: 'POST',
+    url: '/api/tokens',
+    headers: server.owner.headers,
+    payload: { name: 'DroppedCommitToken', scopes: ['data.records:read'], databases: 'all' },
+  });
+  restore();
+  expect(created.statusCode, created.body).toBe(500);
+  expect(created.json()).toMatchObject({ error: { code: 'internal', messageKey: 'errors.mayHaveSaved' } });
+  const stored = await query<{ count: number }>(
+    server.pool,
+    sql`SELECT count(*)::int AS count FROM ${ident(server.schemas.app, 'api_tokens')} WHERE name = 'DroppedCommitToken'`,
+  );
+  expect(stored.rows[0]!.count).toBe(1);
+  const realPoolQuery = server.pool.query.bind(server.pool);
+  vi.spyOn(server.pool, 'query').mockImplementation((async (statement: unknown, ...rest: unknown[]) => {
+    if (typeof statement === 'string' && statement.includes('api_tokens')) {
+      throw new Error('Query read timeout');
+    }
+    return (realPoolQuery as (...a: unknown[]) => Promise<unknown>)(statement, ...rest);
+  }) as never);
+  const listed = await server.app.inject({ url: '/api/tokens', headers: server.owner.headers });
+  expect(listed.statusCode, listed.body).toBe(503);
+  expect(listed.json()).toMatchObject({ error: { code: 'unavailable', messageKey: 'errors.unavailable' } });
+});
+
+it('answers 500 with errors.mayHaveSaved when a /api/v1/ write fails partway, while /api/ commands and reads keep 503', async () => {
+  const read = await readFixture(server, [{ type: 'text' }]);
+  let restore = dropOnceSaved(server.pool, savesCommand);
+  const created = await server.app.inject({
+    method: 'POST',
+    url: urlFor(read.table.id),
+    headers: headers(),
+    payload: { records: [{ fields: { 'Field 0': 'V1CommittedBeforeDrop' } }] },
+  });
+  restore();
+  expect(created.statusCode, created.body).toBe(500);
+  expect(created.json()).toEqual({
+    error: {
+      code: 'internal',
+      messageKey: 'errors.mayHaveSaved',
+      message: 'The server couldn’t finish.  Some of this may have been saved, so check before trying again.',
+    },
+  });
+  const storedV1 = await query<{ count: number }>(
+    server.pool,
+    sql`SELECT count(*)::int AS count FROM ${ident(server.schemas.data, read.table.id)} WHERE ${ident(read.fields[0]!.id)} = 'V1CommittedBeforeDrop'`,
+  );
+  expect(storedV1.rows[0]!.count).toBe(1);
+
+  // A lock timeout says the same, because the error can't show what earlier steps saved.
+  await withTransaction(server.pool, async (db) => {
+    await query(db, sql`LOCK TABLE ${ident(server.schemas.data, read.table.id)} IN ACCESS EXCLUSIVE MODE`);
+    const busyWrite = await server.app.inject({
+      method: 'POST',
+      url: urlFor(read.table.id),
+      headers: headers(),
+      payload: { records: [{ fields: { 'Field 0': 'NeverWritten' } }] },
+    });
+    expect(busyWrite.statusCode, busyWrite.body).toBe(500);
+    expect(busyWrite.json()).toMatchObject({
+      error: { code: 'internal', messageKey: 'errors.mayHaveSaved' },
+    });
+  });
+
+  const realPoolQuery = server.pool.query.bind(server.pool);
+  const readSpy = vi.spyOn(server.pool, 'query').mockImplementation((async (
+    statement: unknown,
+    ...rest: unknown[]
+  ) => {
+    if (typeof statement === 'string' && statement.includes(read.table.id)) {
+      throw new Error('Query read timeout');
+    }
+    return (realPoolQuery as (...a: unknown[]) => Promise<unknown>)(statement, ...rest);
+  }) as never);
+  const busyRead = await server.app.inject({ url: urlFor(read.table.id), headers: headers() });
+  readSpy.mockRestore();
+  expect(busyRead.statusCode, busyRead.body).toBe(503);
+  expect(busyRead.json()).toMatchObject({ error: { code: 'unavailable', messageKey: 'errors.unavailable' } });
+
+  // Non-v1 /api/ command bus writes keep 503 because the web app reuses the command ID.
+  restore = dropOnceSaved(server.pool, savesCommand);
+  const webWrite = await server.app.inject({
+    method: 'POST',
+    url: `/api/databases/${read.table.databaseId}/commands`,
+    headers: server.owner.headers,
+    payload: {
+      clientId: newId('client'),
+      commands: [
+        {
+          id: newId('command'),
+          groupId: newId('action'),
+          kind: 'record.create',
+          tableId: read.table.id,
+          records: [{ id: newId('record'), values: { [read.fields[0]!.id]: 'WebCommandBeforeDrop' } }],
+        },
+      ],
+    },
+  });
+  restore();
+  expect(webWrite.statusCode, webWrite.body).toBe(503);
+  expect(webWrite.json()).toMatchObject({ error: { code: 'unavailable', messageKey: 'errors.unavailable' } });
+  const storedWeb = await query<{ count: number }>(
+    server.pool,
+    sql`SELECT count(*)::int AS count FROM ${ident(server.schemas.data, read.table.id)} WHERE ${ident(read.fields[0]!.id)} = 'WebCommandBeforeDrop'`,
+  );
+  expect(storedWeb.rows[0]!.count).toBe(1);
+});
+
+it('warns that a write may have saved when the server gets busy after its first step', async () => {
+  const read = await readFixture(server, [
+    { type: 'text' },
+    { type: 'singleSelect', options: { choices: [{ id: newId('choice'), name: 'Known', color: 'blue' }] } },
+  ]);
+  const choices = async () =>
+    (
+      await query<{ options: { choices: Array<{ name: string }> } }>(
+        server.pool,
+        sql`SELECT options FROM ${ident(server.schemas.app, 'fields')} WHERE id = ${read.fields[1]!.id}`,
+      )
+    ).rows[0]!.options.choices.map((choice) => choice.name);
+  // The new choice is one step and the record the next, so the choice is saved when the record isn't.
+  const restore = failAfterFirstSave(server.pool, isCommandLock);
+  const created = await write(
+    read.table.id,
+    'POST',
+    [{ fields: { 'Field 0': 'Second step', 'Field 1': 'Added' } }],
+    { typecast: true },
+  );
+  restore();
+  expect(await choices()).toEqual(['Known', 'Added']);
+  expect(created.statusCode, created.body).toBe(500);
+  expect(created.json()).toMatchObject({ error: { code: 'internal', messageKey: 'errors.mayHaveSaved' } });
 });

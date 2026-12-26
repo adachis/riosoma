@@ -15,7 +15,13 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { OUTBOUND_TIMEOUT_MS, systemResolve } from '../automations/outbound.js';
 import { scriptFetch } from '../automations/script-fetch.js';
-import { ScriptClock, ScriptError, type PanelOutput, type ScriptLog } from '../automations/script.js';
+import {
+  ScriptClock,
+  ScriptError,
+  callFailure,
+  type PanelOutput,
+  type ScriptLog,
+} from '../automations/script.js';
 import { scriptLimits } from '../automations/script-limits.js';
 import { AccessScope } from '../data/access.js';
 import { findRecords, runCommands } from '../data/commands/index.js';
@@ -25,6 +31,7 @@ import { loadFields, loadTable } from '../data/metadata.js';
 import { ridsForIds } from '../data/physical/order.js';
 import { fetchPageByRid } from '../data/physical/records.js';
 import type { Actor } from '../http/policy.js';
+import { passingFailure } from '../transient.js';
 import { runInSandbox } from './sandbox.js';
 import type { StoredScript } from './store.js';
 
@@ -134,6 +141,8 @@ export async function runPanelScript(
     options.runMs ?? app.ctx.config.scriptPanelRunMs ?? SCRIPT_LIMITS.runMs,
   );
   let writes = 0;
+  /** Whether the script has tried to change anything, whatever came of it */
+  let changing = false;
 
   // Rules and roles can change during a long run, so each call reads them fresh.
   const scope = async () => {
@@ -202,6 +211,7 @@ export async function runPanelScript(
   };
   /** Sends one command as the person, in the run's action.  The bus checks their access each time. */
   const write = async (command: Record<string, unknown>, count: number) => {
+    changing = true;
     const { results } = await runCommands(app, actor, databaseId, {
       clientId: script.id,
       commands: [{ ...command, id: newId('command'), groupId: options.groupId }],
@@ -324,9 +334,22 @@ export async function runPanelScript(
   // Calls still under way when the script stops, such as a write, finish before the run reports,
   // so the count of writes, and the undo that takes them back, includes them.
   const inFlight = new Set<Promise<unknown>>();
+  const logFailure = (error: unknown) =>
+    app.log.error(
+      {
+        scriptId: script.id,
+        runId: options.runId,
+        errorName: error instanceof Error ? error.name : typeof error,
+        errorCode: error && typeof error === 'object' && 'code' in error ? String(error.code) : undefined,
+      },
+      'script run failed unexpectedly',
+    );
   const host = {
     call: (method: string, input: unknown[], remainingMs: number) => {
-      const call = answer(method, input, remainingMs);
+      const call = answer(method, input, remainingMs).catch((error: unknown) => {
+        // Running the script again would repeat whatever it saved before the server got busy.
+        throw callFailure(error, !changing, logFailure);
+      });
       inFlight.add(call);
       void call.then(
         () => inFlight.delete(call),
@@ -360,17 +383,9 @@ export async function runPanelScript(
     pauseSandbox = sandbox.pause;
     outcome = { state: 'succeeded', ms: Math.round((await sandbox.done).ms), error: null };
   } catch (error) {
-    outcome = { state: 'failed', ms: Math.round(clock.used()), error: failure(error) };
+    outcome = { state: 'failed', ms: Math.round(clock.used()), error: failure(error, changing) };
     if (outcome.error?.messageKey === RUN_CANCELED) outcome.state = 'canceled';
-    if (outcome.error?.messageKey === 'errors.internal' && !(error instanceof ScriptError))
-      app.log.error(
-        {
-          scriptId: script.id,
-          runId: options.runId,
-          errorName: error instanceof Error ? error.name : typeof error,
-        },
-        'script run failed unexpectedly',
-      );
+    if (outcome.error?.messageKey === 'errors.internal' && !(error instanceof ScriptError)) logFailure(error);
   } finally {
     clearTimeout(cap);
     options.signal?.removeEventListener('abort', cancel);
@@ -383,8 +398,9 @@ export async function runPanelScript(
 }
 
 /** What a run that didn't succeed says about why */
-function failure(error: unknown): ScriptRunError {
-  if (error instanceof AppError) return { messageKey: error.messageKey };
+function failure(error: unknown, changing: boolean): ScriptRunError {
+  const known = passingFailure(error, !changing) ?? error;
+  if (known instanceof AppError) return { messageKey: known.messageKey };
   if (!(error instanceof ScriptError)) return { messageKey: 'errors.internal' };
   return {
     messageKey: error.messageKey,

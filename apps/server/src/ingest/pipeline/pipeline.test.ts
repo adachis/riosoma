@@ -11,6 +11,7 @@ import {
 } from '@riosoma/ingest';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
 import { createPool, ident, query, sql } from '@riosoma/db';
+import { failStatements } from '../../test/failing-statements.js';
 import { startServer, type ServerFixture } from '../../test/fixture.js';
 import { loadFields, loadTable } from '../../data/metadata.js';
 import { currentValues } from '../../data/physical/records.js';
@@ -162,6 +163,19 @@ function gate() {
   });
   return { promise, release };
 }
+
+it('closes even when the database goes away during its pass', async () => {
+  const closing = new IngestWorker(server.app);
+  const gone = Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' });
+  const restore = failStatements(server.pool, () => gone);
+  try {
+    const passed = expect(closing.tick()).rejects.toBe(gone);
+    await expect(closing.close()).resolves.toBeUndefined();
+    await passed;
+  } finally {
+    restore();
+  }
+});
 
 it('reads a known layout, fills process fields, holds a duplicate, and writes no extra identity on readAnyway', async () => {
   const { table } = await fixture();
@@ -932,6 +946,40 @@ it('retains a scanner outage in quarantine, waits, and checks again before extra
   await worker.drain(new Date(Date.parse(waiting.nextAttemptAt!) + 1));
   expect((await readFile(file!)).state).toBe('read');
   expect(await records(table)).toHaveLength(1);
+});
+
+it('waits out a busy server, but fails a file that a bug stopped and logs the bug', async () => {
+  const { table } = await fixture();
+  const logged = vi.spyOn(server.app.log, 'error');
+  const stoppedBy = async (failure: Error) => {
+    const file = await incoming(table, csv(randomUUID()));
+    const restore = failStatements(server.pool, (text) =>
+      text.includes('INSERT INTO') && text.includes(`"${table.id}"`) ? failure : undefined,
+    );
+    try {
+      const claims = await worker.claim();
+      await Promise.all(claims.map((claim) => worker.run(claim)));
+    } finally {
+      restore();
+    }
+    return readFile(file);
+  };
+  try {
+    expect(await stoppedBy(new TypeError('not a function'))).toMatchObject({
+      state: 'failed',
+      holdReason: 'ingest.pipeline.failed',
+    });
+    expect(logged).toHaveBeenCalledWith(
+      expect.objectContaining({ errorName: 'TypeError' }),
+      'ingest file run failed unexpectedly',
+    );
+    logged.mockClear();
+    const busy = Object.assign(new Error('canceling statement due to lock timeout'), { code: '55P03' });
+    expect(await stoppedBy(busy)).toMatchObject({ state: 'waiting', nextAttemptAt: expect.any(String) });
+    expect(logged).not.toHaveBeenCalled();
+  } finally {
+    logged.mockRestore();
+  }
 });
 
 it('reads a newly studied format on probation without activating it', async () => {

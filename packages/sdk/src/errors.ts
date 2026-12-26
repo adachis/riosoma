@@ -66,9 +66,13 @@ export class RioApiError extends Error {
     return this.details.undoGroupId ?? null;
   }
 
-  /** Whether trying the same call again could succeed, which a rate limit or a system fault allows */
+  /**
+   * Whether the same call is worth sending again: the server was at its limit, busy, or out of
+   * reach.  A plain 500 isn't.  It's a fault that would only happen again, or a change that may have
+   * been saved, and sending that again could save it twice.
+   */
   get retryable(): boolean {
-    return this.status === 429 || this.status >= 500;
+    return this.status === 429 || this.status > 500;
   }
 }
 

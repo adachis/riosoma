@@ -122,7 +122,7 @@ test('English releases hide language choices, preserve preferences, and localize
   const help = page.getByRole('complementary', { name: 'Help', exact: true });
   await expect(help).toBeVisible();
   await expect(help.getByRole('heading', { name: 'Interface language', exact: true })).toBeVisible();
-  await expect(help).toContainText('Public releases v0.95 and v1 use American English');
+  await expect(help).toContainText('Public releases through v1 use American English');
   await expect(help.getByRole('combobox', { name: /Language/ })).toHaveCount(0);
   await help.getByRole('button', { name: 'Close help' }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

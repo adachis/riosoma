@@ -1,8 +1,8 @@
 {
   "connector": "webhook",
-  "version": "0.96.1",
-  "date": "2026-12-24T23:58:54.235Z",
-  "serverVersionTested": "Riosoma 0.96.1",
+  "version": "0.96.2",
+  "date": "2026-12-26T17:46:44.300Z",
+  "serverVersionTested": "Riosoma 0.96.2",
   "capabilitiesPassed": [
     "describe",
     "keys",

@@ -9,6 +9,7 @@ import type { IngestWorker } from '../pipeline/worker.js';
 import { removeIngestFileRows } from '../write/index.js';
 import { stableId } from '../write/storage.js';
 import { requireEvidenceAccess } from '../setup/evidence.js';
+import { passingFailure } from '../../transient.js';
 import { liveAccess, type LiveAccess } from './access.js';
 
 async function announceQuestion(
@@ -169,11 +170,14 @@ export async function runLiveWork(worker: IngestWorker): Promise<boolean> {
       if (access && questionId) await announceQuestion(access, questionId, 'answered', db);
     });
   } catch (error) {
+    const messageId =
+      passingFailure(error, false)?.messageKey ??
+      (error instanceof AppError ? error.messageKey : 'errors.internal');
     await withTransaction(pool, async (db) => {
       await query(
         db,
         sql`UPDATE ${ident(schemas.app, 'ingest_live_requests')}
-        SET state = 'failed', lease_until = NULL, message_id = ${error instanceof AppError ? error.messageKey : 'errors.internal'}
+        SET state = 'failed', lease_until = NULL, message_id = ${messageId}
         WHERE id = ${request.id}`,
       );
       if (access && questionId) await announceQuestion(access, questionId, 'open', db);

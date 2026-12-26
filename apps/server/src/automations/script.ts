@@ -6,6 +6,9 @@ import {
   type QuickJSHandle,
   type QuickJSDeferredPromise,
 } from 'quickjs-emscripten';
+import { ZodError } from 'zod';
+import { AppError } from '@riosoma/contracts';
+import { passingFailure } from '../transient.js';
 
 // The server excludes browser declarations, so describe only the host memory constructor used here
 declare const WebAssembly: {
@@ -31,6 +34,19 @@ export class ScriptError extends Error {
   ) {
     super(messageKey);
   }
+}
+
+/**
+ * What a script hears from a call that failed.  The script can catch it and carry on, so a bug or a
+ * busy server goes to `log` here.  Only a failure with a message of its own, or a mistake in what the
+ * script passed, is left to the script alone.
+ */
+export function callFailure(error: unknown, repeatable: boolean, log: (cause: unknown) => void): unknown {
+  const passing = passingFailure(error, repeatable);
+  if (!passing && (error instanceof ZodError || (error instanceof Error && 'messageKey' in error)))
+    return error;
+  log(passing?.cause ?? error);
+  return passing ?? new AppError('internal', 'errors.internal', { cause: error });
 }
 
 /** What one script may use.  The defaults are `scriptLimits()` in `script-limits.ts`. */

@@ -16,6 +16,7 @@ import { closeLivePools, forgetLiveColumns } from '@riosoma/connectors';
 import { refusedPort, startTestPostgres, type TestPostgres } from '@riosoma/testkit';
 import { ident, query, sql } from '@riosoma/db';
 import { startServer, type ServerFixture, type SignedIn } from '../test/fixture.js';
+import { failStatements } from '../test/failing-statements.js';
 import { loadFields, loadTable } from '../data/metadata.js';
 import { AccessScope } from '../data/access.js';
 import { rowsById } from '../api-v1/reads.js';
@@ -1237,4 +1238,103 @@ it('refuses routine reads of never-joined live identity rows and fails closed on
   } finally {
     outbound.mockRestore();
   }
+});
+
+it('does not blame the live source when prepareLiveCommand hits a busy database or a 08P01 bug', async () => {
+  const object = newId('table');
+  await query(remote, sql`CREATE TABLE ${ident(object)} (LIKE items INCLUDING ALL)`);
+  await query(remote, sql`INSERT INTO ${ident(object)} SELECT * FROM items`);
+  const t = await createTable({ object });
+  const recordId = (await rows(t.viewId)).rows[0]!.id;
+  const payload = {
+    clientId: newId('client'),
+    commands: [
+      {
+        id: newId('command'),
+        groupId: newId('action'),
+        kind: 'record.update',
+        tableId: t.id,
+        records: [{ id: recordId, values: { [t.name]: 'Edited' } }],
+      },
+    ],
+  };
+
+  const restoreBusy = failStatements(server.pool, (text) =>
+    text.includes('__source_key') && text.includes(t.id)
+      ? Object.assign(new Error('canceling statement due to lock timeout'), { code: '55P03' })
+      : undefined,
+  );
+  try {
+    const response = await server.app.inject({
+      method: 'POST',
+      url: `/api/databases/${databaseId}/commands`,
+      headers: server.owner.headers,
+      payload,
+    });
+    expect(response.statusCode, response.body).toBe(503);
+    expect(response.json()).toMatchObject({
+      error: { code: 'unavailable', messageKey: 'errors.unavailable' },
+    });
+  } finally {
+    restoreBusy();
+  }
+
+  const restoreBug = failStatements(server.pool, (text) =>
+    text.includes('__source_key') && text.includes(t.id)
+      ? Object.assign(new Error('bind message supplies 2 parameters, but statement requires 1'), {
+          code: '08P01',
+        })
+      : undefined,
+  );
+  try {
+    const response = await server.app.inject({
+      method: 'POST',
+      url: `/api/databases/${databaseId}/commands`,
+      headers: server.owner.headers,
+      payload,
+    });
+    expect(response.statusCode, response.body).toBe(500);
+    expect(response.json()).toMatchObject({ error: { code: 'internal', messageKey: 'errors.internal' } });
+  } finally {
+    restoreBug();
+  }
+
+  // A real failure of the live source still blames the live source.
+  const closedPort = await refusedPort();
+  const deadSource = await server.app.inject({
+    method: 'POST',
+    url: '/api/sources',
+    headers: server.owner.headers,
+    payload: {
+      name: 'Dead Live PG',
+      connection: {
+        kind: 'postgres',
+        host: '127.0.0.1',
+        port: closedPort,
+        database: 'missing',
+        user: 'postgres',
+        tls: { mode: 'disable' },
+      },
+      secrets: { password: 'test' },
+      access: 'creators',
+    },
+  });
+  expect(deadSource.statusCode, deadSource.body).toBe(200);
+  const deadSourceId = deadSource.json<SourceMeta>().id;
+  await query(
+    server.pool,
+    sql`UPDATE ${ident(server.schemas.app, 'table_sources')}
+      SET source_id = ${deadSourceId}, settings = jsonb_set(settings, '{sourceId}', ${JSON.stringify(deadSourceId)}::jsonb)
+      WHERE table_id = ${t.id}`,
+  );
+  const down = await server.app.inject({
+    method: 'POST',
+    url: `/api/databases/${databaseId}/commands`,
+    headers: server.owner.headers,
+    payload,
+  });
+  expect(down.statusCode, down.body).toBe(503);
+  expect(down.json()).toMatchObject({
+    error: { code: 'unavailable', messageKey: 'sources.live.unreachable' },
+  });
 });

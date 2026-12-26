@@ -396,7 +396,17 @@
       & .rio-record-surface--panel {
         border: var(--rio-c-card-panel-edge, var(--rio-c-card-edge, 1px solid var(--rio-aa-border)));
         border-radius: var(--rio-c-card-panel-radius, var(--rio-c-card-radius, var(--rio-radius)));
-        background-color: var(--rio-c-card-panel-fill, var(--rio-c-card-fill, var(--rio-surface)));
+        /* A theme can leave panels unfilled, so a panel over the page keeps a solid color beneath. */
+        --rio-record-panel-fill: var(--rio-c-card-panel-fill, var(--rio-c-card-fill, var(--rio-surface)));
+        background: linear-gradient(var(--rio-record-panel-fill), var(--rio-record-panel-fill))
+          var(--rio-surface);
+      }
+
+      @media (min-width: 768px) {
+        /* Beside the table there is nothing underneath but the page's own background. */
+        & .rio-record-workspace > .rio-record-host--panel .rio-record-surface--panel {
+          background: var(--rio-record-panel-fill);
+        }
       }
 
       & .rio-record-surface--panel:not(:focus-visible) {

@@ -9,7 +9,13 @@ import * as commandReads from '../data/commands/find.js';
 import * as documentWriter from '../data/export/office/template.js';
 import * as aiSettings from '../ai/settings.js';
 import { AppError } from '@riosoma/contracts';
-import { registerProvider, REGISTRY, type RegistryModel, type ChatRequest } from '@riosoma/ai';
+import {
+  registerProvider,
+  REGISTRY,
+  RetryableProviderError,
+  type RegistryModel,
+  type ChatRequest,
+} from '@riosoma/ai';
 import {
   newId,
   type AutomationSimulation,
@@ -57,6 +63,8 @@ const model: RegistryModel = {
 };
 const prompts: ChatRequest[] = [];
 let answer = '{"ready":true}';
+/** What the model call throws, for a test of a call that breaks */
+let broken: Error | undefined;
 const templateField = newId('field');
 const attachmentField = newId('field');
 
@@ -78,6 +86,7 @@ beforeAll(async () => {
     listModels: async () => [{ model: model.model, name: model.name }],
     async *stream(_config, request) {
       prompts.push(request);
+      if (broken) throw broken;
       yield { type: 'usage', inputTokens: 100, outputTokens: 20 };
       yield { type: 'text', delta: answer };
       yield { type: 'done', stop: 'end' };
@@ -116,6 +125,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   prompts.length = 0;
   answer = '{"ready":true}';
+  broken = undefined;
 });
 afterAll(async () => {
   (REGISTRY as RegistryModel[]).splice(REGISTRY.indexOf(model), 1);
@@ -424,6 +434,18 @@ it('does not ask during simulation and rejects blocked classifications and inval
   const step = AutomationStep.parse({ ...ask(), classification: 'confidential' });
   if (step.kind !== 'askAi') throw new Error('Expected prompt step');
   expect(await askAutomation(server.ctx, actor!, step, 'Review', true)).toMatchObject({ simulated: true });
+});
+
+it('logs the bug behind a prompt step that couldn’t finish', async () => {
+  const [recordId] = await createRecords(server, base.databaseId, base.tasks, [{ [base.f.name]: 'Review' }]);
+  const id = await createAutomation([ask()]);
+  const logged = vi.spyOn(server.app.log, 'error');
+  broken = new TypeError('Cannot read properties of undefined');
+  expect((await testRun(server, id, { recordId })).run.steps[0]?.error?.messageKey).toBe('rio.toolFailed');
+  expect(logged).toHaveBeenCalledWith(
+    expect.objectContaining({ automationId: id, stepId: 'ask00001', errorName: 'TypeError' }),
+    expect.any(String),
+  );
 });
 
 it.each(['google-calendar', 'microsoft-calendar'] as const)(
@@ -1117,6 +1139,15 @@ it.each(['createCalendarEvent', 'askAi'] as const)(
     await apply(server, base.databaseId, [{ kind: 'automation.update', automationId: id, enabled: false }]);
   },
 );
+
+it("names the provider when a prompt step loses its connection, not Riosoma's database", async () => {
+  const [recordId] = await createRecords(server, base.databaseId, base.tasks, [{ [base.f.name]: 'Review' }]);
+  broken = new RetryableProviderError('ai.provider.unavailable', undefined, 'connect refused', undefined, {
+    cause: Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' }),
+  });
+  const { run } = await testRun(server, await createAutomation([ask()]), { recordId });
+  expect(run.steps[0]?.error?.messageKey).toBe('ai.provider.unavailable');
+});
 
 it.each(['automation.calendarEvent', 'record.generateDocument'])(
   'refuses client commands of kind %s',

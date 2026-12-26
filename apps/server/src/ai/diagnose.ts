@@ -44,7 +44,7 @@ import { parse } from '../http/validate.js';
 import { seal, unseal } from '../secrets.js';
 import { recordSpend } from './conversations.js';
 import { estimateCall, recordAiUse, zoneFor } from './footprint.js';
-import { messageKey, modelFor, settingsFor, spent } from './settings.js';
+import { modelFailure, modelFor, settingsFor, spent } from './settings.js';
 
 /**
  * Diagnose: Rio explains a failed or skipped automation run in plain words, and may propose one
@@ -745,7 +745,7 @@ async function ask(
       });
     });
   }
-  if (failure) throw new AppError('unavailable', messageKey(failure));
+  if (failure) throw modelFailure(failure);
   const reported = Report.safeParse(call?.arguments);
   if (reported.success) return { report: reported.data, usage };
   // A reply in words alone still explains, even without a cause the evaluation can check.

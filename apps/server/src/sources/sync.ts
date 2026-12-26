@@ -33,6 +33,7 @@ import {
   withSourceCellErrors,
 } from '../data/source-cell-errors.js';
 import { notifySync, reasonOf } from '../notifications/produce.js';
+import { passingFailure } from '../transient.js';
 import { connectorContext, loadSource, messageParams, safeDetail } from './store.js';
 
 export interface SyncJob {
@@ -191,6 +192,18 @@ async function bounded<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> 
   }
 }
 
+/** Keeps outside connector errors distinct from PostgreSQL failures during staging. */
+async function fromConnector<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  try {
+    return await bounded(work, signal);
+  } catch (error) {
+    if (error instanceof NotModified || error instanceof ConnectorError || error instanceof AppError)
+      throw error;
+    if (signal.aborted) throw new ConnectorError('sources.sync.timeout');
+    throw new ConnectorError('sources.sync.failed');
+  }
+}
+
 async function stage(
   ctx: AppContext,
   job: SyncJob,
@@ -209,7 +222,7 @@ async function stage(
   const connection = await connectorContext(source, ctx.config.secretKey, signal, undefined, ctx);
   diagnostics.secrets = connection.secrets;
   const columns = [...new Set([...Object.keys(types), ...job.settings.keyColumns])];
-  const described = await bounded(connector.describe(connection, job.settings.select), signal);
+  const described = await fromConnector(connector.describe(connection, job.settings.select), signal);
   for (const key of job.settings.keyColumns)
     types[key] ??= described.find((column) => column.name === key)?.suggested?.type ?? 'text';
   let validators: Validators | null = null;
@@ -254,7 +267,7 @@ async function stage(
     for (;;) {
       let batch: IteratorResult<SourceRow[]>;
       try {
-        batch = await bounded(iterator.next(), signal);
+        batch = await fromConnector(iterator.next(), signal);
       } catch (error) {
         // A feed that says nothing changed since the last sync has nothing to stage.
         if (error instanceof NotModified && ordinal === 0) return { changed: false };
@@ -723,17 +736,30 @@ export async function runSync(
     signal.throwIfAborted();
     await apply(ctx, job, started, staged);
   } catch (error) {
-    const timedOut =
-      signal.aborted ||
-      (error &&
-        typeof error === 'object' &&
-        'code' in error &&
-        (error.code === '57014' || error.code === '55P03'));
+    const stopped = error && typeof error === 'object' && 'code' in error && error.code === '57014';
+    const timedOut = signal.aborted || stopped;
+    // Records are saved all at once, so a sync that stops partway is safe to run again.
+    const passing = timedOut ? null : passingFailure(error, true);
     const messageKey = timedOut
       ? 'sources.sync.timeout'
-      : error instanceof ConnectorError || error instanceof AppError
-        ? error.messageKey
-        : 'sources.sync.failed';
+      : passing
+        ? passing.messageKey
+        : error instanceof ConnectorError || error instanceof AppError
+          ? error.messageKey
+          : 'errors.internal';
+    if (
+      !timedOut &&
+      (messageKey === 'errors.internal' || (error instanceof AppError && error.code === 'internal'))
+    ) {
+      ctx.log?.error(
+        {
+          err: passing?.cause ?? (error instanceof AppError ? (error.cause ?? error) : error),
+          tableId: job.table_id,
+          code: passing?.code ?? 'internal',
+        },
+        'source sync failed',
+      );
+    }
     const detail =
       error instanceof ConnectorError && diagnostics.secrets
         ? safeDetail(error.detail, diagnostics.secrets)

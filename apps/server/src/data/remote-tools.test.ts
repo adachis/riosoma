@@ -9,6 +9,7 @@ import { newId, RemoteServerConfig, type RemoteServer } from '@riosoma/contracts
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
 import { createPool, ident, query, sql } from '@riosoma/db';
 import { startServer, type ServerFixture, type SignedIn } from '../test/fixture.js';
+import { failStatements } from '../test/failing-statements.js';
 import { standIn } from '../mcp-client/stand-in.test-support.js';
 import { remoteTools, RemoteTools } from './remote-tools.js';
 import { sealCredential, unsealCredential } from '../credentials/service.js';
@@ -643,6 +644,83 @@ it('refreshes rotating OAuth tokens once across server instances', async () => {
   expect(credentials.rows).toEqual([{ actor_id: person.userId }]);
 });
 
+it('keeps renewed tokens tied to the authorization server that issued them', async () => {
+  const person = await authorized();
+  const input = { serverId: id, tool: 'inspect', arguments: { value: '' } };
+  const issuer = async () => (await storedCredentials()).credentials.tokens.issuer;
+  const authorizedBy = await issuer();
+  expect(authorizedBy).toBe(outside.origin);
+  const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    // An answer can't choose the server its tokens belong to.
+    outside.state.tokenIssuer = `${outside.origin}/other`;
+    for (const refreshes of [1, 2]) {
+      outside.state.expired = true;
+      expect((await store().call(person, input, null)).data).toMatchObject({ status: 'succeeded' });
+      expect(outside.state.refreshes).toBe(refreshes);
+      expect(await issuer()).toBe(authorizedBy);
+    }
+    expect(warned).not.toHaveBeenCalled();
+
+    // The tool server now names another authorization server, which never sees the refresh token.
+    outside.state.expired = true;
+    outside.state.moved = true;
+    await command({ kind: 'remote.refresh', serverId: id });
+    expect((await current()).errorKey).toBe('remote.authorizationExpired');
+    expect(outside.state.otherRefreshes).toEqual([]);
+    expect(outside.state.refreshes).toBe(2);
+
+    // Authorizing again registers with the server it names now.
+    const again = new URL((await store().authorize(person, id, `${outside.origin}/callback`)).url);
+    expect(again.pathname).toBe('/other/authorize');
+    expect(again.searchParams.get('client_id')).toBe('other');
+  } finally {
+    warned.mockRestore();
+  }
+});
+
+it('asks to authorize again when the authorization server changes before the callback', async () => {
+  outside.state.oauth = true;
+  await save({ auth: 'oauth' });
+  const person = actor(server.owner);
+  const started = await store().authorize(person, id, `${outside.origin}/callback`);
+  const authorization = await fetch(started.url, { redirect: 'manual' });
+  const callback = new URL(authorization.headers.get('location')!).searchParams;
+  outside.state.moved = true;
+  await expect(
+    store().finishAuthorization(person, id, callback.get('state')!, callback.get('code')!),
+  ).rejects.toMatchObject({ messageKey: 'remote.authorizationExpired' });
+  expect(outside.state.otherRefreshes).toEqual([]);
+  expect(outside.state.exchanges).toBe(0);
+});
+
+it('ties tokens saved by an earlier version to their authorization server at the next refresh', async () => {
+  const person = await authorized();
+  const input = { serverId: id, tool: 'inspect', arguments: { value: '' } };
+  const { row, credentials } = await storedCredentials();
+  const { issuer, ...tokens } = credentials.tokens;
+  const { issuer: _, ...client } = (credentials as unknown as { client: Record<string, unknown> }).client;
+  await storeCredentials(row.sealed, { ...credentials, tokens, client });
+  const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    outside.state.expired = true;
+    expect((await store().call(person, input, null)).data).toMatchObject({ status: 'succeeded' });
+    expect((await storedCredentials()).credentials.tokens.issuer).toBe(issuer);
+    warned.mockClear();
+    outside.state.expired = true;
+    expect((await store().call(person, input, null)).data).toMatchObject({ status: 'succeeded' });
+    expect(warned).not.toHaveBeenCalled();
+
+    outside.state.expired = true;
+    outside.state.moved = true;
+    await command({ kind: 'remote.refresh', serverId: id });
+    expect((await current()).errorKey).toBe('remote.authorizationExpired');
+    expect(outside.state.otherRefreshes).toEqual([]);
+  } finally {
+    warned.mockRestore();
+  }
+});
+
 it('stops waiting for another call’s token refresh when the turn is stopped', async () => {
   const person = await authorized();
   outside.state.expired = true;
@@ -1184,4 +1262,243 @@ it('keeps completed call arguments visible after later labeled content blocks se
     status: 'succeeded',
     arguments: { value: 'visible' },
   });
+});
+
+it('reports busy database and 08P01 faults in decide without blaming the connected server', async () => {
+  const person = actor(member);
+  const logged = vi.spyOn(server.app.log, 'error');
+  const first = await store().call(
+    person,
+    { serverId: id, tool: 'write', arguments: { value: 'busy' } },
+    null,
+  );
+  const firstId = first.block!.approvalId;
+  let claimed = false;
+  const restoreBusy = failStatements(server.pool, (text) => {
+    if (text.includes('UPDATE') && text.includes('remote_calls') && text.includes('SET status ='))
+      claimed = true;
+    if (claimed && text.includes('FROM') && text.includes('remote_servers')) {
+      claimed = false;
+      return Object.assign(new Error('canceling statement due to lock timeout'), { code: '55P03' });
+    }
+    return undefined;
+  });
+  try {
+    const response = await server.app.inject({
+      method: 'POST',
+      url: `/api/rio/remote-approvals/${firstId}`,
+      headers: member.headers,
+      payload: { approve: true, commandId: randomUUID() },
+    });
+    expect(response.statusCode, response.body).toBe(200);
+    expect(JSON.parse(response.json<{ result: string }>().result)).toEqual({
+      messageKey: 'errors.mayHaveSaved',
+    });
+    expect(logged).toHaveBeenCalled();
+  } finally {
+    restoreBusy();
+  }
+
+  // Also check a database failure inside withClient()'s work callback after the MCP connection opens.
+  const second = await store().call(
+    person,
+    { serverId: id, tool: 'write', arguments: { value: 'inner' } },
+    null,
+  );
+  const secondId = second.block!.approvalId;
+  let innerSeen = 0;
+  const restoreInner = failStatements(server.pool, (text) => {
+    if (text.includes('FROM') && text.includes('remote_servers')) {
+      innerSeen += 1;
+      if (innerSeen === 3) return Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' });
+    }
+    return undefined;
+  });
+  try {
+    const response = await server.app.inject({
+      method: 'POST',
+      url: `/api/rio/remote-approvals/${secondId}`,
+      headers: member.headers,
+      payload: { approve: true, commandId: randomUUID() },
+    });
+    expect(response.statusCode, response.body).toBe(200);
+    expect(JSON.parse(response.json<{ result: string }>().result)).toEqual({
+      messageKey: 'errors.mayHaveSaved',
+    });
+  } finally {
+    restoreInner();
+  }
+
+  const third = await store().call(
+    person,
+    { serverId: id, tool: 'write', arguments: { value: 'bug' } },
+    null,
+  );
+  const thirdId = third.block!.approvalId;
+  let claimedBug = false;
+  const restoreBug = failStatements(server.pool, (text) => {
+    if (text.includes('UPDATE') && text.includes('remote_calls') && text.includes('SET status ='))
+      claimedBug = true;
+    if (claimedBug && text.includes('FROM') && text.includes('remote_servers')) {
+      claimedBug = false;
+      return Object.assign(new Error('bind message supplies 2 parameters, but statement requires 1'), {
+        code: '08P01',
+      });
+    }
+    return undefined;
+  });
+  try {
+    const response = await server.app.inject({
+      method: 'POST',
+      url: `/api/rio/remote-approvals/${thirdId}`,
+      headers: member.headers,
+      payload: { approve: true, commandId: randomUUID() },
+    });
+    expect(response.statusCode, response.body).toBe(200);
+    expect(JSON.parse(response.json<{ result: string }>().result)).toEqual({
+      messageKey: 'errors.internal',
+    });
+  } finally {
+    restoreBug();
+  }
+
+  // A real failure of the outside MCP server still blames the connected server.
+  const fourth = await store().call(
+    person,
+    { serverId: id, tool: 'write', arguments: { value: 'down' } },
+    null,
+  );
+  await outside.close();
+  try {
+    const down = await server.app.inject({
+      method: 'POST',
+      url: `/api/rio/remote-approvals/${fourth.block!.approvalId}`,
+      headers: member.headers,
+      payload: { approve: true, commandId: randomUUID() },
+    });
+    expect(down.statusCode, down.body).toBe(200);
+    expect(JSON.parse(down.json<{ result: string }>().result)).toEqual({
+      messageKey: 'remote.unavailable',
+    });
+  } finally {
+    outside = await standIn(true);
+  }
+});
+
+it('reports busy database and 08P01 faults in refreshNow without blaming the connected server', async () => {
+  await authorized();
+  outside.state.expired = true;
+  const refresh = () =>
+    server.app.inject({
+      method: 'POST',
+      url: '/api/admin/remote-tools/commands',
+      headers: server.owner.headers,
+      payload: { id: randomUUID(), kind: 'remote.refresh', serverId: id },
+    });
+
+  let reads = 0;
+  const restoreBusy = failStatements(server.pool, (text) => {
+    if (text.includes('FROM') && text.includes('remote_servers')) {
+      reads += 1;
+      if (reads === 2)
+        return Object.assign(new Error('canceling statement due to lock timeout'), { code: '55P03' });
+    }
+    return undefined;
+  });
+  try {
+    const response = await refresh();
+    expect(response.statusCode, response.body).toBe(500);
+    expect(response.json()).toMatchObject({ error: { code: 'internal', messageKey: 'errors.mayHaveSaved' } });
+    expect((await current()).errorKey).toBeNull();
+  } finally {
+    restoreBusy();
+  }
+
+  let bugReads = 0;
+  const restoreBug = failStatements(server.pool, (text) => {
+    if (text.includes('FROM') && text.includes('remote_servers')) {
+      bugReads += 1;
+      if (bugReads === 2)
+        return Object.assign(new Error('bind message supplies 2 parameters, but statement requires 1'), {
+          code: '08P01',
+        });
+    }
+    return undefined;
+  });
+  try {
+    const response = await refresh();
+    expect(response.statusCode, response.body).toBe(500);
+    expect(response.json()).toMatchObject({ error: { code: 'internal', messageKey: 'errors.internal' } });
+    expect((await current()).errorKey).toBeNull();
+  } finally {
+    restoreBug();
+  }
+
+  await outside.close();
+  try {
+    const down = await refresh();
+    expect(down.statusCode, down.body).toBe(200);
+    expect(down.json()).toEqual({ errorKey: 'remote.unavailable' });
+    expect((await current()).errorKey).toBe('remote.unavailable');
+  } finally {
+    outside = await standIn(true);
+  }
+});
+
+it('reports busy database and 08P01 faults in finishAuthorization without inviting callback replay', async () => {
+  outside.state.oauth = true;
+  await save({ auth: 'oauth' });
+  const person = actor(server.owner);
+
+  const startCallback = async () => {
+    const started = await store().authorize(person, id, `${outside.origin}/callback`);
+    const authorization = await fetch(started.url, { redirect: 'manual' });
+    const callback = new URL(authorization.headers.get('location')!);
+    return `/api/admin/remote-tools/oauth/${id}/callback?${callback.searchParams}`;
+  };
+
+  const firstPath = await startCallback();
+  const restoreBusy = failStatements(server.pool, (text) =>
+    text.includes('UPDATE') && text.includes('remote_servers') && text.includes('SET sealed =')
+      ? Object.assign(new Error('canceling statement due to lock timeout'), { code: '55P03' })
+      : undefined,
+  );
+  try {
+    const response = await server.app.inject({ url: firstPath, headers: server.owner.headers });
+    expect(response.statusCode, response.body).toBe(500);
+    expect(response.json()).toMatchObject({ error: { code: 'internal', messageKey: 'errors.mayHaveSaved' } });
+  } finally {
+    restoreBusy();
+  }
+
+  // After consuming state, a 08P01 bug on the final credential save is errors.internal.
+  const secondPath = await startCallback();
+  let updates = 0;
+  const restoreBug = failStatements(server.pool, (text) => {
+    if (text.includes('UPDATE') && text.includes('remote_servers') && text.includes('SET sealed =')) {
+      updates += 1;
+      if (updates === 2)
+        return Object.assign(new Error('bind message supplies 2 parameters, but statement requires 1'), {
+          code: '08P01',
+        });
+    }
+    return undefined;
+  });
+  try {
+    const response = await server.app.inject({ url: secondPath, headers: server.owner.headers });
+    expect(response.statusCode, response.body).toBe(500);
+    expect(response.json()).toMatchObject({ error: { code: 'internal', messageKey: 'errors.internal' } });
+  } finally {
+    restoreBug();
+  }
+
+  const thirdPath = await startCallback();
+  await outside.close();
+  try {
+    const down = await server.app.inject({ url: thirdPath, headers: server.owner.headers });
+    expect(down.statusCode, down.body).toBe(503);
+    expect(down.json()).toMatchObject({ error: { code: 'unavailable', messageKey: 'remote.unavailable' } });
+  } finally {
+    outside = await standIn(true);
+  }
 });

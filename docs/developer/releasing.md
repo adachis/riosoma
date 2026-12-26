@@ -1,17 +1,17 @@
 # Releasing Riosoma
 
-Current release: **v0.96.1**.
+Current release: **v0.96.2**.
 
 Development stays in `adachis/riosoma-dev`.  Each public release is a single commit containing the private checkout's files, without its development history.  Public tags in `adachis/riosoma` run the release workflow on GitHub-hosted runners.  The commands below describe publishing steps for a maintainer.  Preparing this pipeline does not run them.
 
 1. Choose a semantic version, with no leading `v`, from a clean private checkout.  Use Node 24 or later and the pnpm version in the root manifest.
 
    ```bash
-   VERSION=0.96.1
+   VERSION=0.96.2
    node tools/release/version.mjs "$VERSION"
    ```
 
-   This updates workspace package versions, the server's default reported version, the Docker build's default version, both Compose images, the Helm chart and app versions, the REST and MCP connector API definitions, and current release examples in the install docs.  Package manifests change only their `version` fields.  The independently released Zapier integration keeps its version.  The command accepts prereleases such as `0.96.0-rc.1` and rejects invalid versions.  `node tools/release/version.mjs "$VERSION" --check` detects drift without writing files.  Existing changelog entries, asset checksums, and the independent `0.0.0-dev` smoke-test example are preserved.
+   This updates workspace package versions, the server's and the connector service's default reported versions, the versions `README.md` and `SECURITY.md` name, the Docker build's default version, both Compose images, the Helm chart and app versions, the REST and MCP connector API definitions, and current release examples in the install docs.  Package manifests change only their `version` fields.  The independently released Zapier integration keeps its version.  The command accepts prereleases such as `0.96.0-rc.1` and rejects invalid versions.  `node tools/release/version.mjs "$VERSION" --check` detects drift without writing files.  Existing changelog entries, asset checksums, and the independent `0.0.0-dev` smoke-test example are preserved.
 
 2. Add `## [<version>] - YYYY-MM-DD` to `CHANGELOG.md`, followed by the release's notes.  Add this version to `tools/release/releases.json`, with `date`, `security`, and `minimumVersion`.  The date must match the changelog date.  `minimumVersion` is the oldest install allowed to update directly to this release.  For the first public build it is the release itself.  Mark `security` true only for a release that fixes a security problem.  These files produce release notes and update feed metadata.
 
@@ -30,7 +30,7 @@ Development stays in `adachis/riosoma-dev`.  Each public release is a single com
 
    Install actionlint v1.7.7 if needed with `go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7`.  It is MIT licensed.  The existing Prettier YAML parser checks action SHA pins, version comments, and explicit job permissions in the test suite.  Server tests check `/healthz` and serving a theme without its assets.  The first releases ship in English, so CI validates the en-US catalog and existing translations while permitting untranslated messages to use English fallbacks.  Invalid ICU syntax, mismatched placeholders, unknown keys, and changed product names still fail validation.  Asset tests cover a reproducible round trip, checksum refusal, missing-bundle fallback, and destination symlink refusal.  `/healthz` must report the selected version.  Commit the resulting private release preparation.
 
-5. Configure the repositories before the first export.  Set `RIOSOMA_RUNNER` in the private repository's Actions variables to `riosoma`, the self-hosted runner's label.  Leave it unset in the public repository to use `ubuntu-latest`.  CI installs Node, pnpm, PostgreSQL 16 and 18, Playwright browsers, semgrep, osv-scanner, and gitleaks on hosted runners.  Nightly jobs require `github.repository == 'adachis/riosoma-dev'` and remain private.  Public repository settings must permit its workflow token to write packages and releases, and permit OIDC for keyless signing.  Make the image and chart packages public after their first publication so installs can pull them without credentials.
+5. Configure the repositories before the first export.  Set `RIOSOMA_RUNNER` in the private repository's Actions variables to `riosoma`, the self-hosted runner's label.  If that label can go to machines without Go, Semgrep, osv-scanner, and Gitleaks, also set `RIOSOMA_TOOLS_RUNNER` to the label of a runner that has them, for the `hygiene` and `security` jobs.  Leave both unset in the public repository to use `ubuntu-latest`.  CI installs Node, pnpm, PostgreSQL 16 and 18, Playwright browsers, semgrep, osv-scanner, and gitleaks on hosted runners.  Nightly jobs require `github.repository == 'adachis/riosoma-dev'` and remain private.  Public repository settings must permit its workflow token to write packages and releases, and permit OIDC for keyless signing.  Make the image and chart packages public after their first publication so installs can pull them without credentials.
 
    For the feed, set public repository secrets `RIOSOMA_FEED_SIGNING_KEY`, `RIOSOMA_FEED_R2_ACCOUNT_ID`, `RIOSOMA_FEED_R2_ACCESS_KEY_ID`, and `RIOSOMA_FEED_R2_SECRET_ACCESS_KEY`.  Grant the R2 credentials access only to objects in `riosoma-feed`.  The signing secret is an Ed25519 private key in the PEM, raw base64url seed, or base64url PKCS#8 form accepted by `tools/sign-feed.mjs`.  It must match key ID `2026-10` in the server's trusted keys and `deploy/updater/feed-keys.json`.  Rotate the trusted public keys in a preceding release before switching the signing key and workflow key ID.  Absent credentials produce an explicit notice and skip feed publishing while the other release artifacts proceed.
 

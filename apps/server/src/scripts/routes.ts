@@ -14,6 +14,7 @@ import {
 import { ScriptError } from '../automations/script.js';
 import { AccessScope } from '../data/access.js';
 import { dataStore } from '../data/context.js';
+import { passingFailure } from '../transient.js';
 import { RUN_CANCELED, runPanelScript, type PanelIo } from './run.js';
 import { loadScript } from './store.js';
 
@@ -121,6 +122,7 @@ function connect(
       }),
   };
 
+  let running = false;
   const begin = async (button?: ScriptButtonContext) => {
     clearTimeout(hello);
     const refuse = (messageKey: string) => {
@@ -145,6 +147,7 @@ function connect(
       const timeoutMs = app.ctx.config.scriptPanelTimeoutMs ?? SCRIPT_LIMITS.timeoutMs;
       const runMs = app.ctx.config.scriptPanelRunMs ?? SCRIPT_LIMITS.runMs;
       send({ type: 'started', runId, groupId, timeoutMs, runMs });
+      running = true;
       const result = await runPanelScript(app, actor, script, io, {
         runId,
         groupId,
@@ -154,9 +157,9 @@ function connect(
         button,
       });
       send({ type: 'finished', ...result });
+      finish();
     } finally {
       runs.delete(run);
-      finish();
     }
   };
 
@@ -193,13 +196,11 @@ function connect(
       }
       started = true;
       void begin(parsed.data.button).catch((error: unknown) => {
-        app.log.error(
-          { errorName: error instanceof Error ? error.name : typeof error },
-          'script run could not start',
-        );
+        app.log.error({ errorName: error instanceof Error ? error.name : typeof error }, 'script run failed');
+        const known = passingFailure(error, !running) ?? error;
         send({
           type: 'refused',
-          messageKey: error instanceof AppError ? error.messageKey : 'errors.internal',
+          messageKey: known instanceof AppError ? known.messageKey : 'errors.internal',
         });
         finish();
       });

@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newId, type SyncOutCommandResult, type SyncOutRuns, type ViewSyncOut } from '@riosoma/contracts';
 import { ident, query, sql } from '@riosoma/db';
-import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
+import { refusedPort, startTestPostgres, type TestPostgres } from '@riosoma/testkit';
 import type { LightMyRequestResponse } from 'fastify';
 import { apply, createRecords, grant, updateRecord } from '../automations/automations.test-helpers.js';
+import { failStatements } from '../test/failing-statements.js';
 import { startServer, type ServerFixture, type SignedIn } from '../test/fixture.js';
 import { startFakeAirtable, type FakeAirtable, type FakeTable } from '../test/fake-airtable.js';
 
@@ -20,6 +21,7 @@ let kit: TestPostgres;
 let server: ServerFixture;
 let fake: FakeAirtable;
 let token: string;
+let restore: (() => void) | undefined;
 
 beforeAll(async () => {
   kit = await startTestPostgres();
@@ -42,6 +44,12 @@ beforeEach(() => {
   fake.bases[0]!.tables.length = 0;
   fake.requests.length = 0;
   fake.reset();
+});
+
+afterEach(() => {
+  restore?.();
+  restore = undefined;
+  vi.restoreAllMocks();
 });
 
 afterAll(async () => {
@@ -437,6 +445,137 @@ describe('the routes’ access rules', () => {
     const stored = await syncRow(syncId);
     // The credential is sealed, so even its stored form never holds the raw token.
     expect(stored.sealed_credential).not.toContain(token);
+  });
+
+  it('keeps the server running when the database goes away right after a sync command commits', async () => {
+    const fixture = await makeDatabase();
+    const logged = vi.spyOn(server.app.log, 'warn');
+    const rejections: unknown[] = [];
+    const onUnhandled = (error: unknown) => rejections.push(error);
+    process.on('unhandledRejection', onUnhandled);
+    try {
+      let gone = false;
+      restore = failStatements(server.pool, (text) => {
+        if (text.includes('"outbound_syncs"') && text.includes('FOR UPDATE OF s SKIP LOCKED')) gone = true;
+        return gone &&
+          (text.includes('FOR UPDATE OF s SKIP LOCKED') || /^\s*(INSERT|UPDATE|DELETE)\b/i.test(text))
+          ? Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' })
+          : undefined;
+      });
+      const response = await call(
+        server.owner,
+        'POST',
+        `/api/databases/${fixture.databaseId}/sync-out/commands`,
+        createInput(fixture),
+      );
+      expect(response.statusCode, response.body).toBe(200);
+      const syncId = response.json<SyncOutCommandResult>().sync!.id;
+      await vi.waitFor(() =>
+        expect(logged).toHaveBeenCalledWith(
+          expect.objectContaining({ errorCode: 'ECONNREFUSED' }),
+          'outbound sync worker pass failed',
+        ),
+      );
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(rejections).toEqual([]);
+      restore();
+      restore = undefined;
+      await drain();
+      const runs = await query<{ outcome: string }>(
+        server.pool,
+        sql`SELECT outcome FROM ${ident(server.schemas.app, 'outbound_sync_runs')} WHERE sync_id = ${syncId}`,
+      );
+      expect(runs.rows[0]?.outcome).toBe('succeeded');
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+    }
+  });
+
+  it('does not blame the destination when sync-out preview or places hits a busy database or 08P01 bug', async () => {
+    const fixture = await makeDatabase();
+    const previewPayload = {
+      destination: {
+        kind: 'airtable',
+        baseId: BASE_ID,
+        baseName: 'Fake base',
+        table: { mode: 'new', name: 'Projects' },
+      },
+      credential: { token },
+      createColumns: true,
+      timeZone: 'UTC',
+      locale: 'en-US',
+    };
+
+    restore = failStatements(server.pool, (text) =>
+      text.includes('FROM') && text.includes(`"${fixture.tableId}"`)
+        ? Object.assign(new Error('canceling statement due to lock timeout'), { code: '55P03' })
+        : undefined,
+    );
+    const busyPreview = await call(
+      server.owner,
+      'POST',
+      `/api/views/${fixture.viewId}/sync-out/preview`,
+      previewPayload,
+    );
+    expect(busyPreview.statusCode, busyPreview.body).toBe(503);
+    expect(busyPreview.json()).toMatchObject({
+      error: { code: 'unavailable', messageKey: 'errors.unavailable' },
+    });
+    restore();
+    restore = undefined;
+
+    restore = failStatements(server.pool, (text) =>
+      text.includes('FROM') && text.includes(`"${fixture.tableId}"`)
+        ? Object.assign(new Error('bind message supplies 2 parameters, but statement requires 1'), {
+            code: '08P01',
+          })
+        : undefined,
+    );
+    const bugPreview = await call(
+      server.owner,
+      'POST',
+      `/api/views/${fixture.viewId}/sync-out/preview`,
+      previewPayload,
+    );
+    expect(bugPreview.statusCode, bugPreview.body).toBe(500);
+    expect(bugPreview.json()).toMatchObject({
+      error: { code: 'internal', messageKey: 'errors.internal' },
+    });
+    restore();
+    restore = undefined;
+
+    // A real failure of the outside destination still names the destination.
+    fake.refuseWith(503);
+    try {
+      const downPreview = await call(
+        server.owner,
+        'POST',
+        `/api/views/${fixture.viewId}/sync-out/preview`,
+        previewPayload,
+      );
+      expect(downPreview.statusCode, downPreview.body).toBe(503);
+      expect(downPreview.json()).toMatchObject({
+        error: { code: 'unavailable', messageKey: 'syncOut.destination.unavailable' },
+      });
+    } finally {
+      fake.refuseWith(null);
+    }
+
+    const deadAddress = `http://127.0.0.1:${await refusedPort()}`;
+    const originalAddress = server.ctx.outboundSyncs!.addresses.airtable;
+    server.ctx.outboundSyncs!.addresses.airtable = deadAddress;
+    try {
+      const downPlaces = await call(server.owner, 'POST', `/api/views/${fixture.viewId}/sync-out/places`, {
+        kind: 'airtable',
+        credential: { token },
+      });
+      expect(downPlaces.statusCode, downPlaces.body).toBe(503);
+      expect(downPlaces.json()).toMatchObject({
+        error: { code: 'unavailable', messageKey: 'syncOut.destination.unreachable' },
+      });
+    } finally {
+      server.ctx.outboundSyncs!.addresses.airtable = originalAddress;
+    }
   });
 });
 

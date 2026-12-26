@@ -1,8 +1,9 @@
-import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import sharp from 'sharp';
 import { newId, type CommandBatchResult, type TokenCreated, type TokenScope } from '@riosoma/contracts';
-import { ident, query, sql } from '@riosoma/db';
+import { ident, query, sql, withTransaction } from '@riosoma/db';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
+import { dropOnceSaved, failAfterFirstSave, savesCommand } from '../test/failing-statements.js';
 import { startServer, type ServerFixture, type SignedIn } from '../test/fixture.js';
 import { APARTMENTS, BASES, PLACES, WHOAMI, swap } from './examples.test-helpers.js';
 
@@ -18,6 +19,9 @@ beforeAll(async () => {
   server = await startServer(kit, 'airtable', { airtableApiSecondLimit: UNLIMITED });
   token = await makeToken();
 }, 60_000);
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 afterAll(async () => {
   await server?.close();
   await kit?.stop();
@@ -1409,4 +1413,65 @@ it('describes bases, tables, and the token in the shapes of the metadata example
   expect(await ok('GET', '/v0/meta/whoami')).toEqual(
     swap(WHOAMI.response, { usrL2PNC5o3H4lBEi: server.owner.userId }),
   );
+});
+
+it('answers 500 SERVER_ERROR with the mayHaveSaved text when a /v0/ write commits and drops its connection, while busy locks and reads keep 503', async () => {
+  const base = await newBase('DropTest', { name: 'Items', fields: [{ name: 'Name', type: 'text' }] });
+  const url = `/v0/${base.alias}/Items`;
+  const restore = dropOnceSaved(server.pool, savesCommand);
+
+  const created = await call('POST', url, { records: [{ fields: { Name: 'V0CommittedBeforeDrop' } }] });
+  restore();
+  expect(created.statusCode, created.body).toBe(500);
+  expect(created.json()).toEqual({
+    error: {
+      type: 'SERVER_ERROR',
+      message: 'The server couldn’t finish.  Some of this may have been saved, so check before trying again.',
+    },
+  });
+  const stored = await query<{ count: number }>(
+    server.pool,
+    sql`SELECT count(*)::int AS count FROM ${ident(server.schemas.data, base.tableId)} WHERE ${ident(base.field('Name'))} = 'V0CommittedBeforeDrop'`,
+  );
+  expect(stored.rows[0]!.count).toBe(1);
+
+  await withTransaction(server.pool, async (db) => {
+    await query(db, sql`LOCK TABLE ${ident(server.schemas.data, base.tableId)} IN ACCESS EXCLUSIVE MODE`);
+    const busyWrite = await call('POST', url, { records: [{ fields: { Name: 'NeverWritten' } }] });
+    expect(busyWrite.statusCode, busyWrite.body).toBe(500);
+    expect(busyWrite.json()).toMatchObject({ error: { type: 'SERVER_ERROR' } });
+  });
+
+  const realPoolQuery = server.pool.query.bind(server.pool);
+  vi.spyOn(server.pool, 'query').mockImplementation((async (statement: unknown, ...rest: unknown[]) => {
+    if (typeof statement === 'string' && statement.includes(base.tableId)) {
+      throw new Error('Query read timeout');
+    }
+    return (realPoolQuery as (...a: unknown[]) => Promise<unknown>)(statement, ...rest);
+  }) as never);
+  const busyRead = await call('GET', url);
+  expect(busyRead.statusCode, busyRead.body).toBe(503);
+  expect(busyRead.json()).toMatchObject({ error: { type: 'SERVICE_UNAVAILABLE' } });
+});
+
+it('warns that a write may have saved when the server gets busy reading the records back', async () => {
+  const people = await newBase('People', { name: 'People', fields: [{ name: 'Name', type: 'text' }] });
+  const table = ident(server.schemas.data, people.tableId);
+  const restore = failAfterFirstSave(server.pool, (text) => text.includes(people.tableId));
+  const created = await call('POST', `/v0/${people.databaseId}/People`, {
+    records: [{ fields: { Name: 'Saved, then busy' } }],
+  });
+  restore();
+  const stored = await query<{ count: number }>(
+    server.pool,
+    sql`SELECT count(*)::int AS count FROM ${table}`,
+  );
+  expect(stored.rows[0]!.count).toBe(1);
+  expect(created.statusCode, created.body).toBe(500);
+  expect(created.json()).toEqual({
+    error: {
+      type: 'SERVER_ERROR',
+      message: 'The server couldn’t finish.  Some of this may have been saved, so check before trying again.',
+    },
+  });
 });

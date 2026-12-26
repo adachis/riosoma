@@ -48,7 +48,7 @@ import type pg from 'pg';
 import { buttonLink, formatValue, type FormatContext } from '../data/format.js';
 import { AccessScope } from '../data/access.js';
 import { z } from 'zod';
-import { ScriptError, type ScriptLog } from './script.js';
+import { ScriptError, callFailure, type ScriptLog } from './script.js';
 import { runScriptStep, scriptBudget, type ScriptBudget } from './script-step.js';
 import { actionFor, applyCommand, findRecords, parseCommand, runCommands } from '../data/commands/index.js';
 import type { CommandContext } from '../data/commands/context.js';
@@ -88,6 +88,7 @@ import {
   valueAt,
 } from './step-test.js';
 import { stepValue } from './values.js';
+import { passingFailure } from '../transient.js';
 import { readsLimited } from './access.js';
 
 /**
@@ -543,11 +544,12 @@ export class RunExecution {
           const failure =
             error instanceof ScriptError
               ? new StepError(error.messageKey, error.detail, { value: error.output })
-              : error instanceof AppError
-                ? this.applicationError(error)
-                : error instanceof StepError
-                  ? error
-                  : this.unexpected(step, error);
+              : (this.partway(step, error) ??
+                (error instanceof AppError
+                  ? this.applicationError(step, error)
+                  : error instanceof StepError
+                    ? error
+                    : this.unexpected(step, error)));
           if (failure.messageKey === RUN_AS_DENIED) {
             stopped = await this.denied(results, end, step, path);
             return;
@@ -639,7 +641,9 @@ export class RunExecution {
   }
 
   /** A fault of the server's, not the automation's.  The log gets IDs, never the values involved. */
-  private applicationError(error: AppError): StepError {
+  private applicationError(step: AutomationStep, error: AppError): StepError {
+    // The person hears the message, and the bug behind it goes to the log.
+    if (!error.userFault && error.cause !== undefined) this.unexpected(step, error.cause);
     const denied = error.code === 'forbidden' && error.messageKey === 'data.access.denied';
     const classified = error.messageKey === 'governance.classificationDenied';
     return new StepError(
@@ -647,6 +651,18 @@ export class RunExecution {
       error.params ? JSON.stringify(error.params) : classified ? error.messageKey : undefined,
       error.conflicts ? { conflicts: error.conflicts } : error instanceof AnswerError ? error.output : null,
     );
+  }
+
+  /**
+   * What a step says when the server got busy, or null when it failed for another reason.  Nothing
+   * shows what the run saved first, so nobody is told to try again, except in a simulation, which
+   * saves nothing.
+   */
+  private partway(step: AutomationStep, error: unknown): StepError | null {
+    const passing = passingFailure(error, this.simulation !== undefined);
+    if (!passing) return null;
+    const logged = this.unexpected(step, passing.cause ?? error);
+    return passing.messageKey === 'errors.internal' ? logged : new StepError(passing.messageKey);
   }
 
   private unexpected(step: AutomationStep, error: unknown): StepError {
@@ -1444,63 +1460,68 @@ export class RunExecution {
       }),
     );
     let sequence = 0;
+    const answer = async (method: string, args: unknown[], remainingMs: number): Promise<unknown> => {
+      const expires = performance.now() + remainingMs;
+      const available = () => {
+        const ms = expires - performance.now();
+        if (ms <= 0) throw new ScriptError('automations.script.timeout');
+        return ms;
+      };
+      if (!(await this.host.renew(this.row))) throw new LeaseLost();
+      available();
+      if (method === 'fetch') {
+        await this.scope.requireUse(this.automation.databaseId, 'external');
+        await this.scope.requireUse(this.automation.databaseId, 'export');
+        if (this.simulation) {
+          const { request, response } = simulatedFetch(args);
+          this.simulation.send(this.executionId, { kind: 'fetch', ...request });
+          return response;
+        }
+        return scriptFetch(args, this.host.resolve, Math.min(this.host.webhookTimeoutMs, available()));
+      }
+      const tableId = TableId.parse(args[0]);
+      if (method === 'records.find') {
+        const options = z
+          .object({ filter: z.unknown().optional(), limit: z.number().optional() })
+          .strict()
+          .parse(args[1] ?? {});
+        return findRecords(this.host.app, this.actor, this.databaseId, { ...options, tableId });
+      }
+      this.requireRole('editRecords');
+      const info = await this.table(tableId);
+      if (!info) throw new StepError('automations.step.failed', 'errors.notFound');
+      const values = z.record(z.string(), z.unknown()).parse(args[method === 'records.create' ? 1 : 2]);
+      for (const key of Object.keys(values)) {
+        const field = info.byId.get(key);
+        if (!field || field.type === 'signature')
+          throw new StepError('automations.step.failed', 'data.value.signatureStep');
+      }
+      const current = String(++sequence);
+      const recordId =
+        method === 'records.create'
+          ? derivedId('rec', this.row.id, this.executionId, current)
+          : RecordId.parse(args[1]);
+      available();
+      await this.command(
+        step,
+        {
+          kind: method === 'records.create' ? 'record.create' : 'record.update',
+          tableId,
+          records: [{ id: recordId, values }],
+        },
+        current,
+      );
+      return { recordId, tableId };
+    };
     const value = await runScriptStep(
       step.script,
       this.scriptInput,
       {
-        call: async (method, args, remainingMs) => {
-          const expires = performance.now() + remainingMs;
-          const available = () => {
-            const ms = expires - performance.now();
-            if (ms <= 0) throw new ScriptError('automations.script.timeout');
-            return ms;
-          };
-          if (!(await this.host.renew(this.row))) throw new LeaseLost();
-          available();
-          if (method === 'fetch') {
-            await this.scope.requireUse(this.automation.databaseId, 'external');
-            await this.scope.requireUse(this.automation.databaseId, 'export');
-            if (this.simulation) {
-              const { request, response } = simulatedFetch(args);
-              this.simulation.send(this.executionId, { kind: 'fetch', ...request });
-              return response;
-            }
-            return scriptFetch(args, this.host.resolve, Math.min(this.host.webhookTimeoutMs, available()));
-          }
-          const tableId = TableId.parse(args[0]);
-          if (method === 'records.find') {
-            const options = z
-              .object({ filter: z.unknown().optional(), limit: z.number().optional() })
-              .strict()
-              .parse(args[1] ?? {});
-            return findRecords(this.host.app, this.actor, this.databaseId, { ...options, tableId });
-          }
-          this.requireRole('editRecords');
-          const info = await this.table(tableId);
-          if (!info) throw new StepError('automations.step.failed', 'errors.notFound');
-          const values = z.record(z.string(), z.unknown()).parse(args[method === 'records.create' ? 1 : 2]);
-          for (const key of Object.keys(values)) {
-            const field = info.byId.get(key);
-            if (!field || field.type === 'signature')
-              throw new StepError('automations.step.failed', 'data.value.signatureStep');
-          }
-          const current = String(++sequence);
-          const recordId =
-            method === 'records.create'
-              ? derivedId('rec', this.row.id, this.executionId, current)
-              : RecordId.parse(args[1]);
-          available();
-          await this.command(
-            step,
-            {
-              kind: method === 'records.create' ? 'record.create' : 'record.update',
-              tableId,
-              records: [{ id: recordId, values }],
-            },
-            current,
-          );
-          return { recordId, tableId };
-        },
+        call: (method, args, remainingMs) =>
+          answer(method, args, remainingMs).catch((error: unknown) => {
+            if (error instanceof LeaseLost) throw error;
+            throw callFailure(error, this.simulation !== undefined, (cause) => this.unexpected(step, cause));
+          }),
       },
       this.scriptLogs,
       {
@@ -1729,6 +1750,7 @@ export class RunExecution {
         throw new StepError('automations.messaging.failed', undefined, output);
       return output;
     } catch (error) {
+      if (passingFailure(error, false)) throw error;
       if (error instanceof OutboundError || error instanceof AppError) throw new StepError(error.messageKey);
       throw error;
     }

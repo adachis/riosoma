@@ -30,6 +30,15 @@ export default tseslint.config(
         { object: 'window', property: 'confirm' },
         { object: 'window', property: 'prompt' },
       ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "CallExpression[callee.object.name='vi'][callee.property.name='spyOn'][arguments.1.value='release']",
+          message:
+            'Restoring this spy later takes the client from whoever has it by then.  Use failStatements or dropOnceSaved.',
+        },
+      ],
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
       '@typescript-eslint/consistent-type-imports': 'error',
     },

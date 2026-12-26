@@ -12,6 +12,7 @@ import { compile, ident, query, sql, withTransaction } from '@riosoma/db';
 import type { FastifyInstance } from 'fastify';
 import type { Actor } from '../../http/policy.js';
 import { auditEvent } from '../../auth/database.js';
+import { passingFailure } from '../../transient.js';
 import { dataStore } from '../context.js';
 import { AFTER_MANIFEST, removeStaleFolders, unpack, unsigned, workDirOf } from './container.js';
 import { exportOrganization, SCHEMA_VERSION } from './export.js';
@@ -20,6 +21,20 @@ import { catalogColumns, inspect, previewOf } from './inspect.js';
 
 const CHUNK = 1024 * 1024;
 const LIFETIME = 7 * 86_400_000;
+/** The messages that mean the server fell short, not the archive someone uploaded */
+const SERVER_FAILURES = new Map<string, 'unavailable' | 'internal'>([
+  ['errors.unavailable', 'unavailable'],
+  ['errors.internal', 'internal'],
+  ['organizationArchive.failed', 'internal'],
+]);
+/** What broke, by its name and code alone, since a database error can quote the rows it stopped at. */
+function named(error: unknown): { errorName: string; errorCode?: string } {
+  const cause = error instanceof AppError ? (error.cause ?? error) : error;
+  return {
+    errorName: cause instanceof Error ? cause.name : typeof cause,
+    errorCode: cause && typeof cause === 'object' && 'code' in cause ? String(cause.code) : undefined,
+  };
+}
 type JobRow = {
   id: string;
   org_id: string;
@@ -210,8 +225,16 @@ export class OrganizationArchives {
     const running = Promise.resolve()
       .then(task)
       .catch(async (error: unknown) => {
+        // An import saves everything and ends its job in one transaction, so a job that's still
+        // running saved nothing, and starting over is safe.
         const failure =
-          error instanceof AppError ? error : new AppError('internal', 'organizationArchive.failed');
+          passingFailure(error, true) ??
+          (error instanceof AppError ? error : new AppError('internal', 'organizationArchive.failed'));
+        if (!failure.userFault)
+          this.app.log.error(
+            { archiveId: id, messageKey: failure.messageKey, ...named(error) },
+            'organization archive work failed',
+          );
         const failed = await query(
           this.store.pool,
           sql`UPDATE ${this.table} SET state = 'failed',
@@ -237,6 +260,14 @@ export class OrganizationArchives {
             { orgId: row.org_id, userId: row.user_id },
             { archiveId: id, failed: true },
           );
+      })
+      // Nobody waits for an export or an import, and a rejection nobody handles stops the server.
+      // The sweep ends the job once the database is back.
+      .catch((error: unknown) => {
+        this.app.log.error(
+          { archiveId: id, ...named(error) },
+          'organization archive work could not be ended',
+        );
       })
       .finally(() => {
         this.active.delete(id);
@@ -307,8 +338,14 @@ export class OrganizationArchives {
     });
     await this.settled(id);
     const job = await this.get(actor, id);
+    // Still running means the database went away before the upload could be marked failed.
+    if (job.state === 'running') throw new AppError('unavailable', 'errors.unavailable');
     if (job.error)
-      throw new AppError('validation_failed', job.error.messageKey, { params: job.error.params });
+      throw new AppError(
+        SERVER_FAILURES.get(job.error.messageKey) ?? 'validation_failed',
+        job.error.messageKey,
+        { params: job.error.params },
+      );
     return job;
   }
 

@@ -57,7 +57,7 @@ export class SourceScheduler {
   async close(): Promise<void> {
     this.stopped = true;
     this.abort.abort();
-    await this.claiming;
+    await this.claiming?.catch(() => undefined);
     await this.drain();
   }
 }

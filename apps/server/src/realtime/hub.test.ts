@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ChangeBody, DatabaseRole, ServerMessage } from '@riosoma/contracts';
+import { AppError, type ChangeBody, type DatabaseRole, type ServerMessage } from '@riosoma/contracts';
 import { AccessScope } from '../data/access.js';
 import { accessChannel, changesChannel, homeChannel, organizationChannel } from '../data/notify.js';
 import { RealtimeHub, type RealtimeTab } from './hub.js';
@@ -344,5 +344,33 @@ describe('realtime access checks', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(messages.filter((message) => message.type === 'change')).toEqual([]);
     expect(messages).toContainEqual({ type: 'reload', databaseId: 'database', reason: 'accessChanged' });
+  });
+
+  it('sends errors.unavailable to watchers on passing viewDelta failures and errors.internal on bugs', async () => {
+    const client = tab();
+    await hub.handle(client, { type: 'subscribe', databaseId: 'database', sinceSeq: 0 });
+    await hub.handle(client, { type: 'watch', databaseId: 'database', viewId: 'view', snapshot: 'snapshot' });
+    messages.length = 0;
+
+    viewDeltas.mockRejectedValueOnce(Object.assign(new Error('lock timeout'), { code: '55P03' }));
+    seq = 1;
+    changed();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(messages).toContainEqual({ type: 'error', messageKey: 'errors.unavailable' });
+
+    // The second is a bug that a command took for a busy server.
+    for (const [index, bug] of [
+      new Error('broken'),
+      new AppError('unavailable', 'errors.unavailable', {
+        cause: Object.assign(new Error('bind message supplies 2 parameters'), { code: '08P01' }),
+      }),
+    ].entries()) {
+      messages.length = 0;
+      viewDeltas.mockRejectedValueOnce(bug);
+      seq = index + 2;
+      changed();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(messages).toContainEqual({ type: 'error', messageKey: 'errors.internal' });
+    }
   });
 });

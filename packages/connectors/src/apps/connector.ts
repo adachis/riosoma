@@ -1370,6 +1370,11 @@ export function createAppConnector(
           steps,
         };
       } catch (error) {
+        if (
+          error instanceof AppError &&
+          ['errors.unavailable', 'errors.mayHaveSaved', 'errors.internal'].includes(error.messageKey)
+        )
+          throw error;
         const problem = await run(ctx, () => Promise.reject(error)).catch(
           (thrown: ConnectorError | AppError) => thrown,
         );

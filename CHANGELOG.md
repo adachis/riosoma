@@ -2,6 +2,35 @@
 
 ## [Unreleased]
 
+## [0.96.2] - 2026-12-26
+
+Riosoma 0.96.2 is a bug-fix release.  When the database is busy or its connection drops, Riosoma now tells you what happened, whether some of your change may have been saved, and whether it's safe to try again.  The server keeps running if the database goes away during an organization export or import, a sync out, or a file format build.  Also, the record side panel isn't see-through anymore in the Nature, Kawaii, and PSOne themes.  You can update straight from 0.95.0 or any 0.96 release.  There aren't any new database migrations since 0.96.0.
+
+### Dependencies
+
+- The MCP SDK is updated.  So are the libraries for email, the text editor, maps, document exports, Markdown, HTML cleaning (DOMPurify), and signing in to Amazon RDS databases.
+
+### Fixes
+
+- When you open a record in the side panel, it now has a solid background everywhere.  On a phone, the page used to show through the panel in the Nature, Kawaii, and PSOne themes.  On a dashboard, the tiles in those themes used to show through the panel at any screen size.
+- When you open a panel with a button, the button's tooltip no longer covers it.  Opening Rio used to leave the "AI: Ask Rio" and "Close Rio" tooltips on top of the list of past conversations.
+- When the database is too busy to respond in time, Riosoma now says the server is busy and to try again in a moment.  It used to say something went wrong on the server.  The app, the public APIs, AI assistants connected over MCP, connected apps signing in with OAuth, and SCIM directories all get the new answer.
+- If a change fails partway through because the database is busy or its connection drops, Riosoma now tells you that some of it may have been saved, and to check before trying again.  This applies to people using the app or a public form, AI assistants, scripts, automations, and programs using the public APIs.  Before, they got an answer that invited them to try again, which could save the same change twice.
+- If a change hits a bug in Riosoma, you'll now get a message saying something went wrong on the server.  It used to say the server was busy, even though trying again couldn't fix the problem.
+- If a file import hits a bug in Riosoma, the file now shows that it failed, and the server log says why.  Before, the file kept showing that it would try again later.
+- The server log now says what broke when a script or automation hits a bug in Riosoma, even if the script catches the error.
+- The whole server used to stop if the database went away during an organization export or import.  Now the server keeps running, and the export or import is marked as interrupted once the database is back.
+- The whole server also used to stop if the database went away right as a sync out started, or while Riosoma was building a file format for ingest.  Now the server keeps running, and the sync out starts again once the database is back.  If a file format build gets cut off, you can cancel it and start it again.
+- When Riosoma's own database is busy, connected tools, live tables, sync out previews, synced tables, and connected apps no longer blame the outside service.  They used to say that service was unavailable, or ask you to reconnect an account that was fine.
+- Riosoma now tells you if the database is busy during an organization archive upload, import, or export.  Before, it could say the archive was damaged or that something was wrong with the file.  The server log now says what broke, too.
+- If a connected tool switches to a different authorization server, Riosoma now asks an AI admin to authorize the connection again.  It used to say the tool was unavailable, which didn't tell anyone what to do.
+- The script panel now says so when a script stops because something went wrong on the server.  Before, it just said the connection had closed.
+- In the JavaScript SDK, an error's `retryable` is now `false` for a `500` response, since the change may have been saved.
+- One busy tile no longer keeps the whole dashboard from loading.  That tile says the server is busy, and the other tiles show their data.
+- Browsers now keep the fonts and theme files of a site on its own domain, so its pages load faster on a second visit.  Those files used to get downloaded again for every page.
+- On a published site, the filters at the top of a page now have space below them.  The **Apply filters** button used to touch whatever came next.
+- A public demo's health check now reports the connector service's real state.  It used to say the service was unavailable even when it was running.
+
 ## [0.96.1] - 2026-12-25
 
 Riosoma 0.96.1 is a security and maintenance release.  It updates the web server (Fastify), the SQL Server driver (tedious), and the HTTP client library (axios) because all three had high-severity vulnerabilities.  It also updates other dependencies and fixes a bug where a busy server could refuse small files.  You can update straight from 0.95.0 or any 0.96.0 release, and there aren't any new database migrations since 0.96.0.

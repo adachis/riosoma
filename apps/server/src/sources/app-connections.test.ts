@@ -1,12 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newId, registerAppCatalog, RestEndpoint, type SourceMeta } from '@riosoma/contracts';
 import { APP_PRESETS, createAppConnector, registerConnector, type AppPreset } from '@riosoma/connectors';
 import { ident, query, sql } from '@riosoma/db';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
 import { startServer, type ServerFixture } from '../test/fixture.js';
+import { failStatements } from '../test/failing-statements.js';
 import { registerOAuthProvider, type OAuthAccount } from '../oauth/providers.js';
 import { unsealCredential } from '../credentials/service.js';
 import { restConnectorOptions } from './rest.js';
@@ -614,5 +615,185 @@ describe('app connected accounts', () => {
       ),
     ).toBe(true);
     safe(response.json());
+  });
+
+  it('does not blame the connected account, sync timeout, or app read when PostgreSQL is busy or hits 08P01', async () => {
+    const logged = vi.spyOn(server.app.log, 'error');
+    const id = await connect();
+    const source = await create(id);
+    const busy = () => Object.assign(new Error('canceling statement due to lock timeout'), { code: '55P03' });
+    const refused = () => Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' });
+    const bug = () =>
+      Object.assign(new Error('bind message supplies 2 parameters, but statement requires 1'), {
+        code: '08P01',
+      });
+
+    // 1. Busy database inside driveAccess (FOR UPDATE on oauth_connections) on GET /objects.
+    const restoreDriveBusy = failStatements(server.pool, (text) =>
+      text.includes('oauth_connections') && text.includes('FOR UPDATE') ? busy() : undefined,
+    );
+    try {
+      const response = await inspect(source);
+      expect(response.statusCode, response.body).toBe(503);
+      expect(response.json()).toMatchObject({
+        error: { code: 'unavailable', messageKey: 'errors.unavailable' },
+      });
+    } finally {
+      restoreDriveBusy();
+    }
+
+    // 2. Busy database on the first oauth_connections lookup in appConnectionContext (connectorCall).
+    const restoreLookupBusy = failStatements(server.pool, (text) =>
+      text.includes('oauth_connections') && text.includes('SELECT user_id') ? refused() : undefined,
+    );
+    try {
+      const response = await inspect(source);
+      expect(response.statusCode, response.body).toBe(503);
+      expect(response.json()).toMatchObject({
+        error: { code: 'unavailable', messageKey: 'errors.unavailable' },
+      });
+    } finally {
+      restoreLookupBusy();
+    }
+
+    // 3. 08P01 inside appConnectionContext on GET /objects and POST /api/sources/test.
+    const restoreBug = failStatements(server.pool, (text) =>
+      text.includes('oauth_connections') && text.includes('FOR UPDATE') ? bug() : undefined,
+    );
+    try {
+      const response = await inspect(source);
+      expect(response.statusCode, response.body).toBe(500);
+      expect(response.json()).toMatchObject({
+        error: { code: 'internal', messageKey: 'errors.internal' },
+      });
+      const tested = await server.app.inject({
+        method: 'POST',
+        url: '/api/sources/test',
+        headers: server.owner.headers,
+        payload: draft(id),
+      });
+      expect(tested.statusCode, tested.body).toBe(500);
+      expect(tested.json()).toMatchObject({
+        error: { code: 'internal', messageKey: 'errors.internal' },
+      });
+      expect(logged).toHaveBeenCalled();
+      for (const call of logged.mock.calls) safe(call);
+    } finally {
+      restoreBug();
+    }
+
+    // 4. Busy database inside onTokenRenew -> access.renew when the API returns 401.
+    const tableId = await scheduledTable(source);
+    refuseAccess = true;
+    let renewLocks = 0;
+    const restoreRenewBusy = failStatements(server.pool, (text) => {
+      if (text.includes('oauth_connections') && text.includes('FOR UPDATE')) {
+        renewLocks += 1;
+        if (renewLocks === 2) return busy();
+      }
+      return undefined;
+    });
+    try {
+      const response = await inspect(source);
+      expect(response.statusCode, response.body).toBe(503);
+      expect(response.json()).toMatchObject({
+        error: { code: 'unavailable', messageKey: 'errors.unavailable' },
+      });
+    } finally {
+      restoreRenewBusy();
+      refuseAccess = false;
+    }
+
+    // 5. Scheduled sync hitting a busy database stores errors.unavailable and keeps retrying on its own.
+    const restoreSyncBusy = failStatements(server.pool, (text) =>
+      text.includes('oauth_connections') && text.includes('FOR UPDATE') ? busy() : undefined,
+    );
+    let busyStatus;
+    try {
+      busyStatus = await runScheduled(tableId);
+    } finally {
+      restoreSyncBusy();
+    }
+    expect(busyStatus.state).toBe('failed');
+    expect(busyStatus.error).toMatchObject({ messageKey: 'errors.unavailable' });
+    const scheduledRow = (
+      await query<{ next_sync_at: Date | null }>(
+        server.pool,
+        sql`SELECT next_sync_at FROM ${ident(server.schemas.app, 'table_sources')} WHERE table_id = ${tableId}`,
+      )
+    ).rows[0]!;
+    expect(scheduledRow.next_sync_at).not.toBeNull();
+
+    // Once the database recovers, a scheduled sync runs and succeeds on retry.
+    await query(
+      server.pool,
+      sql`UPDATE ${ident(server.schemas.app, 'table_sources')} SET next_sync_at = now() WHERE table_id = ${tableId}`,
+    );
+    const recovered = await runScheduled(tableId);
+    expect(recovered.state).toBe('idle');
+
+    // A sync saves its records all at once, so one that stops while saving is safe to run again.
+    for (const [code, messageKey] of [
+      ['55P03', 'errors.unavailable'],
+      ['57014', 'sources.sync.timeout'],
+    ] as const) {
+      await query(
+        server.pool,
+        sql`UPDATE ${ident(server.schemas.app, 'table_sources')} SET next_sync_at = now() WHERE table_id = ${tableId}`,
+      );
+      const restoreSaving = failStatements(server.pool, (text) =>
+        text.includes('CREATE TEMP TABLE sync_plan')
+          ? Object.assign(new Error('canceling statement'), { code })
+          : undefined,
+      );
+      try {
+        const stopped = await runScheduled(tableId);
+        expect(stopped.state).toBe('failed');
+        expect(stopped.error, code).toMatchObject({ messageKey });
+      } finally {
+        restoreSaving();
+      }
+    }
+
+    // 6. Scheduled sync hitting 08P01 stores errors.internal and logs the cause without secrets.
+    logged.mockClear();
+    await query(
+      server.pool,
+      sql`UPDATE ${ident(server.schemas.app, 'table_sources')} SET next_sync_at = now() WHERE table_id = ${tableId}`,
+    );
+    const restoreSyncBug = failStatements(server.pool, (text) =>
+      text.includes('oauth_connections') && text.includes('FOR UPDATE') ? bug() : undefined,
+    );
+    let bugStatus;
+    try {
+      bugStatus = await runScheduled(tableId);
+    } finally {
+      restoreSyncBug();
+    }
+    expect(bugStatus.state).toBe('failed');
+    expect(bugStatus.error).toMatchObject({ messageKey: 'errors.internal' });
+    expect(logged).toHaveBeenCalled();
+    for (const call of logged.mock.calls) safe(call);
+
+    // 7. A real failure of the outside token service still names the app read or reconnect.
+    await query(
+      server.pool,
+      sql`UPDATE ${ident(server.schemas.app, 'oauth_connections')} SET expires_at = now() - interval '1 hour' WHERE id = ${id}`,
+    );
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockRejectedValueOnce(new TypeError('network unavailable'));
+    try {
+      expect((await inspect(source)).json().error).toMatchObject({
+        messageKey: 'sources.app.read',
+      });
+    } finally {
+      fetchSpy.mockRestore();
+    }
+    refuseRefresh = true;
+    expect((await inspect(source)).json().error).toMatchObject({
+      messageKey: 'sources.app.reconnect',
+    });
+    vi.restoreAllMocks();
   });
 });

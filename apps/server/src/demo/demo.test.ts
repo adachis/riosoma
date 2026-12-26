@@ -5,10 +5,13 @@ import { createHash, randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { InjectOptions } from 'fastify';
 import { newId, type SessionInfo } from '@riosoma/contracts';
+import { startConnectorService, type RunningConnectorService } from '@riosoma/connector-service';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
 import { startServer, type ServerFixture, type SignedIn } from '../test/fixture.js';
 import { readFixture, numbers } from '../data/snapshots.test-helpers.js';
 import { DEMO_COMMAND_CORPUS, DEMO_ROUTE_CORPUS } from '../test/corpora/demo.js';
+import { SAFE_AGAIN } from '../http/repeatable.js';
+import { DEMO_READS } from './reads.js';
 import { demoRouteDecision, demoRoutes } from './routes.js';
 import { registeredCommandKinds } from './command-kinds.js';
 import { demoRequest, demoReadOnly, refuseDemo } from './boundary.js';
@@ -81,6 +84,7 @@ const commandCorpus = [
 let web: string;
 let kit: TestPostgres;
 let server: ServerFixture;
+let connectors: RunningConnectorService;
 let member: SignedIn;
 let headers: Record<string, string>;
 let read: Awaited<ReturnType<typeof readFixture>>;
@@ -104,7 +108,14 @@ beforeAll(async () => {
   writeFileSync(join(web, 'index.html'), '<!doctype html><title>Riosoma</title>');
   writeFileSync(join(web, 'demo.css'), ':root {}');
   writeFileSync(join(web, 'demo.js'), '/* demo asset */'.repeat(50_000));
-  server = await startServer(kit, 'publicdemo', { webDir: web, trustProxy: 'loopback' });
+  const connectorServiceToken = randomBytes(32).toString('base64url');
+  connectors = await startConnectorService(connectorServiceToken);
+  server = await startServer(kit, 'publicdemo', {
+    webDir: web,
+    trustProxy: 'loopback',
+    connectorServiceUrl: connectors.url,
+    connectorServiceToken,
+  });
   server.config.baseUrl = 'http://127.0.0.1';
   member = await server.addMember();
   read = await readFixture(server);
@@ -163,6 +174,7 @@ beforeAll(async () => {
 afterAll(async () => {
   vi.restoreAllMocks();
   await server?.close();
+  await connectors?.close();
   await kit?.stop();
   if (web) rmSync(web, { recursive: true, force: true });
 });
@@ -378,6 +390,8 @@ describe('the public demo boundary', () => {
   it('requires a decision for every registered route and enforces refusals before parsing', async () => {
     const registered = [...new Set(demoRoutes(server.app))];
     expect(registered.filter((route) => !Object.hasOwn(routeCorpus, route))).toEqual([]);
+    // A renamed route would silently lose its place on these lists.
+    expect([...DEMO_READS, ...SAFE_AGAIN].filter((route) => !registered.includes(route))).toEqual([]);
     const before = await snapshot();
     let now = Date.now();
     const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
@@ -506,6 +520,14 @@ describe('the public demo boundary', () => {
     expect(response.statusCode).toBe(403);
     expect(provider).not.toHaveBeenCalled();
     provider.mockRestore();
+  });
+
+  it('says how the connector service is doing, which the server asks for itself and not for the visitor', async () => {
+    for (const url of ['/healthz', '/readyz']) {
+      const response = await server.app.inject({ url, headers });
+      expect(response.statusCode, response.body).toBe(200);
+      expect(JSON.stringify(response.json()), url).toContain('"connectors":"ok"');
+    }
   });
 
   it('refuses a database write even inside an approved read context', async () => {

@@ -21,6 +21,7 @@ import { registerConnector, sourceKey, type Connector, type SourceRow } from '@r
 import { ident, query, sql, withTransaction } from '@riosoma/db';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
 import { claimSyncs, runSync } from '../../sources/sync.js';
+import { failStatements } from '../../test/failing-statements.js';
 import { startServer, type ServerFixture, type SignedIn } from '../../test/fixture.js';
 import { keptSnapshots, runDailySnapshots, weekOf } from './schedule.js';
 import { writeArchive } from './write.js';
@@ -1441,6 +1442,36 @@ describe('automatic snapshots', () => {
         .status,
     ).toBe(403);
   });
+});
+
+it.each([
+  ['partway', (text: string) => text.includes('INSERT INTO') && text.includes('"databases"')],
+  // The copy is saved by now, and only the note that it finished is missing.
+  [
+    'right after the copy',
+    (text: string) =>
+      text.startsWith('UPDATE') && text.includes('"database_copies"') && text.includes('report ='),
+  ],
+])('warns that a copy may have been made when the database gets busy %s', async (_when, pick) => {
+  const small = await smallDatabase('Busy copy');
+  const copy = await ok<DatabaseCopy>('POST', `/api/databases/${small.databaseId}/duplicate`, {
+    name: 'Never finished',
+    withRecords: true,
+  });
+  let failed = false;
+  const restore = failStatements(server.pool, (text) => {
+    if (failed || !pick(text)) return undefined;
+    failed = true;
+    return Object.assign(new Error('canceling statement due to lock timeout'), { code: '55P03' });
+  });
+  try {
+    expect(await finished(copy)).toMatchObject({
+      state: 'failed',
+      error: { messageKey: 'errors.mayHaveSaved' },
+    });
+  } finally {
+    restore();
+  }
 });
 
 describe('who may take a copy', () => {

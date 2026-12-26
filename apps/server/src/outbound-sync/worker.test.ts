@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newId, type SyncOutCommandResult } from '@riosoma/contracts';
 import { ident, query, sql } from '@riosoma/db';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
 import { createRecords } from '../automations/automations.test-helpers.js';
+import { failStatements } from '../test/failing-statements.js';
 import { startServer, type ServerFixture } from '../test/fixture.js';
 import { startFakeAirtable, type FakeAirtable } from '../test/fake-airtable.js';
 import { OutboundSyncWorker } from './worker.js';
@@ -19,6 +20,7 @@ let kit: TestPostgres;
 let server: ServerFixture;
 let fake: FakeAirtable;
 let token: string;
+let restore: (() => void) | undefined;
 
 beforeAll(async () => {
   kit = await startTestPostgres();
@@ -40,6 +42,12 @@ beforeEach(() => {
   fake.bases[0]!.tables.length = 0;
   fake.requests.length = 0;
   fake.reset();
+});
+
+afterEach(() => {
+  restore?.();
+  restore = undefined;
+  vi.restoreAllMocks();
 });
 
 afterAll(async () => {
@@ -220,5 +228,48 @@ describe('the outbound sync worker', () => {
       server.pool,
       sql`UPDATE ${ident(server.schemas.app, 'orgs')} SET settings = settings - 'unitPolicy' WHERE id = ${server.owner.info.org.id}`,
     );
+  });
+
+  it('keeps the server running when the database goes away as a run starts', async () => {
+    const { syncId } = await makeSync();
+    await server.ctx.outboundSyncs!.drain();
+    await due(syncId);
+    const logged = vi.spyOn(server.app.log, 'error');
+    const rejections: unknown[] = [];
+    const onUnhandled = (error: unknown) => rejections.push(error);
+    process.on('unhandledRejection', onUnhandled);
+    try {
+      let gone = false;
+      restore = failStatements(server.pool, (text) => {
+        if (text.includes('"outbound_syncs"') && text.includes('needs_reconcile')) gone = true;
+        return gone && (!text.startsWith('SELECT') || text.includes('needs_reconcile'))
+          ? Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' })
+          : undefined;
+      });
+      await server.ctx.outboundSyncs!.tick();
+      await vi.waitFor(() =>
+        expect(logged).toHaveBeenCalledWith(
+          expect.objectContaining({ syncId, errorCode: 'ECONNREFUSED' }),
+          'outbound sync could not be ended',
+        ),
+      );
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(rejections).toEqual([]);
+      restore();
+      restore = undefined;
+      // Once the database is back and the lease expires, the worker takes the sync up again.
+      await query(
+        server.pool,
+        sql`UPDATE ${t()} SET lease_at = now() - interval '31 minutes' WHERE id = ${syncId}`,
+      );
+      await server.ctx.outboundSyncs!.drain();
+      const runs = await query<{ outcome: string }>(
+        server.pool,
+        sql`SELECT outcome FROM ${ident(server.schemas.app, 'outbound_sync_runs')} WHERE sync_id = ${syncId} ORDER BY seq DESC LIMIT 1`,
+      );
+      expect(runs.rows[0]?.outcome).toBe('succeeded');
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+    }
   });
 });

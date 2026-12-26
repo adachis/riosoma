@@ -1,7 +1,7 @@
 {
   "connector": "athena",
-  "version": "0.96.1",
-  "date": "2026-12-25T00:20:40.158Z",
+  "version": "0.96.2",
+  "date": "2026-12-26T18:02:59.817Z",
   "serverVersionTested": "Athena",
   "capabilitiesPassed": [
     "describe",

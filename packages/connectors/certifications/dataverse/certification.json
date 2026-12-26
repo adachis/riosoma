@@ -1,7 +1,7 @@
 {
   "connector": "dataverse",
-  "version": "0.96.1",
-  "date": "2026-12-25T00:25:15.944Z",
+  "version": "0.96.2",
+  "date": "2026-12-26T17:48:18.188Z",
   "serverVersionTested": "Dataverse API v9.2",
   "capabilitiesPassed": [
     "describe",

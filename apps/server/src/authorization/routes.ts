@@ -4,6 +4,8 @@ import { withTransaction } from '@riosoma/db';
 import { z } from 'zod';
 import { recordAttempts, retryAfter } from '../auth/attempts.js';
 import { authDatabase, lockKeys, randomToken, tokenHash } from '../auth/database.js';
+import { repeatable } from '../http/repeatable.js';
+import { passingFailure } from '../transient.js';
 import { oauthAdminRoutes } from './admin.js';
 import { oauthConsentRoutes } from './consent.js';
 import { exchange, parameters, revoke, scopesOf, validateAuthorization } from './protocol.js';
@@ -91,12 +93,13 @@ export async function authorizationRoutes(app: FastifyInstance) {
   app.setErrorHandler((error: FastifyError, request, reply) => {
     if (request.url.startsWith('/api/')) {
       const known =
-        error instanceof AppError
+        passingFailure(error, repeatable(request)) ??
+        (error instanceof AppError
           ? error
           : new AppError(
               error instanceof OAuthError ? 'bad_request' : 'internal',
               error instanceof OAuthError ? 'errors.badRequest' : 'errors.internal',
-            );
+            ));
       if (!known.userFault) request.log.error({ err: error }, 'authorization failed');
       return reply.code(known.status).send(known.toBody(request.id));
     }
@@ -110,6 +113,9 @@ export async function authorizationRoutes(app: FastifyInstance) {
     if (error.statusCode && error.statusCode < 500)
       return reply.code(error.statusCode).send({ error: 'invalid_request' });
     request.log.error({ err: error }, 'authorization failed');
+    // A code or refresh token may be used up by now, and sending one again ends the whole grant.
+    if (passingFailure(error, repeatable(request))?.code === 'unavailable')
+      return reply.code(503).send({ error: 'temporarily_unavailable' });
     return reply.code(500).send({ error: 'server_error' });
   });
   const metadata = Object.entries(RESOURCE_PATHS).map(([kind, path]) => ({

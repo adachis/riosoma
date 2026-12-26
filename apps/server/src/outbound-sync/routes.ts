@@ -20,6 +20,7 @@ import { AccessScope } from '../data/access.js';
 import { dataStore } from '../data/context.js';
 import { loadTable, loadView } from '../data/metadata.js';
 import { parse } from '../http/validate.js';
+import { passingFailure } from '../transient.js';
 import { policyAllows, requirePolicy } from '../org-units/policy.js';
 import { readsLive } from '../sources/live.js';
 import { runSyncOutCommand } from './commands.js';
@@ -38,7 +39,10 @@ const notFound = () => new AppError('not_found', 'errors.notFound');
 /** Turns a destination refusal into the HTTP error the web app expects. */
 function destinationError(error: unknown): AppError {
   if (!(error instanceof DestinationError))
-    return error instanceof AppError ? error : new AppError('unavailable', 'syncOut.destination.unavailable');
+    return (
+      passingFailure(error, true) ??
+      (error instanceof AppError ? error : new AppError('internal', 'errors.internal', { cause: error }))
+    );
   const { problem } = error;
   const code = problem.scope === 'run' ? 'unavailable' : 'validation_failed';
   const messageKey =

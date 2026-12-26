@@ -23,6 +23,7 @@ import {
   TABLE_IDS,
 } from '../../../test/airtable-base.js';
 import { startFakeAirtable, type FakeAirtable } from '../../../test/fake-airtable.js';
+import { dropOnceSaved, failStatements } from '../../../test/failing-statements.js';
 import { startServer, type ServerFixture } from '../../../test/fixture.js';
 import type { Clock } from './api.js';
 import type { AirtableImporter } from './importer.js';
@@ -50,6 +51,7 @@ vi.mock('../../../logger.js', async (original) => {
 const TOKEN = 'test-airtable-token-not-a-secret-0001';
 const STRANGER = 'stranger@example.com';
 const MB = 1024 * 1024;
+const busy = () => Object.assign(new Error('canceling statement due to lock timeout'), { code: '55P03' });
 
 let kit: TestPostgres;
 let server: ServerFixture;
@@ -848,6 +850,71 @@ describe('running imports', () => {
     const recent = await request<{ imports: AirtableImport[] }>('GET', '/api/imports/airtable');
     expect(recent.imports[0]!.id).toBe(partway.id);
     expect(recent.imports.every((entry) => !JSON.stringify(entry).includes(TOKEN))).toBe(true);
+  });
+
+  it.each([
+    {
+      when: 'a bug stops a save',
+      fail: () =>
+        failStatements(server.pool, (text) =>
+          text.includes('INSERT INTO') && text.includes('"databases"')
+            ? Object.assign(new Error('bind message supplies 2 parameters'), { code: '08P01' })
+            : undefined,
+        ),
+      messageKey: 'errors.internal',
+    },
+    {
+      when: 'a busy database stops it, and what it made went to the trash',
+      fail: () =>
+        failStatements(server.pool, (text) => (text.startsWith('CREATE TABLE') ? busy() : undefined)),
+      messageKey: 'errors.unavailable',
+    },
+    {
+      when: 'a busy database also keeps what it made out of the trash',
+      fail: () =>
+        failStatements(server.pool, (text) =>
+          text.startsWith('CREATE TABLE') || (text.includes('UPDATE') && text.includes('trashed_at = CASE'))
+            ? busy()
+            : undefined,
+        ),
+      messageKey: 'errors.mayHaveSaved',
+    },
+    {
+      when: 'a busy database refuses its progress before anything is made',
+      fail: () =>
+        failStatements(server.pool, (text) =>
+          text.includes('RETURNING cancel_requested') ? busy() : undefined,
+        ),
+      messageKey: 'errors.unavailable',
+    },
+    {
+      when: 'a busy database refuses its progress and keeps what it made out of the trash',
+      fail: () => {
+        let saves = 0;
+        return failStatements(server.pool, (text) => {
+          // The first save comes before the import makes its database.
+          if (text.includes('RETURNING cancel_requested') && ++saves > 1) return busy();
+          return text.includes('UPDATE') && text.includes('trashed_at = CASE') ? busy() : undefined;
+        });
+      },
+      messageKey: 'errors.mayHaveSaved',
+    },
+    {
+      when: 'the connection drops as its database is saved',
+      fail: () =>
+        dropOnceSaved(server.pool, (text) => text.includes('INSERT INTO') && text.includes('"databases"')),
+      messageKey: 'errors.mayHaveSaved',
+    },
+  ])('answers $messageKey when $when', async ({ fail, messageKey }) => {
+    const restore = fail();
+    try {
+      const { id } = await start({ name: 'Stopped by the database' });
+      await importer.settled(id);
+      restore();
+      expect(await finished(id)).toMatchObject({ state: 'failed', error: { messageKey } });
+    } finally {
+      restore();
+    }
   });
 
   it('ends imports a stopped server left behind', async () => {

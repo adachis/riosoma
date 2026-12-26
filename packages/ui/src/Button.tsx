@@ -65,6 +65,15 @@ export function Button({
     clearTimeout(hoverDelay.current);
     setTooltipOpen(false);
   }, []);
+  const openTooltipSoon = () => {
+    clearTimeout(hoverDelay.current);
+    hoverDelay.current = setTimeout(() => {
+      // A tooltip would cover the panel this button just opened.  Nor does someone who clicked
+      // elsewhere need one because the app moved focus here.
+      if (anchor.current?.matches(':is([data-hovered], [data-focus-visible]):not([aria-expanded="true"])'))
+        setTooltipOpen(true);
+    }, 600);
+  };
   useEffect(() => () => clearTimeout(hoverDelay.current), []);
   useEffect(() => {
     if (!tooltipOpen) return;
@@ -92,10 +101,7 @@ export function Button({
       }}
       onHoverStart={(event) => {
         rest.onHoverStart?.(event);
-        if (needsTooltip) {
-          clearTimeout(hoverDelay.current);
-          hoverDelay.current = setTimeout(() => setTooltipOpen(true), 600);
-        }
+        if (needsTooltip) openTooltipSoon();
       }}
       onHoverEnd={(event) => {
         rest.onHoverEnd?.(event);
@@ -103,10 +109,7 @@ export function Button({
       }}
       onFocus={(event) => {
         rest.onFocus?.(event);
-        if (needsTooltip) {
-          clearTimeout(hoverDelay.current);
-          hoverDelay.current = setTimeout(() => setTooltipOpen(true), 600);
-        }
+        if (needsTooltip) openTooltipSoon();
       }}
       onBlur={(event) => {
         rest.onBlur?.(event);
@@ -129,7 +132,7 @@ export function Button({
   return (
     <>
       {button}
-      {needsTooltip && label && tooltipOpen ? (
+      {needsTooltip && label && tooltipOpen && String(rest['aria-expanded']) !== 'true' ? (
         <Suspense fallback={null}>
           <ButtonTooltip anchor={anchor} label={label} close={closeTooltip} />
         </Suspense>

@@ -1,7 +1,7 @@
 {
   "connector": "typesense",
-  "version": "0.96.1",
-  "date": "2026-12-25T00:42:05.166Z",
+  "version": "0.96.2",
+  "date": "2026-12-26T18:24:19.417Z",
   "serverVersionTested": "typesense 30.2",
   "capabilitiesPassed": [
     "describe",

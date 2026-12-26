@@ -757,7 +757,7 @@ function render(settings) {
     '',
     '## Build languages',
     '',
-    'Public releases v0.95 and v1 ship in American English only.  `RIOSOMA_LOCALES` is a build-time setting for the web app, separate from server settings.  It defaults to `en-US`.  Set a comma-separated list, such as `RIOSOMA_LOCALES=en-US,fr`, before building to offer exactly those languages.  The list must include `en-US` for fallback.  Unknown languages and pseudo-locales are rejected in production.  Changing it requires rebuilding the web app or image.',
+    'Public releases through v1 ship in American English only.  `RIOSOMA_LOCALES` is a build-time setting for the web app, separate from server settings.  It defaults to `en-US`.  Set a comma-separated list, such as `RIOSOMA_LOCALES=en-US,fr`, before building to offer exactly those languages.  The list must include `en-US` for fallback.  Unknown languages and pseudo-locales are rejected in production.  Changing it requires rebuilding the web app or image.',
     '',
     'For a Docker image, run `docker build --build-arg RIOSOMA_LOCALES=en-US,fr -t riosoma .` to compile English and French into the image.',
     '',

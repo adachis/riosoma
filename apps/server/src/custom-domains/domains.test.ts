@@ -530,7 +530,12 @@ describe('custom domain serving', () => {
       });
       expect(response.statusCode, response.body).toBe(200);
       expect(response.headers['set-cookie']).toBeUndefined();
-      expect(response.headers['cache-control']).toBe('no-store');
+      // Pages and data are never kept.  The app's own files are, for as long as on its main address.
+      const main = await server.app.inject({ url: path, headers: { host: new URL(MAIN).host } });
+      const page = path === form.path || path.startsWith('/api/');
+      expect(response.headers['cache-control'], path).toBe(page ? 'no-store' : main.headers['cache-control']);
+      if (path === '/assets/public.js')
+        expect(response.headers['cache-control']).toBe('public, max-age=31536000, immutable');
       const policy = String(response.headers['content-security-policy']);
       expect(policy).not.toMatch(/wss?:/);
       expect(policy.split('; ').find((part) => part.startsWith('script-src '))).toBe(
@@ -574,6 +579,7 @@ describe('custom domain serving', () => {
       });
       expect(response.statusCode, path).toBe(404);
       expect(response.headers['set-cookie']).toBeUndefined();
+      expect(response.headers['cache-control'], path).toBe('no-store');
     }
     expect(resolve).not.toHaveBeenCalled();
     resolve.mockRestore();

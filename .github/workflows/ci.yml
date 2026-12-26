@@ -22,7 +22,7 @@ env:
 
 jobs:
   hygiene:
-    runs-on: ${{ vars.RIOSOMA_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ vars.RIOSOMA_TOOLS_RUNNER || vars.RIOSOMA_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: read
     timeout-minutes: 20
@@ -135,7 +135,7 @@ jobs:
         run: pnpm turbo run test --force --filter=@riosoma/db --filter=@riosoma/server -- --maxWorkers=3
 
   security:
-    runs-on: ${{ vars.RIOSOMA_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ vars.RIOSOMA_TOOLS_RUNNER || vars.RIOSOMA_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: read
     timeout-minutes: 20

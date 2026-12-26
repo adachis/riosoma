@@ -713,7 +713,7 @@ export class RoutineWorker {
         throw new LeaseLost();
       } else {
         outcome = 'failed';
-        stopKey = error instanceof ProviderError ? error.messageKey : messageKey(error);
+        stopKey = error instanceof ProviderError ? error.messageKey : messageKey(error, false);
         this.app.log.warn(
           { routineId: routine.id, runId: row.id, errorName: errorCode(error) },
           'routine run failed',

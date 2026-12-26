@@ -5,6 +5,7 @@ import { AppError } from '@riosoma/contracts';
 import { SITE_RATES } from '../sites/routes.js';
 import { addressKey, WindowLimiter } from '../data/shared-view-reads.js';
 import { clientAddress } from '../authorization/store.js';
+import { DEMO_READS } from './reads.js';
 import { demoRequest, demoReadOnly, protectDemoOutbound, protectDemoPool, refuseDemo } from './boundary.js';
 import { clearDemoCookie, resolveDemo } from './sessions.js';
 import { refuseDemoAuthentication } from '../auth/database.js';
@@ -13,46 +14,6 @@ import { readCookie } from '../auth/mfa/cookies.js';
 import { INVITATION_COOKIE } from '../auth/invitation-cookie.js';
 import { demoBrowserPolicy } from './browser-policy.js';
 import { boundPublicAuthority } from '../custom-domains/serving.js';
-
-/** Safe reads are reviewed individually.  Everything else, including a new route, is refused. */
-export const DEMO_READS = new Set([
-  'GET /healthz',
-  'GET /readyz',
-  'GET /api/config',
-  'GET /api/setup/status',
-  'GET /api/auth/session',
-  'GET /api/auth/logo/:key',
-  'GET /api/org/logo/:key',
-  'GET /api/home',
-  'GET /api/databases',
-  'GET /api/files',
-  'GET /api/files/:attachmentId/:name',
-  'GET /api/files/:attachmentId/thumbnails/:size',
-  'GET /api/databases/:databaseId/schema',
-  'GET /api/views/:viewId/rows',
-  'GET /api/views/:viewId/stacks',
-  'GET /api/views/:viewId/ranges',
-  'GET /api/views/:viewId/position',
-  'POST /api/views/:viewId/search',
-  'GET /api/tables/:tableId/records/:recordId',
-  'POST /api/tables/:tableId/records/names',
-  'POST /api/tables/:tableId/records/history',
-  'GET /api/tables/:tableId/records/search',
-  'POST /api/dashboards/:dashboardId/tiles/:tileId/records',
-  'GET /api/interfaces/code-frame',
-  'GET /sites/:slug',
-  'GET /sites/:slug/*',
-  'GET /api/public/sites/:slug',
-  'GET /api/public/sites/:slug/*',
-  'GET /api/tables/:tableId/records/:recordId/history',
-  'GET /api/tables/:tableId/records/:recordId/comments',
-  'GET /api/fields/:fieldId/select-options',
-  'POST /api/fields/:fieldId/link-options',
-  'POST /api/dashboards/:dashboardId/data',
-  'POST /api/databases/:databaseId/views/:viewId/aggregate',
-  'POST /api/interfaces/:interfaceId/data',
-  'POST /api/interfaces/:interfaceId/records',
-]);
 
 export function demoRouteDecision(method: string, url: string): 'read' | 'internal' | 'refuse' {
   const verb = method === 'HEAD' ? 'GET' : method;

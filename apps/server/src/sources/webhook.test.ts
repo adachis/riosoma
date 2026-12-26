@@ -32,7 +32,7 @@ import { startServer, type ServerFixture, type SignedIn } from '../test/fixture.
 import { loadFields, loadTable } from '../data/metadata.js';
 import { fetchRowsById } from '../data/physical/records.js';
 import { redactPathSecrets } from '../logger.js';
-import { transientFailure } from './inbound-writer.js';
+import { transientFailure } from '../transient.js';
 import { claimSyncs } from './sync.js';
 import { createWebhookConnector, signatureProblem } from './webhook.js';
 import { contractAdapter, exerciseFixture, runConnectorContract } from '@riosoma/connectors';

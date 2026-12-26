@@ -19,11 +19,17 @@ import {
   type UndoResult,
   type ViewMeta,
 } from '@riosoma/contracts';
-import { ident, query, sql } from '@riosoma/db';
+import { ident, query, sql, withTransaction } from '@riosoma/db';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
 import { RecordReader } from '../api-v1/reads.js';
 import { AccessScope } from '../data/access.js';
 import { readFixture } from '../data/snapshots.test-helpers.js';
+import {
+  dropOnceSaved,
+  failAfterFirstSave,
+  isCommandLock,
+  savesCommand,
+} from '../test/failing-statements.js';
 import { startServer, type ServerFixture, type SignedIn } from '../test/fixture.js';
 import { MCP_LIMITS } from './tools.js';
 
@@ -1794,4 +1800,143 @@ it('proposes and applies ordered joined-column mappings through MCP and REST', a
       ...input,
     }),
   ).toMatchObject({ messageKey: 'errors.tokenScope' });
+});
+
+it('says the server is busy when a tool waits too long for the database', async () => {
+  const target = await table();
+  const client = await connect();
+  await withTransaction(server.pool, async (db) => {
+    await query(db, sql`LOCK TABLE ${ident(server.schemas.data, target.tableId)} IN ACCESS EXCLUSIVE MODE`);
+    await expect(call(client, 'find_records', { tableId: target.tableId })).rejects.toMatchObject({
+      data: { messageKey: 'errors.unavailable' },
+    });
+  });
+  await succeed(client, 'find_records', { tableId: target.tableId });
+});
+
+it('warns to check records when an MCP write drops on commit, while read tools stay busy', async () => {
+  const target = await table();
+  const client = await connect();
+  const restore = dropOnceSaved(server.pool, savesCommand);
+  await expect(
+    call(client, 'create_records', {
+      tableId: target.tableId,
+      records: [{ fields: { Name: 'CommittedBeforeDrop' } }],
+    }),
+  ).rejects.toMatchObject({
+    code: -32603,
+    message: expect.stringContaining('check before trying again'),
+    data: { messageKey: 'errors.mayHaveSaved' },
+  });
+  restore();
+  const listed = await succeed<{ records: Row[] }>(client, 'find_records', { tableId: target.tableId });
+  expect(listed.records.map((record) => record.fields.Name)).toContain('CommittedBeforeDrop');
+
+  vi.spyOn(RecordReader.prototype, 'read').mockRejectedValueOnce(new Error('Query read timeout'));
+  await expect(call(client, 'find_records', { tableId: target.tableId })).rejects.toMatchObject({
+    code: -32603,
+    data: { messageKey: 'errors.unavailable' },
+  });
+});
+
+it('never tells an assistant to try again after part of its change was saved', async () => {
+  const target = await table();
+  const client = await connect(bearer(await makeToken([...EVERYTHING, 'schema.bases:write'])));
+  const unsure = { code: -32603, data: { messageKey: 'errors.mayHaveSaved' } };
+  const names = async () =>
+    (
+      await query<{ name: string }>(
+        server.pool,
+        sql`SELECT ${ident(target.field.Name!)} AS name FROM ${ident(server.schemas.data, target.tableId)}`,
+      )
+    ).rows.map((row) => row.name);
+
+  // The records are saved, and then reading them back runs out of time.
+  let restore = failAfterFirstSave(server.pool, (text) => text.includes(target.tableId));
+  await expect(
+    call(client, 'create_records', { tableId: target.tableId, records: [{ fields: { Name: 'Saved' } }] }),
+  ).rejects.toMatchObject(unsure);
+  restore();
+  expect(await names()).toEqual(['Saved']);
+
+  // The new choice is saved, and then the record that uses it waits too long.
+  restore = failAfterFirstSave(server.pool, isCommandLock);
+  await expect(
+    call(client, 'create_records', {
+      tableId: target.tableId,
+      typecast: true,
+      records: [{ fields: { Name: 'Not saved', Status: 'Blocked' } }],
+    }),
+  ).rejects.toMatchObject(unsure);
+  restore();
+  expect(await names()).toEqual(['Saved']);
+
+  // A tool that only reads can be tried again, even when it needs permission to change things.
+  vi.spyOn(AccessScope.prototype, 'require').mockRejectedValueOnce(
+    Object.assign(new Error('connection reset'), { code: 'ECONNRESET' }),
+  );
+  await expect(
+    call(client, 'suggest_joined_columns', {
+      databaseId: target.databaseId,
+      baseTableId: target.tableId,
+      steps: [
+        {
+          tableId: newId('table'),
+          leftTableId: target.tableId,
+          leftFieldId: target.field.Name,
+          rightFieldId: newId('field'),
+          kind: 'left',
+        },
+      ],
+    }),
+  ).rejects.toMatchObject({ code: -32603, data: { messageKey: 'errors.unavailable' } });
+});
+
+it('answers tools/list failures the same way callTool does without leaking PostgreSQL messages', async () => {
+  const enabled = await server.app.inject({
+    method: 'PUT',
+    url: '/api/ai/settings',
+    headers: server.owner.headers,
+    payload: { enabled: true },
+  });
+  expect(enabled.statusCode, enabled.body).toBe(200);
+  try {
+    const client = await connect();
+    await withTransaction(server.pool, async (db) => {
+      await query(
+        db,
+        sql`LOCK TABLE ${ident(server.schemas.app, 'knowledge_libraries')} IN ACCESS EXCLUSIVE MODE`,
+      );
+      const busy = await client.listTools().then(
+        () => null,
+        (error: unknown) => error,
+      );
+      expect(busy).toMatchObject({
+        code: -32603,
+        data: { messageKey: 'errors.unavailable' },
+      });
+      expect(JSON.stringify(busy)).not.toMatch(/lock timeout/i);
+    });
+    const libraries = await import('../data/libraries.js');
+    vi.spyOn(libraries, 'libraryPrompt').mockRejectedValueOnce(
+      new Error('relation "private_table" does not exist'),
+    );
+    const broken = await client.listTools().then(
+      () => null,
+      (error: unknown) => error,
+    );
+    expect(broken).toMatchObject({
+      code: -32603,
+      message: expect.stringContaining('An internal error occurred.'),
+      data: { messageKey: 'errors.internal' },
+    });
+    expect(JSON.stringify(broken)).not.toContain('private_table');
+  } finally {
+    await server.app.inject({
+      method: 'PUT',
+      url: '/api/ai/settings',
+      headers: server.owner.headers,
+      payload: { enabled: false },
+    });
+  }
 });

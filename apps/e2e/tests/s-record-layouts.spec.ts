@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { expect, test } from '../accessibility';
 import { asOwner, createDatabase, createView, openTable, signIn } from '../helpers';
 import { base } from '../base';
@@ -59,6 +60,38 @@ for (const type of ['timeline', 'gantt']) {
   });
 }
 
+/** What shows behind the panel's own fill, which some themes leave empty: '' when nothing does. */
+const seeThrough = (panel: Locator) =>
+  panel.evaluate((node) => {
+    const color = getComputedStyle(node).backgroundColor;
+    return /^(transparent|rgba\(.*, 0(\.\d+)?\)|.*\/ 0(\.\d+)?\))$/.test(color) ? color : '';
+  });
+
+test('a side panel that covers a phone has a solid background in themes with unfilled panels', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page);
+  try {
+    const database = await createDatabase(page, 'Solid panels', [
+      { name: 'Tasks', fields: [{ name: 'Name', type: 'text' }], records: [{ Name: 'Covered' }] },
+    ]);
+    for (const theme of ['nature', 'kawaii', 'psone']) {
+      await asOwner(page, 'PATCH', '/api/me/preferences', { recordLayout: 'panel', theme });
+      const grid = await openTable(page, database, 'Tasks');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      await grid.getByRole('button', { name: 'Expand row 1' }).click();
+      const panel = page.getByRole('region', { name: 'Covered', exact: true });
+      await expect(panel).toBeVisible();
+      expect(await seeThrough(panel), theme).toBe('');
+      await panel.press('Escape');
+      await expect(panel).toHaveCount(0);
+    }
+  } finally {
+    await asOwner(page, 'PATCH', '/api/me/preferences', { recordLayout: 'card', theme: 'nature' });
+  }
+});
+
 for (const phone of [false, true]) {
   test(`dashboard record panels restore focus at ${phone ? 'phone' : 'desktop'} width`, async ({ page }) => {
     await page.setViewportSize(phone ? { width: 390, height: 844 } : { width: 1440, height: 1000 });
@@ -89,6 +122,7 @@ for (const phone of [false, true]) {
         await link.press('Enter');
         const panel = page.getByRole('region', { name: 'Dashboard record', exact: true });
         await expect(panel).toBeFocused();
+        expect(await seeThrough(panel)).toBe('');
         if (action === 'Escape') await panel.press('Escape');
         else await panel.getByRole('button', { name: 'Close', exact: true }).click();
         await expect(panel).toHaveCount(0);

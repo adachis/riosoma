@@ -654,7 +654,7 @@ describe('database routes and commands', () => {
     await query(
       server.pool,
       sql`CREATE FUNCTION ${ident(server.schemas.app, 'reject_command')}() RETURNS trigger LANGUAGE plpgsql AS $body$
-      BEGIN RAISE EXCEPTION 'errors.unavailable'; END $body$`,
+      BEGIN RAISE EXCEPTION 'too many connections' USING ERRCODE = '53300'; END $body$`,
     );
     await query(
       server.pool,

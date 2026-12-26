@@ -64,6 +64,7 @@ export class RemoteClients {
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
     const abort = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
     const network = guardedFetch(config.allowPrivate, abort, undefined, this.policy, config.auth !== 'none');
+    let grantError: unknown;
     const fetch: typeof network = async (input, init) => {
       const refreshToken = provider?.refreshGrant ? refreshTokenOf(init) : null;
       if (!refreshToken) return network(input, init);
@@ -75,7 +76,13 @@ export class RemoteClients {
           this.policy,
           true,
         )(input, init);
-      return provider!.refreshGrant!(refreshToken, send, abort);
+      grantError = undefined;
+      try {
+        return await provider!.refreshGrant!(refreshToken, send, abort);
+      } catch (error) {
+        grantError = error;
+        throw error;
+      }
     };
     const options = {
       fetch,
@@ -121,25 +128,34 @@ export class RemoteClients {
       this.failures.delete(id);
       return result;
     } catch (error) {
+      // The SDK turns a refresh that broke into a request to sign in again, so name what broke it.
+      const failure =
+        grantError !== undefined &&
+        error instanceof AppError &&
+        error.messageKey === 'remote.authorizationExpired'
+          ? grantError
+          : error;
+      const transportCause =
+        failure instanceof AppError && failure.messageKey === 'remote.unavailable' ? failure.cause : failure;
       const transportFailure =
         controller.signal.aborted ||
-        error instanceof RemoteTransportError ||
-        (error instanceof StreamableHTTPError && (error.code ?? 0) >= 500) ||
-        (error instanceof Error &&
-          'code' in error &&
+        transportCause instanceof RemoteTransportError ||
+        (transportCause instanceof StreamableHTTPError && (transportCause.code ?? 0) >= 500) ||
+        (transportCause instanceof Error &&
+          'code' in transportCause &&
           ['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'EAI_AGAIN', -32001].includes(
-            error.code as string,
+            transportCause.code as string,
           ));
       if (!signal?.aborted && transportFailure) {
         const count = (this.failures.get(id)?.count ?? 0) + 1;
         this.failures.set(id, { count, until: count >= 3 ? Date.now() + this.cooldownMs : 0 });
       }
-      if (error instanceof AppError) throw error;
+      if (failure instanceof AppError) throw failure;
       if (
         config.auth === 'header' &&
-        (error instanceof UnauthorizedError ||
-          ((error instanceof StreamableHTTPError || error instanceof SseError) &&
-            [401, 403].includes(error.code ?? 0)))
+        (failure instanceof UnauthorizedError ||
+          ((failure instanceof StreamableHTTPError || failure instanceof SseError) &&
+            [401, 403].includes(failure.code ?? 0)))
       )
         throw new AppError('forbidden', 'remote.credentialRejected');
       throw new AppError('unavailable', 'remote.unavailable');

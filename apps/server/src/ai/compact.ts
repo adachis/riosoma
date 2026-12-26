@@ -8,7 +8,7 @@ import { requireActor } from '../auth/sessions.js';
 import { dataStore } from '../data/context.js';
 import { classificationRevision, requireClassificationRevision } from '../data/governance.js';
 import { messagesFor, ownConversation, saveMessage, summaryFor, contextUsage } from './conversations.js';
-import { messageKey, modelFor, settingsFor, spent } from './settings.js';
+import { messageKey, modelFailure, modelFor, settingsFor, spent } from './settings.js';
 import { combineFootprints, estimateCall, zoneFor } from './footprint.js';
 import { RioTools } from './tools.js';
 import { gatewayChatError } from './gateway-errors.js';
@@ -193,7 +193,7 @@ export async function compactConversation(
       });
     } else {
       failure = error;
-      message.blocks = [{ kind: 'error', messageKey: messageKey(error) }];
+      message.blocks = [{ kind: 'error', messageKey: messageKey(error, true) }];
     }
   } finally {
     usage.ms = Date.now() - started;
@@ -212,7 +212,7 @@ export async function compactConversation(
       failure ? undefined : { text: summary, throughMessageId: boundary?.id ?? null },
     );
   }
-  if (failure) throw failure instanceof AppError ? failure : new AppError('unavailable', messageKey(failure));
+  if (failure) throw failure instanceof AppError ? failure : modelFailure(failure);
   await contextUsage(app.ctx, actor, conversationId, {
     tokens: Math.ceil(Buffer.byteLength(summary + JSON.stringify(previous.slice(-6))) / 4),
     limit: model.registry?.contextTokens ?? null,

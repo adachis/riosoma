@@ -1,6 +1,6 @@
 {
   "name": "@riosoma/e2e",
-  "version": "0.96.1",
+  "version": "0.96.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -15,7 +15,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@riosoma/testkit": "workspace:*",
     "@types/node": "24.19.5"
   }

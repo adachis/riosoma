@@ -44,6 +44,11 @@ export function demoRequest<T>(work: () => T): T {
   return requests.run({ demo: true }, work);
 }
 
+/** Work the server does for itself while answering a visitor, and that nothing they send can shape. */
+export function serverRequest<T>(work: () => T): T {
+  return requests.run({ demo: false }, work);
+}
+
 const protectedPools = state.protectedPools;
 
 /**

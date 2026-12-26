@@ -7,7 +7,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import type { OAuthClientProvider } from '@modelcontextprotocol/sdk/client/auth.js';
 import type { OAuthClientInformationMixed, OAuthTokens } from '@modelcontextprotocol/sdk/shared/auth.js';
 import { generate } from 'otplib';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import {
   newId,
   TOKEN_SCOPES,
@@ -24,6 +24,7 @@ import {
 import { ident, query, sql, withTransaction } from '@riosoma/db';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
 import { numbers, readFixture } from '../data/snapshots.test-helpers.js';
+import { dropOnceSaved, failStatements } from '../test/failing-statements.js';
 import { startServer, type ServerFixture } from '../test/fixture.js';
 import { tokenHash } from '../auth/database.js';
 import { PATCH_SCHEMA, USER_SCHEMA } from '../auth/scim/patch.js';
@@ -54,6 +55,9 @@ beforeAll(async () => {
   origin = await server.app.listen({ port: 0, host: '127.0.0.1' });
   server.config.baseUrl = origin;
 }, 60_000);
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 afterAll(async () => {
   await server?.close();
   await kit?.stop();
@@ -1654,4 +1658,74 @@ it('requires the operator code proof before bypassing a demo cookie or recording
   } finally {
     server.config.demoMode = false;
   }
+});
+
+it('tells an app to try again when a read finds the database busy or gone, but never when a token was asked for', async () => {
+  const app = await makeApp();
+  await withTransaction(server.pool, async (db) => {
+    await query(db, sql`LOCK TABLE ${ident(server.schemas.app, 'oauth_requests')} IN ACCESS EXCLUSIVE MODE`);
+    const waited = await server.app.inject({
+      url: `/oauth/authorize?${new URLSearchParams(authorization(app.id).input)}`,
+      remoteAddress: anyAddress(),
+    });
+    expect([waited.statusCode, waited.json()]).toEqual([503, { error: 'temporarily_unavailable' }]);
+  });
+  await begin(app.id);
+
+  const grant = await token(app);
+  await withTransaction(server.pool, async (db) => {
+    await query(db, sql`LOCK TABLE ${ident(server.schemas.app, 'oauth_grants')} IN ACCESS EXCLUSIVE MODE`);
+    const waited = await refresh(app, grant.refresh_token!);
+    expect([waited.statusCode, waited.json()]).toEqual([500, { error: 'server_error' }]);
+  });
+  const restore = failStatements(server.pool, (text) =>
+    text.includes('oauth_requests') ? Object.assign(new Error('reset'), { code: 'ECONNRESET' }) : undefined,
+  );
+  const dropped = await server.app.inject({
+    url: `/oauth/authorize?${new URLSearchParams(authorization(app.id).input)}`,
+    remoteAddress: anyAddress(),
+  });
+  restore();
+  expect([dropped.statusCode, dropped.json()]).toEqual([503, { error: 'temporarily_unavailable' }]);
+});
+
+it('does not answer temporarily_unavailable when OAuth refresh or registration drops on commit, while /api/ GET read timeouts stay busy', async () => {
+  const app = await makeApp();
+  const initial = await token(app);
+  const savesCredentials = (text: string) =>
+    text.includes('INSERT INTO') && text.includes('.oauth_credentials');
+  let restore = dropOnceSaved(server.pool, savesCredentials);
+  const refreshed = await refresh(app, initial.refresh_token!);
+  restore();
+  expect([refreshed.statusCode, refreshed.json()]).toEqual([500, { error: 'server_error' }]);
+  // Existing access token remains valid when the client does not blindly retry the burned refresh token.
+  expect((await read(initial.access_token)).statusCode).toBe(200);
+
+  await dynamic(true);
+  const savesClient = (text: string) => text.includes('INSERT INTO') && text.includes('.oauth_clients');
+  restore = dropOnceSaved(server.pool, savesClient, '57P01');
+  const registered = await server.app.inject({
+    method: 'POST',
+    url: '/oauth/register',
+    payload: {
+      client_name: 'DroppedRegisterClient',
+      redirect_uris: [callback],
+      token_endpoint_auth_method: 'none',
+    },
+    remoteAddress: anyAddress(),
+  });
+  restore();
+  expect([registered.statusCode, registered.json()]).toEqual([500, { error: 'server_error' }]);
+  await dynamic(false);
+
+  const realPoolQuery = server.pool.query.bind(server.pool);
+  vi.spyOn(server.pool, 'query').mockImplementation((async (statement: unknown, ...rest: unknown[]) => {
+    if (typeof statement === 'string' && statement.includes('oauth_grants')) {
+      throw new Error('Query read timeout');
+    }
+    return (realPoolQuery as (...a: unknown[]) => Promise<unknown>)(statement, ...rest);
+  }) as never);
+  const grants = await server.app.inject({ url: '/api/oauth/grants', headers: server.owner.headers });
+  expect(grants.statusCode, grants.body).toBe(503);
+  expect(grants.json()).toMatchObject({ error: { code: 'unavailable', messageKey: 'errors.unavailable' } });
 });

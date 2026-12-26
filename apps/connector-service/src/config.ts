@@ -49,7 +49,7 @@ export function loadServiceConfig(env: NodeJS.ProcessEnv = process.env): Service
     host: value('RIOSOMA_CONNECTOR_SERVICE_HOST') ?? '127.0.0.1',
     port,
     logLevel,
-    version: value('RIOSOMA_VERSION') ?? '0.95.0',
+    version: value('RIOSOMA_VERSION') ?? '0.96.2',
     token: source,
   };
 }

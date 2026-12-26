@@ -15,7 +15,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { recordSpend } from '../ai/conversations.js';
 import { combineFootprints, estimateCall, recordAiUse, zoneFor } from '../ai/footprint.js';
-import { messageKey, modelFor, settingsFor, spent } from '../ai/settings.js';
+import { modelFailure, modelFor, settingsFor, spent } from '../ai/settings.js';
 import { asData, databaseSchema } from '../ai/tools.js';
 import { dataStore } from '../data/context.js';
 import { classificationRevision, requireClassificationRevision } from '../data/governance.js';
@@ -232,7 +232,7 @@ export async function draftRoutine(
       });
     });
   }
-  if (failure) throw new AppError('unavailable', messageKey(failure));
+  if (failure) throw modelFailure(failure);
   const described = describeArgs.safeParse(call?.arguments);
   if (!described.success || !described.data.summary.trim())
     throw new AppError('unavailable', 'rio.toolFailed');

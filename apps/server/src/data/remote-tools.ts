@@ -40,6 +40,7 @@ import { settingsFor } from '../ai/settings.js';
 import { AccessScope } from './access.js';
 import { dataStore } from './context.js';
 import { readKnowledgeSettings } from './knowledge.js';
+import { passingFailure } from '../transient.js';
 import { runStored } from './commands/transaction.js';
 import type { CommandContext } from './commands/context.js';
 
@@ -106,6 +107,19 @@ function waitFor(turn: Promise<void>, signal?: AbortSignal): Promise<void> {
 }
 /** A wait for another instance's token refresh ran out before its lock was free. */
 class RefreshWaitExpired extends Error {}
+/**
+ * A token answer without `issuer`, which the SDK adds to the tokens it saves to say which
+ * authorization server they came from.  An answer that names one itself isn't believed.
+ */
+const TokenAnswer = OAuthTokensSchema.omit({ issuer: true });
+
+/** Whether two addresses name one authorization server, give or take the slash at the end. */
+function sameServer(one: string, other: string): boolean {
+  const plain = (address: string) =>
+    (URL.canParse(address) ? new URL(address).href : address).replace(/\/$/, '');
+  return plain(one) === plain(other);
+}
+
 /** Another instance holds the token lock, so try again shortly. */
 const NOT_YET = Symbol('not yet');
 const stores = new WeakMap<object, RemoteTools>();
@@ -173,6 +187,11 @@ export class RemoteTools {
   }
   private get data() {
     return dataStore(this.app.ctx);
+  }
+  /** Classifies a database error after a claim or token exchange, when repeating is unsafe. */
+  private databaseFault(error: unknown): AppError {
+    if (error instanceof AppError) return passingFailure(error, false) ?? error;
+    return passingFailure(error, false) ?? new AppError('internal', 'errors.internal', { cause: error });
   }
   private async row(
     actor: Actor,
@@ -365,14 +384,20 @@ export class RemoteTools {
     row: ServerRow,
     interactive = false,
     admin = interactive,
+    finishing = false,
   ): Promise<RemoteAuthProvider & { destination?: string }> {
     const value = await this.credentials(row);
     // Calls and refreshes save only rotated tokens, through refreshGrant.  Everything else needs an
     // admin to authorize the connection again.
-    const save = () => {
+    const save = async () => {
       if (!interactive || !actor) throw unavailable();
-      return this.persistCredentials(actor, row, value, admin);
+      try {
+        return await this.persistCredentials(actor, row, value, admin);
+      } catch (error) {
+        throw this.databaseFault(error);
+      }
     };
+    let issuer: string | undefined;
     const provider: RemoteAuthProvider & { destination?: string } = {
       redirectUrl: value.redirect,
       clientMetadata: {
@@ -383,7 +408,14 @@ export class RemoteTools {
         token_endpoint_auth_method: value.client?.client_secret ? 'client_secret_post' : 'none',
       },
       state: () => value.state ?? '',
-      clientInformation: () => value.client,
+      clientInformation: () => {
+        // A client registered with another authorization server means nothing to this one.  The SDK
+        // registers again only when an admin starts to authorize it, so everything else asks for that.
+        const registered = value.client?.issuer;
+        if ((!interactive || finishing) && registered && issuer && !sameServer(registered, issuer))
+          throw new AppError('forbidden', 'remote.authorizationExpired');
+        return value.client;
+      },
       // Without this, the SDK stops before it would register a client nobody can save.
       ...(interactive
         ? {
@@ -393,6 +425,10 @@ export class RemoteTools {
             },
           }
         : {}),
+      // The SDK calls this before it refreshes, with the authorization server the refresh goes to.
+      saveDiscoveryState: ({ authorizationServerUrl }) => {
+        issuer = authorizationServerUrl;
+      },
       tokens: () => value.tokens,
       saveTokens: async (tokens) => {
         value.tokens = tokens;
@@ -400,7 +436,7 @@ export class RemoteTools {
       },
       refreshGrant: async (refreshToken, send, signal) => {
         const seen = value.tokens?.access_token;
-        const tokens = await this.rotateTokens(actor, row, { refreshToken, seen }, send, signal);
+        const tokens = await this.rotateTokens(actor, row, { refreshToken, seen, issuer }, send, signal);
         if (tokens instanceof Response) return tokens;
         value.tokens = tokens;
         return Response.json(tokens);
@@ -448,7 +484,7 @@ export class RemoteTools {
   private async rotateTokens(
     actor: Actor | null,
     row: ServerRow,
-    held: { refreshToken: string; seen?: string },
+    held: { refreshToken: string; seen?: string; issuer?: string },
     send: () => Promise<Response>,
     signal: AbortSignal,
   ): Promise<OAuthTokens | Response> {
@@ -469,34 +505,56 @@ export class RemoteTools {
             const outcome = await withTransaction(
               pool,
               async (db): Promise<OAuthTokens | Response | typeof NOT_YET> => {
-                if (!(await this.tryLock(db, key))) return NOT_YET;
-                const current = await this.oauthRow(db, row);
-                const stored = await this.credentials(current, db);
+                let current: ServerRow;
+                let stored: Credentials;
+                try {
+                  if (!(await this.tryLock(db, key))) return NOT_YET;
+                  current = await this.oauthRow(db, row);
+                  stored = await this.credentials(current, db);
+                } catch (error) {
+                  throw this.databaseFault(error);
+                }
                 if (refreshedElsewhere(stored)) {
                   if (!stored.tokens) throw unavailable();
                   return stored.tokens;
                 }
-                const response = await send();
-                if (!response.ok) return response;
-                const tokens: OAuthTokens = {
-                  refresh_token: used,
-                  ...OAuthTokensSchema.parse(await response.json()),
-                };
-                const write = (target: Queryable, identity: Actor | { orgId: string }) =>
-                  this.saveRotated(target, identity, current, stored, used, tokens);
-                if (actor)
-                  await this.bus(actor, randomUUID(), current.id, (c) => write(c.db, actor), undefined, db);
-                else {
-                  // The same organization lock the command bus takes, after the token lock as there.
-                  await query(
-                    db,
-                    sql`SELECT pg_advisory_xact_lock(hashtextextended(${`${schemas.app}:remote:${current.org_id}`}, 0))`,
-                  );
-                  await write(db, { orgId: current.org_id });
+                let response: Response;
+                let tokens: OAuthTokens;
+                try {
+                  response = await send();
+                  if (!response.ok) return response;
+                  tokens = {
+                    refresh_token: used,
+                    ...TokenAnswer.parse(await response.json()),
+                    // The next refresh goes only to the server that accepted this one.
+                    ...(held.issuer ? { issuer: held.issuer } : {}),
+                  };
+                } catch (error) {
+                  if (error instanceof AppError) throw error;
+                  throw new AppError('unavailable', 'remote.unavailable', { cause: error });
                 }
-                return tokens;
+                try {
+                  const write = (target: Queryable, identity: Actor | { orgId: string }) =>
+                    this.saveRotated(target, identity, current, stored, used, tokens);
+                  if (actor)
+                    await this.bus(actor, randomUUID(), current.id, (c) => write(c.db, actor), undefined, db);
+                  else {
+                    // The same organization lock the command bus takes, after the token lock as there.
+                    await query(
+                      db,
+                      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`${schemas.app}:remote:${current.org_id}`}, 0))`,
+                    );
+                    await write(db, { orgId: current.org_id });
+                  }
+                  return tokens;
+                } catch (error) {
+                  throw this.databaseFault(error);
+                }
               },
-            );
+            ).catch((error: unknown) => {
+              if (error instanceof AppError) throw error;
+              throw this.databaseFault(error);
+            });
             if (outcome !== NOT_YET) return outcome;
             signal.throwIfAborted();
             if (Date.now() >= deadline) throw new RefreshWaitExpired();
@@ -508,7 +566,12 @@ export class RemoteTools {
     } catch (error) {
       if (!(error instanceof RefreshWaitExpired)) throw error;
       // The other refresh may have finished just as the wait ran out, so look once more.
-      const stored = await this.credentials(await this.oauthRow(pool, row), pool);
+      let stored: Credentials;
+      try {
+        stored = await this.credentials(await this.oauthRow(pool, row), pool);
+      } catch (dbError) {
+        throw this.databaseFault(dbError);
+      }
       if (refreshedElsewhere(stored) && stored.tokens) return stored.tokens;
       throw unavailable();
     }
@@ -616,34 +679,40 @@ export class RemoteTools {
       throw conflict();
     // Consume state before exchanging the code so a callback cannot replay it.
     delete value.state;
-    if (code === null) {
-      delete value.verifier;
-      delete value.person;
-      delete value.expires;
-      delete value.authorizationUrl;
-      await this.persistCredentials(actor, row, value, true);
-      return;
-    }
-    await this.persistCredentials(actor, row, value, true);
-    const provider = await this.oauth(actor, row, true);
     try {
-      await auth(provider, {
-        serverUrl: row.config.address,
-        authorizationCode: code,
-        fetchFn: this.fetch(row),
-      });
+      if (code === null) {
+        delete value.verifier;
+        delete value.person;
+        delete value.expires;
+        delete value.authorizationUrl;
+        await this.persistCredentials(actor, row, value, true);
+        return;
+      }
+      await this.persistCredentials(actor, row, value, true);
+      const provider = await this.oauth(actor, row, true, true, true);
+      try {
+        await auth(provider, {
+          serverUrl: row.config.address,
+          authorizationCode: code,
+          fetchFn: this.fetch(row),
+        });
+      } catch (error) {
+        if (error instanceof AppError) throw error;
+        throw unavailable();
+      }
+      row = await this.row(actor, serverId, true);
+      const saved = await this.credentials(row);
+      delete saved.verifier;
+      delete saved.person;
+      delete saved.expires;
+      delete saved.authorizationUrl;
+      await this.persistCredentials(actor, row, saved, true);
+      return await this.refresh(actor, serverId);
     } catch (error) {
-      if (error instanceof AppError) throw error;
-      throw unavailable();
+      const passing = passingFailure(error, false);
+      if (passing) throw passing;
+      throw error;
     }
-    row = await this.row(actor, serverId, true);
-    const saved = await this.credentials(row);
-    delete saved.verifier;
-    delete saved.person;
-    delete saved.expires;
-    delete saved.authorizationUrl;
-    await this.persistCredentials(actor, row, saved, true);
-    return this.refresh(actor, serverId);
   }
   async command(actor: Actor, input: unknown) {
     refuseDemo(actor);
@@ -851,21 +920,27 @@ export class RemoteTools {
     const credentials = await this.credentials(row);
     // Discovery would only start an authorization nobody can finish, and might register a client.
     if (row.config.auth === 'oauth' && !credentials.tokens) errorKey = 'remote.authorizationNeeded';
-    else
+    else {
+      const provider = row.config.auth === 'oauth' ? await this.oauth(actor, row, false, true) : undefined;
       try {
         tools = await this.clients.discover(
           `${row.org_id}:${id}`,
           row.config,
           credentials.secret,
-          row.config.auth === 'oauth' ? await this.oauth(actor, row, false, true) : undefined,
+          provider,
           (tool) => {
             if (skipped.length < 100) skipped.push(tool);
             errorKey = tool.reason === 'remote.catalogLimited' ? tool.reason : 'remote.schemaSkipped';
           },
         );
       } catch (error) {
-        errorKey = error instanceof AppError ? error.messageKey : 'remote.unavailable';
+        const passing = passingFailure(error, false);
+        if (passing) throw passing;
+        if (!(error instanceof AppError)) throw new AppError('internal', 'errors.internal', { cause: error });
+        if (error.code === 'internal') throw error;
+        errorKey = error.messageKey;
       }
+    }
     const apply = async (db: Queryable, current: ServerRow) => {
       if (current.org_id !== row.org_id || current.revision !== row.revision) throw conflict();
       const changed = !isDeepStrictEqual(tools, current.tools);
@@ -1120,10 +1195,14 @@ export class RemoteTools {
         (await this.credentials(row)).secret,
         row.config.auth === 'oauth' ? await this.oauth(actor, row) : undefined,
         async (client) => {
-          const current = await this.row(actor, row.id);
-          if (current.revision !== claimed.revision || !current.config.enabledTools.includes(call.tool))
-            throw conflict();
-          await this.dataAllowed(actor, call.conversation_id);
+          try {
+            const current = await this.row(actor, row.id);
+            if (current.revision !== claimed.revision || !current.config.enabledTools.includes(call.tool))
+              throw conflict();
+            await this.dataAllowed(actor, call.conversation_id);
+          } catch (error) {
+            throw this.databaseFault(error);
+          }
           return client.callTool({ name: call.tool, arguments: args }, undefined, {
             timeout: 15000,
             signal,
@@ -1136,9 +1215,20 @@ export class RemoteTools {
       if (response.isError) status = 'failed';
     } catch (error) {
       status = 'failed';
-      result = JSON.stringify({
-        messageKey: error instanceof AppError ? error.messageKey : 'remote.unavailable',
-      });
+      const passing = signal?.aborted ? null : passingFailure(error, false);
+      if (passing) {
+        this.app.log.error({ err: passing.cause ?? passing, code: passing.code }, 'remote tool call failed');
+        result = JSON.stringify({ messageKey: passing.messageKey });
+      } else if (error instanceof AppError) {
+        if (error.code === 'internal')
+          this.app.log.error({ err: error.cause ?? error, code: error.code }, 'remote tool call failed');
+        result = JSON.stringify({ messageKey: error.messageKey });
+      } else if (signal?.aborted) {
+        result = JSON.stringify({ messageKey: 'remote.unavailable' });
+      } else {
+        this.app.log.error({ err: error, code: 'internal' }, 'remote tool call failed');
+        result = JSON.stringify({ messageKey: 'errors.internal' });
+      }
     }
     await this.bus(actor, randomUUID(), id, async (c) => {
       await query(
@@ -1214,8 +1304,12 @@ export class RemoteTools {
     for (const { id, org_id: orgId } of due.rows) {
       try {
         await this.serialized(`catalog:${id}`, () => this.refreshNow(null, id, randomUUID(), orgId));
-      } catch {
-        /* A removed or changed connection is refreshed again on a later pass */
+      } catch (error) {
+        if (error instanceof AppError && error.code === 'internal')
+          this.app.log.error(
+            { err: error.cause ?? error, serverId: id, code: error.code },
+            'remote tool refresh failed',
+          );
       }
     }
   }

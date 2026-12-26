@@ -9531,6 +9531,11 @@ msgstr "Une erreur s’est produite sur le serveur."
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/server.ts
+msgid "errors.mayHaveSaved"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
 msgid "errors.notFound"
 msgstr "Cette page ou cet élément n’existe pas."
 

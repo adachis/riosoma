@@ -52,11 +52,10 @@ export async function refreshJoinedSources(
     }
     if (!ran) continue;
     const current = await loadTable(pool, schemas, id);
-    if (current?.source?.status.state === 'failed' || current?.source?.status.state === 'held')
-      throw new AppError(
-        'unavailable',
-        current.source.status.error?.messageKey ?? 'sources.live.unreachable',
-      );
+    if (current?.source?.status.state === 'failed' || current?.source?.status.state === 'held') {
+      const messageKey = current.source.status.error?.messageKey ?? 'sources.live.unreachable';
+      throw new AppError(messageKey === 'errors.internal' ? 'internal' : 'unavailable', messageKey);
+    }
   }
 }
 

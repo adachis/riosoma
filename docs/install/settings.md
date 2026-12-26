@@ -16,7 +16,7 @@ Settings marked secret belong in the platform's secret store, not in plain confi
 
 ## Build languages
 
-Public releases v0.95 and v1 ship in American English only.  `RIOSOMA_LOCALES` is a build-time setting for the web app, separate from server settings.  It defaults to `en-US`.  Set a comma-separated list, such as `RIOSOMA_LOCALES=en-US,fr`, before building to offer exactly those languages.  The list must include `en-US` for fallback.  Unknown languages and pseudo-locales are rejected in production.  Changing it requires rebuilding the web app or image.
+Public releases through v1 ship in American English only.  `RIOSOMA_LOCALES` is a build-time setting for the web app, separate from server settings.  It defaults to `en-US`.  Set a comma-separated list, such as `RIOSOMA_LOCALES=en-US,fr`, before building to offer exactly those languages.  The list must include `en-US` for fallback.  Unknown languages and pseudo-locales are rejected in production.  Changing it requires rebuilding the web app or image.
 
 For a Docker image, run `docker build --build-arg RIOSOMA_LOCALES=en-US,fr -t riosoma .` to compile English and French into the image.
 
@@ -466,7 +466,7 @@ Development and test builds keep every language and the pseudo-locales regardles
 
 | Setting | Default | Accepts | Secret |
 |---|---|---|---|
-| `RIOSOMA_VERSION` | `0.96.1` | Text |  |
+| `RIOSOMA_VERSION` | `0.96.2` | Text |  |
 | `RIOSOMA_PORT` | `8080` | Whole number, 1 or more |  |
 | `NODE_ENV` | `production` | Text |  |
 | `RIOSOMA_DRIVERS_DIR` | Unset | Text |  |

@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { request as httpRequest } from 'node:http';
 import { setTimeout as delay } from 'node:timers/promises';
-import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import {
+  AppError,
   DatabaseCreate,
   newId,
   type IngestFile,
@@ -40,6 +41,9 @@ beforeAll(async () => {
   server.config.baseUrl = undefined;
   address = await server.app.listen({ host: '127.0.0.1', port: 0 });
 }, 60_000);
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 afterAll(async () => {
   await server?.close();
   await kit?.stop();
@@ -1011,4 +1015,44 @@ it('sends committed file states and new questions to a second connected client w
     socket.close();
     await closed;
   }
+});
+
+it('stores errors.mayHaveSaved when live request processing hits a busy database and errors.internal for real bugs', async () => {
+  const { f, send } = await fieldFixture();
+  await send();
+  const q = await openQuestion(f);
+  const worker = server.ctx.ingest!;
+
+  vi.spyOn(worker, 'resumeFile').mockRejectedValueOnce(
+    Object.assign(new Error('lock timeout'), { code: '55P03' }),
+  );
+  const busy = await answer(f, q, '1234567', false, editor);
+  expect(busy.statusCode, busy.body).toBe(202);
+  await worker.drain();
+  const busyRow = await query<{ state: string; message_id: string | null }>(
+    server.pool,
+    sql`SELECT state, message_id FROM ${ident(server.schemas.app, 'ingest_live_requests')} WHERE id = ${busy.json().id}`,
+  );
+  expect(busyRow.rows[0]).toEqual({ state: 'failed', message_id: 'errors.mayHaveSaved' });
+
+  // A command says the server is busy in its own words, and may have saved part of its work too.
+  vi.spyOn(worker, 'resumeFile').mockRejectedValueOnce(new AppError('unavailable', 'errors.unavailable'));
+  const command = await route(f, `/requests/${busy.json().id}/retry`, editor, {});
+  expect(command.statusCode, command.body).toBe(202);
+  await worker.drain();
+  const commandRow = await query<{ state: string; message_id: string | null }>(
+    server.pool,
+    sql`SELECT state, message_id FROM ${ident(server.schemas.app, 'ingest_live_requests')} WHERE id = ${busy.json().id}`,
+  );
+  expect(commandRow.rows[0]).toEqual({ state: 'failed', message_id: 'errors.mayHaveSaved' });
+
+  vi.spyOn(worker, 'resumeFile').mockRejectedValueOnce(new Error('unexpected bug'));
+  const broken = await route(f, `/requests/${busy.json().id}/retry`, editor, {});
+  expect(broken.statusCode, broken.body).toBe(202);
+  await worker.drain();
+  const brokenRow = await query<{ state: string; message_id: string | null }>(
+    server.pool,
+    sql`SELECT state, message_id FROM ${ident(server.schemas.app, 'ingest_live_requests')} WHERE id = ${busy.json().id}`,
+  );
+  expect(brokenRow.rows[0]).toEqual({ state: 'failed', message_id: 'errors.internal' });
 });

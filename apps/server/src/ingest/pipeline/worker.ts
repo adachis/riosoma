@@ -31,6 +31,7 @@ import {
 import { fileStorage } from '../../data/files/storage.js';
 import { notify } from '../../notifications/produce.js';
 import { message } from '../../api-v1/messages.js';
+import { passingFailure } from '../../transient.js';
 import { extractSource } from '../extract/index.js';
 import {
   answerIngestRows,
@@ -139,7 +140,7 @@ export class IngestWorker {
   async close(): Promise<void> {
     this.stopped = true;
     this.pause();
-    await this.ticking;
+    await this.ticking?.catch(() => undefined);
     await Promise.allSettled(this.active);
   }
   /** A table row lock makes the arrival head exclusive across servers, including lease recovery. */
@@ -273,7 +274,9 @@ export class IngestWorker {
     heartbeat.unref();
     try {
       await this.process(claim);
-    } catch (error) {
+    } catch (thrown) {
+      // A save calls whatever stopped it busy, and waiting only helps when the server really was.
+      const error = passingFailure(thrown, true) ?? thrown;
       if (
         error instanceof LeaseLost ||
         (error instanceof AppError && error.messageKey === 'ingest.pipeline.leaseLost')
@@ -288,12 +291,24 @@ export class IngestWorker {
           );
         else if (error instanceof AppError && error.messageKey.startsWith('files.'))
           await this.hold(claim, error.messageKey);
-        else
+        else {
+          const cause = error instanceof AppError ? (error.cause ?? error) : error;
+          this.app.log.error(
+            {
+              fileId: claim.file.id,
+              errorName: cause instanceof Error ? cause.name : typeof cause,
+              errorCode:
+                cause && typeof cause === 'object' && 'code' in cause ? String(cause.code) : undefined,
+              messageKey: error instanceof AppError ? error.messageKey : undefined,
+            },
+            'ingest file run failed unexpectedly',
+          );
           await this.store.finish(claim, {
             state: 'failed',
             holdReason: 'ingest.pipeline.failed',
             notes: [{ messageId: 'ingest.pipeline.failed' }],
           });
+        }
       } catch (lost) {
         if (!(lost instanceof LeaseLost)) throw lost;
       }

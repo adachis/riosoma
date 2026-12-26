@@ -1,7 +1,7 @@
 {
   "connector": "redshift",
-  "version": "0.96.1",
-  "date": "2026-12-25T00:20:30.676Z",
+  "version": "0.96.2",
+  "date": "2026-12-26T18:02:50.161Z",
   "serverVersionTested": "PostgreSQL 8.0.2 on i686-pc-linux-gnu, compiled by GCC gcc (GCC) 3.4.2 20041017 (Red Hat 3.4.2-6.fc3), Redshift 1.0.635771",
   "capabilitiesPassed": [
     "describe",

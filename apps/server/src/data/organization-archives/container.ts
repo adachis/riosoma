@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { AppError, OrganizationManifest } from '@riosoma/contracts';
+import { passingFailure } from '../../transient.js';
 import { clock, processStarts, running, STARTED, START_TOLERANCE_MS } from '../../shared/processes.js';
 
 const MAGIC = Buffer.from('RIOSOMA-ORG-1\n');
@@ -355,7 +356,8 @@ export async function unpack(
     return { directory, summary };
   } catch (error) {
     await directory.close();
-    throw error instanceof AppError ? error : invalidArchive();
+    // The archive can come from the database, and a busy one says nothing about the archive.
+    throw passingFailure(error, true) ?? (error instanceof AppError ? error : invalidArchive());
   }
 }
 

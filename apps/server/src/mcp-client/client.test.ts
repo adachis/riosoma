@@ -185,3 +185,38 @@ it('keeps supported tools when another schema is unsupported and truncates disco
   expect(tools.some((tool) => tool.name === 'unsupported')).toBe(false);
   expect(tools[0]?.name).toBe('inspect');
 });
+
+it('names what stopped a refresh, but not once something else stops the same session', async () => {
+  // Tokens only travel over HTTPS.
+  await server.close();
+  server = await standIn(true);
+  const client = new RemoteClients(15000, 30000, policy);
+  const expired = () => {
+    throw new AppError('forbidden', 'remote.authorizationExpired');
+  };
+  const provider = {
+    redirectUrl: `${server.origin}/callback`,
+    clientMetadata: { redirect_uris: [`${server.origin}/callback`] },
+    clientInformation: () => ({ client_id: 'riosoma' }),
+    tokens: () => ({ access_token: 'old', refresh_token: 'old', token_type: 'Bearer' }),
+    saveTokens: () => undefined,
+    codeVerifier: () => '',
+    saveCodeVerifier: expired,
+    redirectToAuthorization: expired,
+    refreshGrant: () => Promise.reject(new AppError('internal', 'errors.internal')),
+  };
+  const run = (work: (list: () => Promise<unknown>) => Promise<unknown>) =>
+    client.withClient('session', config(server.address), undefined, provider, async (session) => {
+      server.state.oauth = true;
+      server.state.expired = true;
+      return work(() => session.listTools());
+    });
+  await expect(run((list) => list())).rejects.toMatchObject({ messageKey: 'errors.internal' });
+  server.state.oauth = false;
+  await expect(
+    run(async (list) => {
+      await expect(list()).rejects.toMatchObject({ messageKey: 'remote.authorizationExpired' });
+      throw new AppError('conflict', 'errors.conflict');
+    }),
+  ).rejects.toMatchObject({ messageKey: 'errors.conflict' });
+});

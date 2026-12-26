@@ -1,7 +1,7 @@
 {
   "connector": "google-sheets",
-  "version": "0.96.1",
-  "date": "2026-12-25T00:24:41.087Z",
+  "version": "0.96.2",
+  "date": "2026-12-26T17:47:38.854Z",
   "serverVersionTested": "Google Sheets API v4",
   "capabilitiesPassed": [
     "describe",

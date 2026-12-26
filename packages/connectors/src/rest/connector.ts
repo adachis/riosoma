@@ -1442,6 +1442,11 @@ export function createRestConnector(options: RestConnectorOptions = {}): RestCon
       passed('paging');
       return done();
     } catch (error) {
+      if (
+        error instanceof AppError &&
+        ['errors.unavailable', 'errors.mayHaveSaved', 'errors.internal'].includes(error.messageKey)
+      )
+        throw error;
       const detail =
         error instanceof AppError
           ? undefined

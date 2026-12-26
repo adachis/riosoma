@@ -1,7 +1,7 @@
 {
   "connector": "oracle",
-  "version": "0.96.1",
-  "date": "2026-12-25T01:01:02.322Z",
+  "version": "0.96.2",
+  "date": "2026-12-26T17:55:46.677Z",
   "serverVersionTested": "Oracle Database 23.26.3.0.0",
   "capabilitiesPassed": [
     "describe",

@@ -71,7 +71,9 @@ export function installSiteResponses(app: FastifyInstance): void {
     if (!publicSitePath(request.url) && !request.siteDomainSlug) return;
     siteTransportSecurity(request, reply);
     reply.removeHeader('set-cookie');
-    reply.header('cache-control', 'no-store');
+    // A theme's fonts load only if they arrive quickly, so a browser keeps them between pages.
+    if (!request.url.startsWith('/themes/') || reply.statusCode >= 400)
+      reply.header('cache-control', 'no-store');
     reply.header('content-security-policy', policyFor(request));
     reply.header('referrer-policy', 'no-referrer');
     reply.header('x-content-type-options', 'nosniff');

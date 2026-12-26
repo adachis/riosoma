@@ -39,13 +39,22 @@ import { readAiSettings, aiSettingsRevision } from '../data/ai-settings.js';
 import { unsealCredential } from '../credentials/service.js';
 import { gatewaySettingsRoutes, registeredModel, readGatewaySecret } from './gateway-settings.js';
 import { configuredAddress, validateGateway } from './gateway-config.js';
+import { passingFailure } from '../transient.js';
 import { instructions } from './prompt.js';
 
 export const defaults = (): AiSettings => AiSettings.parse({ models: { everyday: null, power: null } });
-export const messageKey = (error: unknown): string =>
+export const messageKey = (error: unknown, repeatable: boolean): string =>
   error instanceof ProviderError || (error instanceof AppError && error.messageKey.startsWith('rio.'))
     ? error.messageKey
-    : 'rio.toolFailed';
+    : (passingFailure(error, repeatable)?.messageKey ?? 'rio.toolFailed');
+/**
+ * What a failed model call answers.  Its cause goes to the log, unless the provider wrote it.  A
+ * provider's own failure comes first, since a dropped connection to it isn't a busy database.
+ */
+export const modelFailure = (error: unknown): AppError =>
+  error instanceof ProviderError
+    ? new AppError('unavailable', error.messageKey)
+    : (passingFailure(error, true) ?? new AppError('unavailable', messageKey(error, true), { cause: error }));
 
 export async function settingsFor(
   ctx: AppContext,
@@ -393,7 +402,7 @@ export async function settingsRoutes(app: FastifyInstance) {
     } catch (error) {
       return {
         success: false,
-        messageKey: messageKey(error),
+        messageKey: messageKey(error, true),
         ...(error instanceof ProviderError && error.params ? { params: error.params } : {}),
       };
     }

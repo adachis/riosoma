@@ -4,6 +4,7 @@ import { compile, ident, query, sql, withTransaction } from '@riosoma/db';
 import type { FastifyInstance } from 'fastify';
 import { auditEvent } from '../../auth/database.js';
 import type { Actor } from '../../http/policy.js';
+import { passingFailure } from '../../transient.js';
 import { AccessScope } from '../access.js';
 import { dataStore } from '../context.js';
 import { restoreArchive } from './restore.js';
@@ -238,7 +239,9 @@ export class DatabaseCopier {
         });
       });
     } catch (error) {
-      const failure = error instanceof AppError ? error : new AppError('internal', 'archives.copy.failed');
+      const failure =
+        passingFailure(error, false) ??
+        (error instanceof AppError ? error : new AppError('internal', 'archives.copy.failed'));
       if (!failure.userFault)
         this.app.log.error(
           { err: error, copyId: active.id, messageKey: failure.messageKey },

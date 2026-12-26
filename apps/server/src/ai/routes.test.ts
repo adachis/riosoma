@@ -5,6 +5,7 @@ import type { FastifyRequest } from 'fastify';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ProviderError,
+  RetryableProviderError,
   REGISTRY,
   providerFor,
   registerProvider,
@@ -14,6 +15,7 @@ import {
   type StreamPart,
 } from '@riosoma/ai';
 import {
+  AppError,
   newId,
   FieldType,
   type AiSettingsView,
@@ -27,6 +29,7 @@ import {
 } from '@riosoma/contracts';
 import { ident, query, sql, withTransaction } from '@riosoma/db';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
+import { dropOnceSaved, failStatements } from '../test/failing-statements.js';
 import { startServer, type ServerFixture, type SignedIn } from '../test/fixture.js';
 import { AccessScope } from '../data/access.js';
 import { CredentialService, unsealCredential } from '../credentials/service.js';
@@ -39,7 +42,8 @@ import { canApply, fillCommands } from './plans.js';
 import { trimHistory, capRemoteSpecs } from './stream.js';
 import { databaseBlueprint } from './create-database-fixture.js';
 import type { DatabaseSchema, RioPlanPreview } from '@riosoma/contracts';
-import { settingsFor } from './settings.js';
+import { messageKey, modelFailure, settingsFor } from './settings.js';
+import { retry } from '../data/commands/transaction.js';
 
 let kit: TestPostgres;
 let server: ServerFixture;
@@ -2801,6 +2805,19 @@ it('does not take the database advisory lock while previewing and isolates a tim
   expect(lock.mock.calls.some(([, keys]) => keys.includes(`database:${d.databaseId}`))).toBe(false);
 });
 
+it('says the server is busy when a preview waits too long for the database', async () => {
+  // A person of its own, because each person can only start so many previews a minute.
+  const waiting = await server.addMember();
+  const url = `/api/rio/plans/${randomUUID()}/preview?timeZone=UTC`;
+  await withTransaction(server.pool, async (db) => {
+    await query(db, sql`LOCK TABLE ${ident(server.schemas.app, 'rio_plans')} IN ACCESS EXCLUSIVE MODE`);
+    const waited = await send('GET', url, undefined, waiting);
+    expect(waited.statusCode, waited.body).toBe(503);
+    expect(waited.json().error).toMatchObject({ code: 'unavailable', messageKey: 'errors.unavailable' });
+  });
+  expect((await send('GET', url, undefined, waiting)).statusCode).toBe(404);
+});
+
 it('refuses live aggregates and previews by people without schema editing access', async () => {
   const live = await import('../sources/live.js');
   const aggregate = await import('../data/view-aggregates/grid-summary.js');
@@ -3230,6 +3247,47 @@ describe('active conversations and compaction', () => {
     const usage = stream.find((event) => event.type === 'contextUsage');
     expect(usage).toMatchObject({ type: 'contextUsage', usage: { limit: registry.contextTokens } });
     if (usage?.type === 'contextUsage') expect(usage.usage.tokens / usage.usage.limit!).toBeGreaterThan(0.75);
+  });
+
+  it('says to try again, in the conversation and the answer, when the server is busy', async () => {
+    const active = await conversation();
+    await ask(active.id);
+    onStream = async function* () {
+      yield { type: 'text', delta: 'Partial summary' };
+      throw Object.assign(new Error('canceling statement due to lock timeout'), { code: '55P03' });
+    };
+    const busy = await send('POST', `/api/rio/conversations/${active.id}/compact`, { locale: 'en-US' });
+    onStream = undefined;
+    expect(busy.statusCode, busy.body).toBe(503);
+    expect(busy.json()).toMatchObject({ error: { messageKey: 'errors.unavailable' } });
+    const history = (await send('GET', `/api/rio/conversations/${active.id}`)).json<{
+      messages: RioMessage[];
+    }>();
+    expect(history.messages.at(-1)?.blocks).toEqual([{ kind: 'error', messageKey: 'errors.unavailable' }]);
+  });
+
+  it('keeps what broke for the log when a model call fails, unless the provider wrote it', () => {
+    const bug = new TypeError('Cannot read properties of undefined');
+    expect(modelFailure(bug)).toMatchObject({ messageKey: 'rio.toolFailed', cause: bug });
+    // A provider's dropped connection is the provider's trouble, not a busy server's.
+    const dropped = Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' });
+    for (const failed of [
+      new ProviderError('ai.provider.unavailable', 503),
+      new RetryableProviderError('ai.provider.unavailable', undefined, 'read ECONNRESET', undefined, {
+        cause: dropped,
+      }),
+    ]) {
+      expect(modelFailure(failed)).toMatchObject({ status: 503, messageKey: 'ai.provider.unavailable' });
+      expect(modelFailure(failed).cause).toBeUndefined();
+    }
+    // A broken query around the call is the server's bug, not a model that couldn't finish.
+    const query = Object.assign(new Error('bind message supplies 2 parameters'), { code: '08P01' });
+    for (const failed of [query, new AppError('unavailable', 'errors.unavailable', { cause: query })])
+      expect(modelFailure(failed)).toMatchObject({
+        status: 500,
+        messageKey: 'errors.internal',
+        cause: query,
+      });
   });
 
   it('does not store a failed summary and still records generated usage', async () => {
@@ -3901,5 +3959,276 @@ describe('personal autonomy', () => {
         sql`UPDATE ${ident(server.schemas.app, 'users')} SET preferences = preferences - 'rioAutonomy' WHERE id = ${server.owner.userId}`,
       );
     }
+  });
+
+  it('tells the assistant to retry a busy read, tells the person to check a busy reply, and keeps rio.toolFailed for bugs', async () => {
+    const d = await database();
+    const c = await conversation();
+
+    // 1. Busy database during a read tool call returns errors.unavailable to the assistant.
+    await withTransaction(server.pool, async (db) => {
+      await query(db, sql`LOCK TABLE ${ident(server.schemas.data, d.tableId)} IN ACCESS EXCLUSIVE MODE`);
+      replies.push(call('find_records', { tableId: d.tableId }), [
+        { type: 'text', delta: 'Busy' },
+        { type: 'done', stop: 'end' },
+      ]);
+      await ask(c.id, { context: { databaseId: d.databaseId, tableId: d.tableId } });
+      expect(requests.at(-1)!.messages.at(-1)!.content).toContain('errors.unavailable');
+    });
+
+    // Real bug in a tool call still returns rio.toolFailed to the assistant.
+    const reader = await import('../api-v1/reads.js');
+    vi.spyOn(reader.RecordReader.prototype, 'read').mockRejectedValueOnce(new Error('unexpected bug'));
+    replies.push(call('find_records', { tableId: d.tableId }), [
+      { type: 'text', delta: 'Bug' },
+      { type: 'done', stop: 'end' },
+    ]);
+    await ask(c.id, { context: { databaseId: d.databaseId, tableId: d.tableId } });
+    expect(requests.at(-1)!.messages.at(-1)!.content).toContain('rio.toolFailed');
+
+    // 2. A busy database in the outer streamReply loop comes after the question was saved and tools
+    // may have run, so the person is told to check first.  A real bug emits rio.toolFailed.
+    const realPoolQuery = server.pool.query.bind(server.pool);
+    const failRound1Revision = (failure: Error) => {
+      let armed = false;
+      onStream = async function* () {
+        armed = true;
+        for (const part of call('list_databases', {})) yield part;
+      };
+      return vi.spyOn(server.pool, 'query').mockImplementation((async (
+        statement: unknown,
+        ...rest: unknown[]
+      ) => {
+        if (armed && typeof statement === 'string' && statement.includes('classification_revision')) {
+          armed = false;
+          throw failure;
+        }
+        return (realPoolQuery as (...a: unknown[]) => Promise<unknown>)(statement, ...rest);
+      }) as never);
+    };
+    const busyLoopSpy = failRound1Revision(Object.assign(new Error('lock timeout'), { code: '55P03' }));
+    const loopBusy = await ask(c.id);
+    busyLoopSpy.mockRestore();
+    expect(loopBusy.at(-1)).toEqual({ type: 'error', messageKey: 'errors.mayHaveSaved' });
+
+    const bugLoopSpy = failRound1Revision(new Error('unexpected loop bug'));
+    const loopBug = await ask(c.id);
+    bugLoopSpy.mockRestore();
+    onStream = undefined;
+    expect(loopBug.at(-1)).toEqual({ type: 'error', messageKey: 'rio.toolFailed' });
+
+    // 3. A busy database when saving the reply says the same, and a bug emits rio.toolFailed.
+    const failFinallySave = (failure: Error) => {
+      let armed = false;
+      onStream = async function* () {
+        armed = true;
+        yield { type: 'text', delta: 'Hello' };
+        yield { type: 'done', stop: 'end' };
+      };
+      return failStatements(server.pool, (text, connection) => {
+        if (!armed || connection === server.pool || !text.includes('rio_messages')) return undefined;
+        armed = false;
+        return failure;
+      });
+    };
+    let restore = failFinallySave(Object.assign(new Error('lock timeout'), { code: '55P03' }));
+    const saveBusy = await ask(c.id);
+    restore();
+    expect(saveBusy.at(-1)).toEqual({ type: 'error', messageKey: 'errors.mayHaveSaved' });
+
+    restore = failFinallySave(new Error('unexpected save bug'));
+    const saveBug = await ask(c.id);
+    restore();
+    onStream = undefined;
+    expect(saveBug.at(-1)).toEqual({ type: 'error', messageKey: 'rio.toolFailed' });
+  });
+
+  it('emits errors.mayHaveSaved when the outer streamReply loop drops a connection after round 1', async () => {
+    await settings({ autonomy: 'instant' });
+    const c = await conversation();
+    const realPoolQuery = server.pool.query.bind(server.pool);
+    let armed = false;
+    onStream = async function* () {
+      armed = true;
+      for (const part of call('list_databases', {})) yield part;
+    };
+    const spy = vi.spyOn(server.pool, 'query').mockImplementation((async (
+      statement: unknown,
+      ...rest: unknown[]
+    ) => {
+      if (armed && typeof statement === 'string' && statement.includes('classification_revision')) {
+        armed = false;
+        throw Object.assign(new Error('connection reset'), { code: 'ECONNRESET' });
+      }
+      return (realPoolQuery as (...a: unknown[]) => Promise<unknown>)(statement, ...rest);
+    }) as never);
+    try {
+      const events = await ask(c.id);
+      expect(events.at(-1)).toEqual({ type: 'error', messageKey: 'errors.mayHaveSaved' });
+    } finally {
+      spy.mockRestore();
+      onStream = undefined;
+    }
+  });
+
+  it('does not treat errors.unavailable from retry() as safe to retry when a committed save drops its connection', async () => {
+    const d = await database();
+    const recordId = newId('record');
+    const restore = dropOnceSaved(server.pool, (text) => text.includes(d.tableId) && text.includes('INSERT'));
+
+    let caught: unknown;
+    try {
+      await retry(() =>
+        withTransaction(server.pool, async (db) => {
+          await query(
+            db,
+            sql`INSERT INTO ${ident(server.schemas.data, d.tableId)} (__id, ${ident(d.fieldId)}) VALUES (${recordId}, 'SavedBeforeDrop')`,
+          );
+        }),
+      );
+    } catch (error) {
+      caught = error;
+    } finally {
+      restore();
+    }
+
+    expect(caught).toBeInstanceOf(AppError);
+    expect(caught).toMatchObject({ code: 'unavailable', messageKey: 'errors.unavailable' });
+    const saved = await query<{ count: number }>(
+      server.pool,
+      sql`SELECT count(*)::int AS count FROM ${ident(server.schemas.data, d.tableId)} WHERE __id = ${recordId}`,
+    );
+    expect(saved.rows[0]!.count).toBe(1);
+    expect(messageKey(caught, false)).toBe('errors.mayHaveSaved');
+    expect(messageKey(caught, true)).toBe('errors.unavailable');
+
+    let busyCaught: unknown;
+    await withTransaction(server.pool, async (db) => {
+      await query(db, sql`LOCK TABLE ${ident(server.schemas.data, d.tableId)} IN ACCESS EXCLUSIVE MODE`);
+      try {
+        await retry(() =>
+          withTransaction(server.pool, async (inner) => {
+            await query(
+              inner,
+              sql`INSERT INTO ${ident(server.schemas.data, d.tableId)} (__id, ${ident(d.fieldId)}) VALUES (${newId('record')}, 'LockedOut')`,
+            );
+          }),
+        );
+      } catch (error) {
+        busyCaught = error;
+      }
+    });
+    expect(busyCaught).toMatchObject({ code: 'unavailable', messageKey: 'errors.unavailable' });
+    expect(messageKey(busyCaught, false)).toBe('errors.mayHaveSaved');
+    expect(messageKey(busyCaught, true)).toBe('errors.unavailable');
+  });
+
+  it('gives the assistant errors.mayHaveSaved when a writing tool drops or waits too long, and busy for a reading tool', async () => {
+    await settings({ autonomy: 'instant' });
+    const d = await database();
+    const c = await conversation();
+
+    // 1. A writing tool commits a real record and then loses its connection on COMMIT.
+    const restore = dropOnceSaved(
+      server.pool,
+      (text) => text.includes('rio_plans') && text.includes('UPDATE'),
+    );
+
+    replies.push(
+      call(
+        'propose_changes',
+        proposal(d.databaseId, [
+          {
+            kind: 'record.create',
+            tableId: d.tableId,
+            records: [{ values: { [d.fieldId]: 'RioCommittedDrop' } }],
+          },
+        ]),
+      ),
+      [
+        { type: 'text', delta: 'Check your records' },
+        { type: 'done', stop: 'end' },
+      ],
+    );
+    await ask(c.id, { context: { databaseId: d.databaseId, tableId: d.tableId } });
+    restore();
+
+    const saved = await query<{ count: number }>(
+      server.pool,
+      sql`SELECT count(*)::int AS count FROM ${ident(server.schemas.data, d.tableId)} WHERE ${ident(d.fieldId)} = 'RioCommittedDrop'`,
+    );
+    expect(saved.rows[0]!.count).toBe(1);
+    const lostToolResult = JSON.parse(requests.at(-1)!.messages.at(-1)!.content);
+    expect(lostToolResult).toEqual({
+      data: {
+        error: {
+          code: 'internal',
+          messageKey: 'errors.mayHaveSaved',
+          message:
+            'The server couldn’t finish.  Some of this may have been saved, so check before trying again.',
+        },
+      },
+    });
+
+    // 2. A writing tool that hits a lock timeout says the same, since the error can't show what
+    // earlier steps saved.  A reading tool that times out is told the server is busy.
+    await withTransaction(server.pool, async (db) => {
+      await query(db, sql`LOCK TABLE ${ident(server.schemas.data, d.tableId)} IN ACCESS EXCLUSIVE MODE`);
+      replies.push(
+        call(
+          'propose_changes',
+          proposal(d.databaseId, [
+            {
+              kind: 'record.create',
+              tableId: d.tableId,
+              records: [{ values: { [d.fieldId]: 'NeverSaved' } }],
+            },
+          ]),
+        ),
+        [
+          { type: 'text', delta: 'Busy' },
+          { type: 'done', stop: 'end' },
+        ],
+      );
+      await ask(c.id, { context: { databaseId: d.databaseId, tableId: d.tableId } });
+      expect(JSON.parse(requests.at(-1)!.messages.at(-1)!.content)).toEqual({
+        data: {
+          error: {
+            code: 'internal',
+            messageKey: 'errors.mayHaveSaved',
+            message:
+              'The server couldn’t finish.  Some of this may have been saved, so check before trying again.',
+          },
+        },
+      });
+    });
+
+    const reader = await import('../api-v1/reads.js');
+    vi.spyOn(reader.RecordReader.prototype, 'read').mockRejectedValueOnce(new Error('Query read timeout'));
+    replies.push(call('find_records', { tableId: d.tableId }), [
+      { type: 'text', delta: 'Busy read' },
+      { type: 'done', stop: 'end' },
+    ]);
+    await ask(c.id, { context: { databaseId: d.databaseId, tableId: d.tableId } });
+    expect(JSON.parse(requests.at(-1)!.messages.at(-1)!.content)).toEqual({
+      data: {
+        error: {
+          code: 'unavailable',
+          messageKey: 'errors.unavailable',
+          message: 'The service is temporarily unavailable.',
+        },
+      },
+    });
+
+    // 3. Any other failure keeps rio.toolFailed.
+    vi.spyOn(reader.RecordReader.prototype, 'read').mockRejectedValueOnce(new Error('unexpected bug'));
+    replies.push(call('find_records', { tableId: d.tableId }), [
+      { type: 'text', delta: 'Broken' },
+      { type: 'done', stop: 'end' },
+    ]);
+    await ask(c.id, { context: { databaseId: d.databaseId, tableId: d.tableId } });
+    expect(JSON.parse(requests.at(-1)!.messages.at(-1)!.content)).toEqual({
+      data: { error: { messageKey: 'rio.toolFailed' } },
+    });
   });
 });

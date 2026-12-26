@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes are supported for the 0.95.x release line.  Install the latest available 0.95.x patch release.  Earlier previews and unreleased development snapshots are not supported release lines.
+Security fixes are supported for the 0.96.x release line.  Install the latest available 0.96.x patch release.  Earlier previews and unreleased development snapshots are not supported release lines.
 
 ## Report a vulnerability privately
 

@@ -13,7 +13,7 @@ import {
 } from '@riosoma/connectors';
 import type { FastifyInstance } from 'fastify';
 import { childProcessEnvironment, type RuntimeConfig } from '../config.js';
-import { isDemoRequest } from '../demo/boundary.js';
+import { isDemoRequest, serverRequest } from '../demo/boundary.js';
 
 /**
  * The connector service, which runs the sources whose drivers the server doesn't carry (MySQL,
@@ -209,7 +209,9 @@ export function installConnectorService(
   let checked: { at: number; health: Promise<ServiceHealth> } | null = null;
   return {
     health() {
-      if (!checked || Date.now() - checked.at > 5000) checked = { at: Date.now(), health: client.health() };
+      // Asked for the server, not for whoever wanted to know: a demo visitor's request can't call out.
+      if (!checked || Date.now() - checked.at > 5000)
+        checked = { at: Date.now(), health: serverRequest(() => client.health()) };
       return checked.health;
     },
   };

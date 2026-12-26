@@ -3363,6 +3363,10 @@ export const SERVER_MESSAGES: Record<string, MessageDescriptor> = {
     id: 'errors.unavailable',
     message: 'The server is busy.  Try again in a moment.',
   }),
+  'errors.mayHaveSaved': msg({
+    id: 'errors.mayHaveSaved',
+    message: 'The server couldn’t finish.  Some of this may have been saved, so check before trying again.',
+  }),
   'data.field.nameTaken': msg({
     id: 'data.field.nameTaken',
     message: 'Another field in this table already has that name.',

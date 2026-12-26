@@ -5,6 +5,7 @@ import { AppError, ClientMessage } from '@riosoma/contracts';
 import { ident, query, sql } from '@riosoma/db';
 import { dataStore } from '../data/context.js';
 import { scriptRunRoutes } from '../scripts/routes.js';
+import { passingFailure } from '../transient.js';
 import { RealtimeHub, type RealtimeTab } from './hub.js';
 
 export function validOrigin(request: FastifyRequest, baseUrl: string | undefined): boolean {
@@ -170,7 +171,9 @@ function connect(app: FastifyInstance, hub: RealtimeHub, socket: WebSocket, requ
       .catch((error: unknown) => {
         tab.send({
           type: 'error',
-          messageKey: error instanceof AppError ? error.messageKey : 'errors.internal',
+          messageKey:
+            passingFailure(error, true)?.messageKey ??
+            (error instanceof AppError ? error.messageKey : 'errors.internal'),
         });
       })
       .finally(() => {

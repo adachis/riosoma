@@ -5,6 +5,7 @@ import type { FastifyInstance } from 'fastify';
 import { auditEvent } from '../../../auth/database.js';
 import type { Actor } from '../../../http/policy.js';
 import { sealCredential, unsealCredential } from '../../../credentials/service.js';
+import { passingFailure } from '../../../transient.js';
 import { dataStore } from '../../context.js';
 import {
   activeImport,
@@ -279,12 +280,22 @@ export abstract class ImportRunner<Input, View> {
           ? signal.reason.why
           : 'canceled'
         : null;
-      if (job?.started) await this.trash(job.started);
+      const trashed = job?.started ? await this.trash(job.started) : null;
       if (stopped === 'canceled') await this.end(active, 'canceled', {});
       else if (stopped === 'interrupted')
         await this.end(active, 'failed', { error: { messageKey: table.interrupted } });
       else {
-        const failure = error instanceof AppError ? error : new AppError('internal', this.options.failed);
+        // Starting over is safe once nothing this import made is left.  A connection that drops as
+        // the database is saved leaves one behind that only the import's row knows about.
+        const again =
+          trashed ??
+          (await loadImport(pool, schemas, table, active.id).then(
+            (row) => !row?.database_id,
+            () => false,
+          ));
+        const failure =
+          passingFailure(error, again) ??
+          (error instanceof AppError ? error : new AppError('internal', this.options.failed));
         if (!failure.userFault)
           this.app.log.error(
             { err: error, importId: active.id, messageKey: failure.messageKey },
@@ -322,21 +333,22 @@ export abstract class ImportRunner<Input, View> {
     this.notify(active.id);
   }
 
-  /** Puts what a stopped import made in the trash, where it can still be restored. */
-  private async trash(writer: Writer): Promise<void> {
+  /** Puts what a stopped import made in the trash, where it can still be restored, and says if it could. */
+  private async trash(writer: Writer): Promise<boolean> {
     try {
       const refusal = await writer.attempt({ kind: 'database.trash' });
-      if (refusal)
-        this.app.log.warn(
-          { messageKey: refusal.messageKey },
-          `${this.options.label} left its database out of the trash`,
-        );
+      if (!refusal) return true;
+      this.app.log.warn(
+        { messageKey: refusal.messageKey },
+        `${this.options.label} left its database out of the trash`,
+      );
     } catch (error) {
       this.app.log.warn(
         { errorName: error instanceof Error ? error.name : typeof error },
         `${this.options.label} could not trash its database`,
       );
     }
+    return false;
   }
 
   /** Stops an import.  One that already ended stays as it is. */

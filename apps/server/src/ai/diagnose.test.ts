@@ -19,6 +19,7 @@ import {
 } from '@riosoma/contracts';
 import { ident, query, sql } from '@riosoma/db';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
+import { failStatements } from '../test/failing-statements.js';
 import { startServer, type ServerFixture, type SignedIn } from '../test/fixture.js';
 import {
   automate,
@@ -244,6 +245,26 @@ describe('Diagnose', () => {
     });
     expect(undone.statusCode, undone.body).toBe(200);
     expect(await config(automationId)).toEqual(before);
+  });
+
+  it('says to try again when the server is busy, since a diagnosis saves nothing', async () => {
+    const automationId = await automate(server, base.databaseId, {
+      trigger: { kind: 'recordCreated', tableId: base.tasks },
+      steps: [
+        { id: 'fail0001', kind: 'createRecord', tableId: base.log, values: { [base.f.logNote]: 'Never' } },
+      ],
+    });
+    const [recordId] = await createRecords(server, base.databaseId, base.tasks, [{ [base.f.count]: 1 }]);
+    const { run } = await testRun(server, automationId, { recordId });
+    const restore = failStatements(server.pool, (text) =>
+      text.includes('automation_runs')
+        ? Object.assign(new Error('canceling statement due to lock timeout'), { code: '55P03' })
+        : undefined,
+    );
+    const busy = await diagnose(automationId, run.id);
+    restore();
+    expect(busy.statusCode, busy.body).toBe(503);
+    expect(busy.json()).toMatchObject({ error: { messageKey: 'errors.unavailable' } });
   });
 
   it('refuses a fix sealed for someone else or tampered with', async () => {

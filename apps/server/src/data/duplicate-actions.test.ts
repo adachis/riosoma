@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { PoolClient } from 'pg';
 import {
   LIMITS,
@@ -12,6 +12,7 @@ import {
 } from '@riosoma/contracts';
 import { ident, query, sql } from '@riosoma/db';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
+import { failStatements } from '../test/failing-statements.js';
 import { startServer, type ServerFixture, type SignedIn } from '../test/fixture.js';
 import { permissionFixture } from './permissions/permissions.test-helpers.js';
 import { readFixture } from './snapshots.test-helpers.js';
@@ -37,6 +38,9 @@ beforeAll(async () => {
   });
   await query(listener, sql`LISTEN ${ident(changesChannel(server.schemas))}`);
 }, 60_000);
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 afterAll(async () => {
   listener?.release();
   await server?.close();
@@ -1419,5 +1423,94 @@ describe('duplication through the command bus', () => {
       editor,
       'data.access.recordOutsideRules',
     );
+  });
+
+  it('stores errors.mayHaveSaved when a background table copy hits a busy database and errors.internal on real bugs', async () => {
+    const read = await readFixture(server, [{ type: 'text' }]);
+    const databaseId = read.table.databaseId;
+    const recordIds = Array.from({ length: TABLE_COPY_BACKGROUND_THRESHOLD + 1 }, () => newId('record'));
+    for (let offset = 0; offset < recordIds.length; offset += 500)
+      await send(databaseId, {
+        kind: 'record.create',
+        tableId: read.table.id,
+        records: recordIds
+          .slice(offset, offset + 500)
+          .map((id, index) => ({ id, values: { [read.fields[0]!.id]: `Row ${offset + index}` } })),
+      });
+
+    const runWithFailure = async (failure: Error, expectedKey: string) => {
+      const realQuery = server.pool.query.bind(server.pool);
+      let failOnce = true;
+      const spy = vi.spyOn(server.pool, 'query').mockImplementation((async (
+        statement: unknown,
+        ...rest: unknown[]
+      ) => {
+        if (
+          failOnce &&
+          typeof statement === 'string' &&
+          statement.includes('UPDATE') &&
+          statement.includes('table_copies') &&
+          statement.includes('result =')
+        ) {
+          failOnce = false;
+          throw failure;
+        }
+        return (realQuery as (...a: unknown[]) => Promise<unknown>)(statement, ...rest);
+      }) as never);
+      try {
+        const { result } = await send(databaseId, {
+          kind: 'table.duplicate',
+          tableId: read.table.id,
+          newTableId: newId('table'),
+          name: `Copy ${expectedKey}`,
+          withRecords: true,
+        });
+        const job = result.output!.jobId as string;
+        await expect
+          .poll(async () => (await get<{ state: string }>(`/api/duplicate-jobs/${job}`)).state, {
+            timeout: 30_000,
+          })
+          .toBe('failed');
+        expect(await get(`/api/duplicate-jobs/${job}`)).toMatchObject({
+          state: 'failed',
+          result: { status: 'rejected', error: { messageKey: expectedKey } },
+        });
+      } finally {
+        spy.mockRestore();
+      }
+    };
+
+    await runWithFailure(Object.assign(new Error('lock timeout'), { code: '55P03' }), 'errors.mayHaveSaved');
+    await runWithFailure(new Error('unexpected failure'), 'errors.internal');
+
+    // The same when the copy itself gets busy partway, which its command reports in its own words.
+    const newTableId = newId('table');
+    let inserts = 0;
+    const restore = failStatements(server.pool, (text) =>
+      text.includes('INSERT INTO') && text.includes(newTableId) && inserts++ > 0
+        ? Object.assign(new Error('canceling statement due to lock timeout'), { code: '55P03' })
+        : undefined,
+    );
+    try {
+      const { result } = await send(databaseId, {
+        kind: 'table.duplicate',
+        tableId: read.table.id,
+        newTableId,
+        name: 'Busy copy',
+        withRecords: true,
+      });
+      const job = result.output!.jobId as string;
+      await expect
+        .poll(async () => (await get<{ state: string }>(`/api/duplicate-jobs/${job}`)).state, {
+          timeout: 30_000,
+        })
+        .toBe('failed');
+      expect(inserts).toBeGreaterThan(1);
+      expect(await get(`/api/duplicate-jobs/${job}`)).toMatchObject({
+        result: { status: 'rejected', error: { messageKey: 'errors.mayHaveSaved' } },
+      });
+    } finally {
+      restore();
+    }
   });
 });

@@ -3,6 +3,8 @@ import { withTransaction } from '@riosoma/db';
 import { z } from 'zod';
 import { authDatabase, tokenHash } from '../database.js';
 import { dataStore } from '../../data/context.js';
+import { repeatable } from '../../http/repeatable.js';
+import { passingFailure } from '../../transient.js';
 import { serverOrigin } from '../sso/store.js';
 import { ScimError, invalidFilter, invalidValue, storable } from './errors.js';
 import { ENTERPRISE_SCHEMA, GROUP_SCHEMA, USER_SCHEMA, type ResourceKind } from './patch.js';
@@ -146,12 +148,13 @@ export async function scimRoutes(app: FastifyInstance): Promise<void> {
     reply.header('cache-control', 'no-store');
   });
   app.setErrorHandler((error: FastifyError | ScimError, request, reply) => {
-    const status = error instanceof ScimError ? error.status : (error.statusCode ?? 500);
+    const passing = error instanceof ScimError ? null : passingFailure(error, repeatable(request));
+    const status = error instanceof ScimError ? error.status : (passing?.status ?? error.statusCode ?? 500);
     const key =
       error instanceof ScimError
         ? error.messageKey
         : status >= 500
-          ? 'errors.internal'
+          ? (passing?.messageKey ?? 'errors.internal')
           : 'scim.errors.invalidValue';
     if (status >= 500)
       request.log.error({ code: 'code' in error ? error.code : undefined }, 'scim request failed');

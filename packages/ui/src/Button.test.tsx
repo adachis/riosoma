@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { faPlus } from '@fortawesome/free-solid-svg-icons';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Button } from './Button';
 import { createRef } from 'react';
 
@@ -50,6 +50,68 @@ describe('Button', () => {
       vi.useRealTimers();
     }
   });
+  describe('its tooltip', () => {
+    beforeEach(async () => {
+      vi.useFakeTimers();
+      await import('./ButtonTooltip');
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+    const wait = () =>
+      act(async () => {
+        vi.advanceTimersByTime(1000);
+      });
+
+    it('shows no tooltip over the panel it opened, and shows it again once the panel closes', async () => {
+      const user = userEvent.setup({ delay: null });
+      const { rerender } = render(<Button icon={faPlus} aria-label="Ask Rio" aria-expanded />);
+      const button = screen.getByRole('button', { name: 'Ask Rio' });
+      fireEvent.pointerMove(button);
+      await user.hover(button);
+      await wait();
+      expect(screen.queryByRole('tooltip')).toBeNull();
+      await user.unhover(button);
+      rerender(<Button icon={faPlus} aria-label="Ask Rio" aria-expanded={false} />);
+      await user.hover(button);
+      await wait();
+      expect(screen.getByRole('tooltip').textContent).toBe('Ask Rio');
+    });
+
+    it('puts an open tooltip away when something else opens its panel, such as a shortcut', async () => {
+      const user = userEvent.setup({ delay: null });
+      const { rerender } = render(<Button icon={faPlus} aria-label="Ask Rio" aria-expanded={false} />);
+      await user.hover(screen.getByRole('button', { name: 'Ask Rio' }));
+      await wait();
+      expect(screen.getByRole('tooltip').textContent).toBe('Ask Rio');
+      rerender(<Button icon={faPlus} aria-label="Ask Rio" aria-expanded />);
+      await wait();
+      expect(screen.queryByRole('tooltip')).toBeNull();
+    });
+
+    it('shows no tooltip when the app moves focus to it after a click elsewhere', async () => {
+      const user = userEvent.setup({ delay: null });
+      render(
+        <>
+          <Button>Open</Button>
+          <Button icon={faPlus} aria-label="Close" />
+        </>,
+      );
+      await user.click(screen.getByRole('button', { name: 'Open' }));
+      act(() => screen.getByRole('button', { name: 'Close' }).focus());
+      await wait();
+      expect(screen.queryByRole('tooltip')).toBeNull();
+    });
+
+    it('shows its tooltip when someone reaches it with the keyboard', async () => {
+      const user = userEvent.setup({ delay: null });
+      render(<Button icon={faPlus} aria-label="Close" />);
+      await user.tab();
+      await wait();
+      expect(screen.getByRole('tooltip').textContent).toBe('Close');
+    });
+  });
+
   it('is named by its label and fires onPress', async () => {
     const onPress = vi.fn();
     render(

@@ -580,12 +580,25 @@ export async function ingestBuildRoutes(app: FastifyInstance) {
             : 'ingest.build.providerDown';
         await persist(a.table.databaseId, actor, status, null);
       }
-    })().finally(async () => {
-      watching.abort();
-      await cancellation;
-      running.delete(status.id);
-      announced.delete(status.id);
-    });
+    })()
+      // Nobody awaits a build after 202 leaves, and a database failure during failure cleanup still
+      // leaves the row cancelable once the database returns.
+      .catch((error: unknown) => {
+        app.log.error(
+          {
+            buildId: status.id,
+            errorName: error instanceof Error ? error.name : typeof error,
+            errorCode: error && typeof error === 'object' && 'code' in error ? String(error.code) : undefined,
+          },
+          'ingest build could not be ended',
+        );
+      })
+      .finally(async () => {
+        watching.abort();
+        await cancellation;
+        running.delete(status.id);
+        announced.delete(status.id);
+      });
     running.set(status.id, { controller, done });
     reply.code(202);
     return status;

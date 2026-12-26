@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { newId, type RowData, type UndoResult } from '@riosoma/contracts';
 import { ident, query, sql } from '@riosoma/db';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
+import { failAfterFirstSave, failStatements } from '../test/failing-statements.js';
 import { startServer, type ServerFixture } from '../test/fixture.js';
 import * as outbound from '../automations/script-fetch.js';
 import { runPanelScript, type PanelRunOptions } from './run.js';
@@ -217,6 +218,81 @@ describe('running a script from the panel', () => {
       { runMs: 400 },
     );
     expect(result).toMatchObject({ state: 'failed', error: { messageKey: 'scripts.run.tooLong' } });
+  });
+
+  it('says to try a busy script again only when it has changed nothing', async () => {
+    const make = (name: string) =>
+      `await records.create(${q(base.tasks)}, { ${q(base.f.name)}: ${q(name)} })`;
+    const owner = await actorOf(server, server.owner);
+    const start = async (source: string, fail: () => () => void) => {
+      const script = await saveScript(server, base, source);
+      const restore = fail();
+      try {
+        const ids = { runId: newId('job'), groupId: newId('action') };
+        return await runPanelScript(server.app, owner, script, new TestPanel(), ids);
+      } finally {
+        restore();
+      }
+    };
+    const changed = await start(`${make('Saved first')}\n${make('Too late')}`, () =>
+      failAfterFirstSave(server.pool, (text) => text.includes('INSERT INTO') && text.includes(base.tasks)),
+    );
+    expect(changed).toMatchObject({ state: 'failed', writes: 1, error: { detail: 'errors.mayHaveSaved' } });
+    expect(await taskNames(server, base)).toContain('Saved first');
+    expect(await taskNames(server, base)).not.toContain('Too late');
+
+    const busy = Object.assign(new Error('canceling statement due to lock timeout'), { code: '55P03' });
+    const read = await start(`await records.find(${q(base.tasks)})`, () =>
+      failStatements(server.pool, (text) => (text.includes(base.tasks) ? busy : undefined)),
+    );
+    expect(read).toMatchObject({ state: 'failed', writes: 0, error: { detail: 'errors.unavailable' } });
+  });
+
+  it('logs a bug behind a call even when the script catches it, but not the script’s own mistakes', async () => {
+    const owner = await actorOf(server, server.owner);
+    const logged = vi.spyOn(server.app.log, 'error');
+    const caught = async (call: string, failure?: Error) => {
+      const script = await saveScript(
+        server,
+        base,
+        `try { await ${call} } catch (error) { await output.text(error.message) }`,
+      );
+      const panel = new TestPanel();
+      const restore = failStatements(server.pool, (text) =>
+        text.includes(base.tasks) ? failure : undefined,
+      );
+      try {
+        const ids = { runId: newId('job'), groupId: newId('action') };
+        const result = await runPanelScript(server.app, owner, script, panel, ids);
+        expect(result.state).toBe('succeeded');
+      } finally {
+        restore();
+      }
+      return panel.texts;
+    };
+    try {
+      for (const call of [
+        `records.create(${q(base.tasks)}, { ${q(base.f.name)}: 'Never saved' })`,
+        `records.find(${q(base.tasks)})`,
+      ]) {
+        const query = Object.assign(new Error('bind message supplies 2 parameters'), { code: '08P01' });
+        expect(await caught(call, query), call).toEqual(['errors.internal']);
+        expect(logged).toHaveBeenLastCalledWith(
+          expect.objectContaining({ errorCode: '08P01' }),
+          'script run failed unexpectedly',
+        );
+        expect(await caught(call, new TypeError('not a function')), call).toEqual(['errors.internal']);
+        expect(logged).toHaveBeenLastCalledWith(
+          expect.objectContaining({ errorName: 'TypeError' }),
+          'script run failed unexpectedly',
+        );
+      }
+      logged.mockClear();
+      expect(await caught(`records.find('no such table')`)).toHaveLength(1);
+      expect(logged).not.toHaveBeenCalled();
+    } finally {
+      logged.mockRestore();
+    }
   });
 
   it('groups every write of a run into one action that undo takes back at once', async () => {

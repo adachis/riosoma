@@ -41,6 +41,7 @@ async function docsPaths(directory) {
 export async function versionEdits(version, directory = root) {
   if (!releaseVersion.test(version)) throw new Error('Invalid release version');
   const edits = new Map();
+  const line = version.split('.', 2).join('.');
   async function edit(path, transform) {
     const before = await readFile(resolve(directory, path), 'utf8');
     const after = transform(before);
@@ -57,6 +58,16 @@ export async function versionEdits(version, directory = root) {
   await edit('apps/server/src/config.ts', (text) =>
     text.replace(/(RIOSOMA_VERSION: z\.string\(\)\.default\(')[^']+('\))/, `$1${version}$2`),
   );
+  await edit('apps/connector-service/src/config.ts', (text) =>
+    text.replace(/(value\('RIOSOMA_VERSION'\) \?\? ')[^']+(')/, `$1${version}$2`),
+  );
+  await edit('README.md', (text) =>
+    text
+      .replace(/^(## About v)\d+\.\d+$/m, `$1${line}`)
+      .replace(/^v\d+\.\d+( is )/m, `v${line}$1`)
+      .replace(/(see what )\d+\.\d+\.\d+(?:-[\w.-]+)?( contains)/, `$1${version}$2`),
+  );
+  await edit('SECURITY.md', (text) => text.replace(/\b\d+\.\d+\.x\b/g, `${line}.x`));
   await edit('Dockerfile', (text) =>
     text.replace(/ARG RIOSOMA_VERSION=\S+/g, `ARG RIOSOMA_VERSION=${version}`),
   );

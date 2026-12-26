@@ -7,6 +7,7 @@ import { AccessScope } from './access.js';
 import { dataStore } from './context.js';
 import { loadTable } from './metadata.js';
 import { runCommands } from './commands/index.js';
+import { passingFailure } from '../transient.js';
 import type { CommandContext } from './commands/context.js';
 
 export const CopyJobParams = z.strictObject({ jobId: z.string().regex(/^job[0-9A-Za-z]{14}$/) });
@@ -141,7 +142,9 @@ export async function queueTableCopy(
         result = ${JSON.stringify(answer)}::jsonb, updated_at = now() WHERE id = ${id}`,
         );
       } catch (error) {
-        const failure = error instanceof AppError ? error : new AppError('internal', 'errors.internal');
+        const failure =
+          passingFailure(error, false) ??
+          (error instanceof AppError ? error : new AppError('internal', 'errors.internal'));
         await query(
           pool,
           sql`UPDATE ${ident(schemas.app, 'table_copies')} SET state = CASE WHEN state = 'canceled' THEN state ELSE 'failed' END,

@@ -1,5 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { ident, query, sql, withTransaction } from '@riosoma/db';
 import {
   newId,
   type DatabaseSchema,
@@ -28,6 +29,7 @@ beforeAll(async () => {
 }, 60_000);
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   await Promise.all(sockets.splice(0).map((socket) => socket.close()));
 });
 
@@ -282,5 +284,61 @@ describe('saved scripts', () => {
     expect((await schemaOf(base.creator)).scripts?.find((item) => item.id === script.id)?.source).toBe(
       script.source,
     );
+  });
+
+  it('refuses a script run with errors.unavailable when the database is busy and errors.internal on real bugs', async () => {
+    const script = await saveScript(server, base, "await output.text('ran')");
+    await withTransaction(server.pool, async (db) => {
+      await query(db, sql`LOCK TABLE ${ident(server.schemas.app, 'scripts')} IN ACCESS EXCLUSIVE MODE`);
+      const socket = new PanelSocket(script.id, base.editor);
+      sockets.push(socket);
+      await socket.opened;
+      socket.send({ type: 'start', csrf: base.editor.info.csrfToken });
+      await until(() => socket.inbox.some((message) => message.type === 'refused'), 15_000);
+      expect(socket.inbox.find((message) => message.type === 'refused')).toEqual({
+        type: 'refused',
+        messageKey: 'errors.unavailable',
+      });
+    });
+
+    const socket = new PanelSocket(script.id, base.editor);
+    sockets.push(socket);
+    await socket.opened;
+    const realQuery = server.pool.query.bind(server.pool);
+    vi.spyOn(server.pool, 'query').mockImplementation((async (statement: unknown, ...rest: unknown[]) => {
+      if (typeof statement === 'string' && statement.includes('FROM') && statement.includes('scripts')) {
+        throw Object.assign(new Error('relation "missing" does not exist'), { code: '42P01' });
+      }
+      return (realQuery as (...a: unknown[]) => Promise<unknown>)(statement, ...rest);
+    }) as never);
+    socket.send({ type: 'start', csrf: base.editor.info.csrfToken });
+    expect(await socket.next('refused')).toEqual({ type: 'refused', messageKey: 'errors.internal' });
+  });
+
+  it('tells a person to try again when a connection drops before a script runs, and to check once it has started', async () => {
+    const script = await saveScript(server, base, "await output.text('ran')");
+    const socket = new PanelSocket(script.id, base.editor);
+    sockets.push(socket);
+    await socket.opened;
+    const realQuery = server.pool.query.bind(server.pool);
+    vi.spyOn(server.pool, 'query').mockImplementation((async (statement: unknown, ...rest: unknown[]) => {
+      if (typeof statement === 'string' && statement.includes('FROM') && statement.includes('scripts')) {
+        throw Object.assign(new Error('connection reset'), { code: 'ECONNRESET' });
+      }
+      return (realQuery as (...a: unknown[]) => Promise<unknown>)(statement, ...rest);
+    }) as never);
+    socket.send({ type: 'start', csrf: base.editor.info.csrfToken });
+    expect(await socket.next('refused')).toEqual({ type: 'refused', messageKey: 'errors.unavailable' });
+    vi.restoreAllMocks();
+
+    const panel = await import('./run.js');
+    vi.spyOn(panel, 'runPanelScript').mockRejectedValueOnce(
+      Object.assign(new Error('connection reset'), { code: 'ECONNRESET' }),
+    );
+    const started = new PanelSocket(script.id, base.editor);
+    sockets.push(started);
+    await started.opened;
+    started.send({ type: 'start', csrf: base.editor.info.csrfToken });
+    expect(await started.next('refused')).toEqual({ type: 'refused', messageKey: 'errors.mayHaveSaved' });
   });
 });

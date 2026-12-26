@@ -24,6 +24,7 @@ import { readerScript } from '../scripts/store.js';
 import { personIdentity } from '../data/people.js';
 import { AccessScope } from '../data/access.js';
 import { dataStore } from '../data/context.js';
+import { passingFailure } from '../transient.js';
 import {
   accessChannel,
   changesChannel,
@@ -843,9 +844,12 @@ export class RealtimeHub {
         const delta = deltas.find((d) => d.viewId === watch.viewId && d.snapshot === watch.snapshot);
         if (delta) subscription.tab.send({ type: 'viewDelta', databaseId: database.id, ...delta });
       }
-    } catch {
+    } catch (error) {
+      const messageKey =
+        passingFailure(error, true)?.messageKey ??
+        (error instanceof AppError ? error.messageKey : 'errors.internal');
       for (const { subscription } of watchers) {
-        subscription.tab.send({ type: 'error', messageKey: 'errors.internal' });
+        subscription.tab.send({ type: 'error', messageKey });
       }
     }
   }

@@ -14,6 +14,7 @@ import {
 import { IngestDecisionQuestion, type IngestBuild } from '@riosoma/contracts';
 import { generateArchetype, interpretLayout } from '@riosoma/ingest';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
+import { failStatements } from '../../test/failing-statements.js';
 import { startServer, type ServerFixture, type SignedIn } from '../../test/fixture.js';
 import { buildApp } from '../../app.js';
 import { IngestTableStore } from '../tables/store.js';
@@ -605,4 +606,47 @@ it('keeps an injected instruction inside data and enforces draft and blind guard
   const formats = await store.listFormats(table.context);
   expect(formats).toHaveLength(1);
   expect(formats[0]!.reading).toBe('layout');
+});
+
+it('keeps the server running when the database goes away during a build', async () => {
+  const table = await buildTable(server);
+  turns = writes(table);
+  const logged = vi.spyOn(server.app.log, 'error');
+  const rejections: unknown[] = [];
+  const onUnhandled = (error: unknown) => rejections.push(error);
+  process.on('unhandledRejection', onUnhandled);
+  let restore: (() => void) | undefined;
+  try {
+    let gone = false;
+    restore = failStatements(server.pool, (text) => {
+      if (text.includes('"ingest_builds"') && text.includes('SELECT status, user_id')) gone = true;
+      return gone && (!text.startsWith('SELECT') || text.includes('"ingest_builds"'))
+        ? Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' })
+        : undefined;
+    });
+    const begun = await start(table);
+    expect(begun.statusCode, begun.body).toBe(202);
+    await vi.waitFor(() =>
+      expect(logged).toHaveBeenCalledWith(
+        expect.objectContaining({ errorCode: 'ECONNREFUSED' }),
+        'ingest build could not be ended',
+      ),
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(rejections).toEqual([]);
+    restore();
+    restore = undefined;
+    const canceled = await server.app.inject({
+      method: 'POST',
+      url: `${buildUrl(table.tableId, table.format.id)}/cancel`,
+      headers: server.owner.headers,
+    });
+    expect(canceled.statusCode, canceled.body).toBe(200);
+    expect(canceled.json<IngestBuild>().state).toBe('canceled');
+    await start(table);
+    expect((await finished(server, table.tableId, table.format.id)).state).toBe('passed');
+  } finally {
+    restore?.();
+    process.off('unhandledRejection', onUnhandled);
+  }
 });

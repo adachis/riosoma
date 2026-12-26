@@ -18,6 +18,7 @@ import { loadFields, loadTable } from '../data/metadata.js';
 import type { StoredField } from '../data/types.js';
 import type { Actor } from '../http/policy.js';
 import { notify, notifySync, reasonOf } from '../notifications/produce.js';
+import { transientFailure } from '../transient.js';
 import type { SourceRow } from './store.js';
 import { pruneHooks, readPost } from './webhook.js';
 
@@ -59,45 +60,6 @@ export const POST_RETRIES = {
   /** The longest wait, in seconds */
   longestWaitSeconds: 900,
 } as const;
-
-/**
- * Error codes of problems that pass on their own: PostgreSQL's lock timeouts (`55P03`), deadlocks
- * (`40P01`), serialization failures (`40001`), statement timeouts (`57014`), a server shutting
- * down or starting (`57P01` to `57P03`), too many connections (`53300`), and any connection error
- * (class `08`), and the socket errors a lost connection shows up as.
- */
-const TRANSIENT_CODES = new Set([
-  '55P03',
-  '40P01',
-  '40001',
-  '57014',
-  '57P01',
-  '57P02',
-  '57P03',
-  '53300',
-  'ECONNRESET',
-  'ECONNREFUSED',
-  'EPIPE',
-  'ETIMEDOUT',
-  'EHOSTUNREACH',
-  'ENETUNREACH',
-  'EAI_AGAIN',
-]);
-/** What the driver says when a connection ends or a query outlasts its deadline. */
-const TRANSIENT_MESSAGES =
-  /Connection terminated|Connection ended|Query read timeout|timeout exceeded when trying to connect|Client has encountered a connection error/i;
-
-/** Whether a failure is one that passes on its own, here or in what caused it. */
-export function transientFailure(error: unknown): boolean {
-  let current: unknown = error;
-  for (let depth = 0; depth < 8 && typeof current === 'object' && current !== null; depth += 1) {
-    const code = 'code' in current && typeof current.code === 'string' ? current.code : '';
-    if (TRANSIENT_CODES.has(code) || /^08[0-9A-Z]{3}$/.test(code)) return true;
-    if (current instanceof Error && TRANSIENT_MESSAGES.test(current.message)) return true;
-    current = 'cause' in current ? current.cause : undefined;
-  }
-  return false;
-}
 
 interface Target {
   table_id: string;

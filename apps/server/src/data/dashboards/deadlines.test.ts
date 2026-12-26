@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import {
+  AppError,
   Command,
   DatabaseCreate,
   newId,
@@ -8,8 +9,9 @@ import {
   type DashboardData,
 } from '@riosoma/contracts';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
+import { failStatements } from '../../test/failing-statements.js';
 import { startServer, type ServerFixture } from '../../test/fixture.js';
-import { TILE_DEADLINES } from './routes.js';
+import { BUSY, failure, TILE_DEADLINES } from './routes.js';
 
 let kit: TestPostgres;
 let server: ServerFixture;
@@ -303,4 +305,27 @@ it('restores the normal timeout before committing a chart drill-down', async () 
       expect(response.json()).toMatchObject({ kind: 'records', rows: [], total: 0 });
     },
   );
+});
+
+it('isolates a lock-timed-out or read-timed-out tile instead of failing the whole dashboard', async () => {
+  expect(failure(Object.assign(new Error('lock timeout'), { code: '55P03' }))).toBe(BUSY);
+  expect(failure(new Error('Query read timeout'))).toBe(BUSY);
+  const bug = Object.assign(new Error('protocol violation'), { code: '08P01' });
+  expect(failure(bug)).toBeNull();
+  expect(failure(new AppError('unavailable', 'errors.unavailable', { cause: bug }))).toBeNull();
+  expect(failure(Object.assign(new Error('missing column'), { code: '42703' }))).toBeNull();
+
+  const dashboardId = await board();
+  let tileQueries = 0;
+  const restore = failStatements(server.pool, (text) =>
+    isTileQuery(text) && tileQueries++ === 0
+      ? Object.assign(new Error('canceling statement due to lock timeout'), { code: '55P03' })
+      : undefined,
+  );
+  const tiles = await read(dashboardId);
+  restore();
+  expect(tiles).toEqual({
+    tile_0: busy,
+    tile_1: { kind: 'number', value: 0, records: 0 },
+  });
 });

@@ -128,6 +128,8 @@ const MESSAGES: Record<string, string> = {
   'mcp.deadline': 'The call ran past its time limit and was stopped.  Try a narrower one.',
   'mcp.deadline.write':
     'The change ran past its time limit.  It may still finish, so check the records before trying again.',
+  'errors.mayHaveSaved':
+    'The server couldn’t finish.  Some of this may have been saved, so check before trying again.',
   'mcp.tool.unknown': 'No tool has this name.',
   'mcp.origin': 'Requests from web pages on other sites are not accepted.',
   'views.tools.schema':

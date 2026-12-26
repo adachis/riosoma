@@ -128,24 +128,37 @@ async function work(
   });
   const audit = (action: string, facts: Record<string, unknown>) =>
     auditEvent(c.db, authDatabase(c.appContext!).audit, action, c.actor, facts);
+  const kick = () =>
+    // A missed tick is picked up by the worker's next scheduled pass once the database is back.
+    afterCommit(c.db, () => {
+      void app.ctx.outboundSyncs?.tick().catch((error: unknown) => {
+        app.log.warn(
+          {
+            errorName: error instanceof Error ? error.name : typeof error,
+            errorCode: error && typeof error === 'object' && 'code' in error ? String(error.code) : undefined,
+          },
+          'outbound sync worker pass failed',
+        );
+      });
+    });
 
   switch (command.action.kind) {
     case 'create': {
       const input = command.action.input;
       const id = await create(c, scope, databaseId, command.id, input, audit);
-      afterCommit(c.db, () => void app.ctx.outboundSyncs?.tick());
+      kick();
       return applied(id);
     }
     case 'update':
       await update(c, scope, databaseId, command.id, command.action.syncId, command.action.input, audit);
-      afterCommit(c.db, () => void app.ctx.outboundSyncs?.tick());
+      kick();
       return applied(command.action.syncId);
     case 'delete':
       await remove(c, scope, databaseId, command.id, command.action.syncId, audit);
       return applied(command.action.syncId);
     case 'run':
       await runNow(c, scope, databaseId, command.id, command.action.syncId, audit);
-      afterCommit(c.db, () => void app.ctx.outboundSyncs?.tick());
+      kick();
       return applied(command.action.syncId);
   }
 }

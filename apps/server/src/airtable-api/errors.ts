@@ -2,6 +2,8 @@ import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import { AppError } from '@riosoma/contracts';
 import { ZodError } from 'zod';
 import { message } from '../api-v1/messages.js';
+import { repeatable } from '../http/repeatable.js';
+import { passingFailure } from '../transient.js';
 
 /**
  * Errors in the shape Airtable's Web API answers with, `{"error": {"type": …, "message": …}}`,
@@ -123,6 +125,8 @@ function mappedError(error: AppError): AirtableError {
       return authenticationRequired();
     case 'errors.tokenScope':
       return modelNotFound();
+    case 'errors.mayHaveSaved':
+      return new AirtableError(500, 'SERVER_ERROR', message(error.messageKey));
     case 'api.cursor.invalid':
       return iteratorGone();
     case 'data.value.unknownChoice':
@@ -203,7 +207,9 @@ export function fromAppError(error: AppError): AirtableError {
 }
 
 /** The error handler for every route under `/v0/`. */
-export function airtableErrorHandler(error: FastifyError, request: FastifyRequest, reply: FastifyReply) {
+export function airtableErrorHandler(thrown: FastifyError, request: FastifyRequest, reply: FastifyReply) {
+  const again = repeatable(request);
+  const error = thrown instanceof AirtableError ? thrown : (passingFailure(thrown, again) ?? thrown);
   let answer: AirtableError;
   if (error instanceof AirtableError) answer = error;
   else if (error instanceof AppError) {
@@ -225,5 +231,8 @@ export function airtableErrorHandler(error: FastifyError, request: FastifyReques
       answer = new AirtableError(500, 'SERVER_ERROR', 'Try again. If the problem persists, contact support.');
     }
   }
+  // Airtable's own words for a server error say to try again, which could save a change twice.
+  if (!again && answer.type === 'SERVER_ERROR')
+    answer = new AirtableError(answer.status, answer.type, message('errors.mayHaveSaved'));
   return reply.status(answer.status).send(answer.body());
 }

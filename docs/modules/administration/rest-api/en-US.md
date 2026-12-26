@@ -46,6 +46,8 @@ curl https://riosoma.example.com/api/v1/databases \
 
 Errors return JSON with a `code` and a `message`.  Anything outside the token's reach returns not found.  The full reference is at `/api/v1/openapi.json`, which needs no token.
 
+If the server is too busy to respond, a read gets HTTP `503` with the code `unavailable`, and you can safely send it again.  A change that fails partway through gets `500` with the `messageKey` `errors.mayHaveSaved` instead, because one request can save in several steps, and some of them may have finished.  Read the records before you send it again.  A change that's refused before any of its work starts, such as when the server is too busy to check the token, gets `503` too.
+
 Scripts and client libraries written for Airtable's Web API can use Riosoma's copy of it at `/v0` with the same token.  See {{doc:airtable-api}}.
 
 ## Reading records

@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import type { PoolClient } from 'pg';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
@@ -392,6 +393,36 @@ describe('published sites', () => {
       ]);
     }
   });
+  it('says the server is busy when a page or its preview runs out of time', async () => {
+    // A new version is never in the page cache, so the page has to be read.
+    await publish();
+    const client = await server.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(`LOCK TABLE "${server.schemas.data}"."${ids.table}" IN ACCESS EXCLUSIVE MODE`);
+      const [page, preview] = await Promise.all([
+        get(`${root}/people`),
+        server.app.inject({
+          method: 'POST',
+          url: `${admin}/preview`,
+          headers: publisher.headers,
+          payload: { settings, pageId },
+        }),
+      ]);
+      for (const response of [page, preview]) {
+        expect(response.statusCode, response.body).toBe(503);
+        expect(response.json().error).toMatchObject({
+          code: 'unavailable',
+          messageKey: 'errors.unavailable',
+        });
+      }
+    } finally {
+      await client.query('ROLLBACK');
+      client.release();
+    }
+    expect((await get(`${root}/people`)).statusCode).toBe(200);
+  });
+
   it('takes unpublishing into effect immediately and reserves the address', async () => {
     await get();
     expect(
@@ -612,6 +643,7 @@ describe('published sites', () => {
       const response = await server.app.inject({ url: path, authority: host, headers: server.owner.headers });
       expect(response.statusCode, response.body).toBe(path === '/media/missing' ? 404 : 200);
       expect(response.headers['set-cookie']).toBeUndefined();
+      expect(response.headers['cache-control'], path).toBe('no-store');
       expect(response.headers['content-security-policy']).not.toContain('unsafe-inline');
       if (path === '/assets/site.css') {
         expect(response.body).toContain('--rio-c-card-radius');
@@ -642,6 +674,17 @@ describe('published sites', () => {
       const response = await server.app.inject({ url: path, authority: host });
       expect(response.statusCode, response.body).toBe(404);
     }
+    // Fonts load only if they arrive quickly, so a browser has to be able to keep them.
+    const css = readFileSync(new URL('../../../../themes/palette/theme.css', import.meta.url), 'utf8');
+    const font = `/themes/palette/${/url\(["']?(?:\.\/)?(assets\/fonts\/[^"')]+\.woff2)/.exec(css)![1]}`;
+    const kept = await server.app.inject({ url: font, authority: host });
+    expect(kept.statusCode, font).toBe(200);
+    expect(kept.headers['cache-control']).toBe('public, max-age=86400');
+    expect(kept.headers['set-cookie']).toBeUndefined();
+    expect(kept.headers['x-content-type-options']).toBe('nosniff');
+    const gone = await server.app.inject({ url: '/themes/palette/assets/missing.woff2', authority: host });
+    expect(gone.statusCode).toBe(404);
+    expect(gone.headers['cache-control']).toBe('no-store');
     const response = await server.app.inject({ url: '/', method: 'POST', authority: host });
     expect(response.statusCode).toBe(404);
     const securePost = await server.app.inject({

@@ -83,6 +83,87 @@ async function textContrast(element: Locator): Promise<number> {
 }
 
 for (const width of [390, 1280]) {
+  test(`published filters keep clear space above what follows them at ${width} pixels`, async ({
+    page,
+    browser,
+  }) => {
+    await signIn(page);
+    const database = await createDatabase(page, 'Filtered site', [
+      {
+        name: 'Projects',
+        fields: [{ name: 'Name', type: 'text' }],
+        records: [{ Name: 'An open studio' }],
+      },
+    ]);
+    const table = database.tables.Projects!;
+    const interfaceId = `itf${newId('rec').slice(3)}`;
+    // The words come first in the page, so nothing but the filter's own spacing keeps them apart.
+    const blocks = (name: string, band?: 'quiet') => [
+      {
+        id: `${name}Filter`,
+        kind: 'filter',
+        tableId: table.id,
+        fieldId: table.fields.Name,
+        control: 'search',
+        place: { x: 0, y: 4, w: 6, h: 1 },
+      },
+      {
+        id: `${name}Words`,
+        kind: 'text',
+        style: 'lead',
+        text: 'Everything the studio has made.',
+        ...(band ? { band } : {}),
+        place: { x: 0, y: 0, w: 12, h: 2 },
+      },
+      {
+        id: `${name}List`,
+        kind: 'records',
+        source: { tableId: table.id, viewId: table.viewId },
+        fieldIds: [table.fields.Name],
+        display: 'cards',
+        showFieldNames: false,
+        place: { x: 0, y: 5, w: 12, h: 4 },
+      },
+    ];
+    await runCommands(page, database.id, [
+      {
+        kind: 'interface.create',
+        interface: {
+          id: interfaceId,
+          name: 'Studio',
+          pages: [
+            { id: 'plainPage', name: 'Plain', blocks: blocks('plain') },
+            { id: 'bandPage', name: 'Banded', blocks: blocks('band', 'quiet') },
+          ],
+        },
+      },
+    ]);
+    const slug = `filtered-${newId('rec').slice(3).toLowerCase()}`;
+    await asOwner(page, 'PUT', `/api/interfaces/${interfaceId}/site`, {
+      slug,
+      title: 'Studio',
+      pages: [
+        { pageId: 'plainPage', slug: 'plain', title: 'Plain' },
+        { pageId: 'bandPage', slug: 'banded', title: 'Banded' },
+      ],
+    });
+    const visitor = await browser.newContext({ serviceWorkers: 'block', viewport: { width, height: 900 } });
+    try {
+      const site = await visitor.newPage();
+      for (const [address, next] of [
+        ['plain', '.site-grid'],
+        ['banded', '.site-bands'],
+      ] as const) {
+        await visit(site, `${base()}/sites/${slug}/${address}`);
+        const button = (await site.locator('[data-site-filter] button').boundingBox())!;
+        const following = (await site.locator(`main > ${next}`).boundingBox())!;
+        expect(following.y - (button.y + button.height), address).toBeGreaterThanOrEqual(24);
+      }
+    } finally {
+      await visitor.close();
+    }
+  });
+
   test(`a cards page size of 100 shows all 60 records without paging or layout shift at ${width} pixels`, async ({
     page,
     browser,

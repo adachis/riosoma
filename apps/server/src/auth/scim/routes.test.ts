@@ -19,6 +19,7 @@ import {
   user,
   useScimServer,
 } from './scim.test-helpers.js';
+import { failStatements } from '../../test/failing-statements.js';
 
 useScimServer();
 
@@ -789,4 +790,45 @@ it('keeps enterprise profiles read-only and rejects cross-organization group req
   expect((await server.app.inject({ url: '/scim/v2/Users', headers: server.owner.headers })).statusCode).toBe(
     401,
   );
+});
+
+it('tells a directory to try again when the database is busy', async () => {
+  const { token } = await setup();
+  const { app } = authDatabase(server.ctx);
+  const holder = await server.pool.connect();
+  try {
+    await holder.query('BEGIN');
+    await holder.query(`LOCK TABLE ${app}.scim_tokens IN ACCESS EXCLUSIVE MODE`);
+    const waited = await call(token, 'GET', 'Users');
+    expect(waited.statusCode, waited.body).toBe(503);
+    expect(waited.json()).toMatchObject({ status: '503', detail: 'errors.unavailable' });
+  } finally {
+    await holder.query('ROLLBACK');
+    holder.release();
+  }
+  expect((await call(token, 'GET', 'Users')).statusCode).toBe(200);
+});
+
+it('tells a directory to try again before its request starts, and to check a change that failed partway', async () => {
+  const { token } = await setup();
+  let restore = failStatements(server.pool, (text) =>
+    text.includes('scim_tokens') ? new Error('Query read timeout') : undefined,
+  );
+  const read = await call(token, 'GET', 'Users');
+  expect(read.statusCode, read.body).toBe(503);
+  expect(read.json()).toMatchObject({ status: '503', detail: 'errors.unavailable' });
+  // The token check comes first, so nothing about the new person was saved yet.
+  const refused = await call(token, 'POST', 'Users', user());
+  expect(refused.statusCode, refused.body).toBe(503);
+  expect(refused.json()).toMatchObject({ status: '503', detail: 'errors.unavailable' });
+  restore();
+  restore = failStatements(server.pool, (text) =>
+    /INSERT INTO "[^"]+"\."?users/.test(text)
+      ? Object.assign(new Error('canceling statement due to lock timeout'), { code: '55P03' })
+      : undefined,
+  );
+  const write = await call(token, 'POST', 'Users', user());
+  restore();
+  expect(write.statusCode, write.body).toBe(500);
+  expect(write.json()).toMatchObject({ status: '500', detail: 'errors.mayHaveSaved' });
 });

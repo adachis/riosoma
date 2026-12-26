@@ -9531,6 +9531,11 @@ msgstr "サーバーで問題が発生しました。"
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/server.ts
+msgid "errors.mayHaveSaved"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
 msgid "errors.notFound"
 msgstr "そのページまたは項目は存在しません。"
 

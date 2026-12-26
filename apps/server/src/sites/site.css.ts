@@ -77,6 +77,7 @@ nav a[aria-current="page"] { font-weight: 700; text-decoration-thickness: .15em 
 .site-block { min-inline-size: 0; padding: clamp(1rem, 2vw, 2rem) }
 .site-block[data-kind="text"], .site-block[data-kind="hero"], .site-block[data-kind="media"], .site-block[data-kind="button"] { border: 0; background: transparent; box-shadow: none; padding: 0 }
 main.site-banded { width: 100% }
+form[data-site-filter] { margin-block-end: clamp(1.5rem, 3vw, 3rem) }
 .site-banded > h1, .site-banded > form { width: min(100% - 2rem, 76rem); margin-inline: auto }
 .site-bands { display: grid; gap: clamp(1.5rem, 3vw, 3rem) }
 .site-band > .site-grid { width: min(100% - 2rem, 76rem); margin-inline: auto }

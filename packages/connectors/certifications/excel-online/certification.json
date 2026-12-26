@@ -1,7 +1,7 @@
 {
   "connector": "excel-online",
-  "version": "0.96.1",
-  "date": "2026-12-25T00:25:09.539Z",
+  "version": "0.96.2",
+  "date": "2026-12-26T17:48:11.479Z",
   "serverVersionTested": "Microsoft Graph API v1.0",
   "capabilitiesPassed": [
     "describe",

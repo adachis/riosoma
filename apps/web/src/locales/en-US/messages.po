@@ -9531,6 +9531,11 @@ msgstr "Something went wrong on the server."
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/server.ts
+msgid "errors.mayHaveSaved"
+msgstr "The server couldn’t finish.  Some of this may have been saved, so check before trying again."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
 msgid "errors.notFound"
 msgstr "That page or item doesn’t exist."
 

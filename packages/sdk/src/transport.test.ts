@@ -175,6 +175,14 @@ describe('a rate limit', () => {
     expect(standIn.requests).toHaveLength(3);
   });
 
+  it('says a call is worth sending again only when that could not save a change twice', () => {
+    const failure = (status: number, messageKey = '') =>
+      new RioApiError(status, { code: 'internal', messageKey, message: 'No' }).retryable;
+    expect([429, 502, 503, 504].map((status) => failure(status))).toEqual([true, true, true, true]);
+    expect([400, 409, 500].map((status) => failure(status))).toEqual([false, false, false]);
+    expect(failure(500, 'errors.mayHaveSaved')).toBe(false);
+  });
+
   it('hands a caller a wait longer than it will sit through, rather than sitting through it', async () => {
     standIn = await startStandIn(api.baseUrl);
     standIn.refuse = 1;

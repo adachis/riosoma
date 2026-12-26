@@ -26,6 +26,7 @@ import type { ReadContext, StoredField, StoredTable } from '../types.js';
 import { pivotAggregate } from '../view-aggregates/compute.js';
 import { filterFieldIds, isDataTile, tileFieldIds, type DataTile } from './config.js';
 import { pivotTileRecords, tileRecords } from './drill.js';
+import { passingFailure } from '../../transient.js';
 import { BAD_AGGREGATE, UNAVAILABLE, chartData, numberData, recordsData, type TileRecords } from './tiles.js';
 
 /**
@@ -48,12 +49,13 @@ function unavailable(): never {
 
 /** The message a failed tile answers with, or null when the failure isn't the tile's own. */
 export function failure(error: unknown): string | null {
+  const passing = passingFailure(error, true);
+  if (passing) return passing.code === 'unavailable' ? BUSY : null;
   if (error instanceof AppError) {
     if (error.code === 'unavailable') return BUSY;
     return error.code === 'not_found' ? UNAVAILABLE : BAD_AGGREGATE;
   }
   const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined;
-  if (code === '57014') return BUSY;
   // Data errors, such as a formula's text that isn't a number, come from the tile's settings.
   if (typeof code === 'string' && code.startsWith('22')) return BAD_AGGREGATE;
   return null;

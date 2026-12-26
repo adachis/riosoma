@@ -3,11 +3,27 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '../accessibility';
 import { base } from '../base';
-import { labelName, asOwner, createDatabase, OWNER, runCommands, signIn, visit } from '../helpers';
+import {
+  labelName,
+  asOwner,
+  captureOwnerTheme,
+  createDatabase,
+  OWNER,
+  runCommands,
+  signIn,
+  visit,
+} from '../helpers';
 import { testWebDirectory } from '../web-build';
 import { invite } from '../people';
 
 test.use({ serviceWorkers: 'block' });
+
+let restoreOwnerTheme: (() => Promise<void>) | undefined;
+test.afterEach(async () => {
+  const restore = restoreOwnerTheme;
+  restoreOwnerTheme = undefined;
+  await restore?.();
+});
 
 test('keeps Rio controls inside a narrow tablet panel beside Help with history and monthly usage', async ({
   page,
@@ -775,6 +791,7 @@ test('the phone menu fits its touch target and returns focus after closing', asy
 test('settings navigation and translated content scroll independently in RTL', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 520 });
   await signIn(page);
+  restoreOwnerTheme = await captureOwnerTheme(page);
   await asOwner(page, 'PATCH', '/api/me/preferences', { theme: 'psone' });
   await visit(page, `${base()}/settings/language?lang=en-XB`);
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');

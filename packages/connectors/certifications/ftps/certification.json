@@ -1,7 +1,7 @@
 {
   "connector": "ftps",
-  "version": "0.96.1",
-  "date": "2026-12-25T00:04:04.244Z",
+  "version": "0.96.2",
+  "date": "2026-12-26T17:50:34.046Z",
   "serverVersionTested": "220---------- Welcome to Pure-FTPd [privsep] [TLS] ----------",
   "capabilitiesPassed": [
     "describe",

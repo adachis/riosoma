@@ -225,6 +225,8 @@ try {
 }
 ```
 
+`error.retryable` tells you whether a failed call is worth sending again as it is.  It's `true` when you hit a rate limit, and when the server is busy or out of reach (`502`, `503`, and `504`).  It's `false` for a `500`, since the change may have been saved.
+
 A call takes an `AbortSignal`, and a client may carry one for every call it makes, which is how a long import stops when someone asks it to.
 
 ## Checking a webhook

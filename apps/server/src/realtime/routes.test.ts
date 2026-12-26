@@ -12,7 +12,7 @@ import {
   type PersonalProfile,
   type DatabaseSchema,
 } from '@riosoma/contracts';
-import { ident, query, sql } from '@riosoma/db';
+import { ident, query, sql, withTransaction } from '@riosoma/db';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
 import { buildApp } from '../app.js';
 import { changesChannel, homeChannel, organizationChannel, presenceChannel } from '../data/notify.js';
@@ -1090,5 +1090,38 @@ describe('with the command bus', () => {
     });
     expect(typeof live.at).toBe('string');
     expect(JSON.stringify(live)).not.toContain('"prev"');
+  });
+
+  it('sends errors.unavailable when the database is busy and errors.internal for real bugs', async () => {
+    const busyTab = new BrowserTab(address, {
+      cookie: server.owner.headers.cookie,
+      origin: new URL(address).origin,
+    });
+    await busyTab.opened;
+    await withTransaction(server.pool, async (db) => {
+      await query(db, sql`LOCK TABLE ${ident(server.schemas.app, 'users')} IN ACCESS EXCLUSIVE MODE`);
+      busyTab.send({ type: 'hello', csrf: server.owner.info.csrfToken, clientId: busyTab.clientId });
+      expect(await busyTab.next('error', () => true, 15_000)).toEqual({
+        type: 'error',
+        messageKey: 'errors.unavailable',
+      });
+      await busyTab.close();
+    });
+
+    const brokenTab = new BrowserTab(address, {
+      cookie: server.owner.headers.cookie,
+      origin: new URL(address).origin,
+    });
+    await brokenTab.opened;
+    const realQuery = server.pool.query.bind(server.pool);
+    vi.spyOn(server.pool, 'query').mockImplementation((async (statement: unknown, ...rest: unknown[]) => {
+      if (typeof statement === 'string' && statement.includes('SELECT name FROM')) {
+        throw Object.assign(new Error('relation "missing" does not exist'), { code: '42P01' });
+      }
+      return (realQuery as (...a: unknown[]) => Promise<unknown>)(statement, ...rest);
+    }) as never);
+    brokenTab.send({ type: 'hello', csrf: server.owner.info.csrfToken, clientId: brokenTab.clientId });
+    expect(await brokenTab.next('error')).toEqual({ type: 'error', messageKey: 'errors.internal' });
+    await brokenTab.close();
   });
 });

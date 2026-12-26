@@ -1,5 +1,5 @@
 import { expect, test } from '../accessibility';
-import { createDatabase, newId, openTable, runCommands, signIn } from '../helpers';
+import { asOwner, createDatabase, newId, openTable, runCommands, signIn } from '../helpers';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -9,6 +9,7 @@ for (const phone of [false, true]) {
   }, testInfo) => {
     await page.setViewportSize(phone ? { width: 390, height: 844 } : { width: 1440, height: 1000 });
     await signIn(page);
+    await asOwner(page, 'PATCH', '/api/me/preferences', { recordLayout: 'card' });
     const database = await createDatabase(page, 'Cell review', [
       {
         name: 'Tasks',

@@ -111,6 +111,7 @@ import type { StoredField } from '../data/types.js';
 import type { Actor } from '../http/policy.js';
 import { parse } from '../http/validate.js';
 import { listHome } from '../data/folders.js';
+import { passingFailure } from '../transient.js';
 import { mcpError, mcpMessage } from './messages.js';
 
 /**
@@ -1279,7 +1280,8 @@ export async function callTool(context: CallContext, name: string, args: unknown
       };
     }
     const known =
-      error instanceof AppError ? error : new AppError('internal', 'errors.internal', { cause: error });
+      passingFailure(error, found.definition.annotations?.readOnlyHint === true) ??
+      (error instanceof AppError ? error : new AppError('internal', 'errors.internal', { cause: error }));
     if (known.messageKey.startsWith('mcp.deadline'))
       context.request.log.warn({ tool: name }, 'MCP call ran past its deadline');
     else context.request.log.error({ err: known.cause ?? known, tool: name }, 'MCP call failed');

@@ -79,6 +79,7 @@ An owner or Integrations administrator can open {{ui:mcp.settings.title}} in set
 A refused request performs no tool work.  The client receives HTTP **429**, a `Retry-After` header in whole seconds, and a JSON-RPC server error (`-32000`) with `data.code: "rate_limited"`, `data.messageKey: "mcp.rateLimited"`, and `data.params.limit` and `data.params.seconds`.  Its plain message states the limit and when to retry.  Wait that long before retrying.  Refused requests do not extend the admission window.  Audit history records at most one limit event per token in any rolling minute, while the page counts every refused request.
 
 - Each request carries one message, and each call has 30 seconds to finish.  A change that runs out of time may still finish, so check the records before trying it again.
+- If the server is too busy to finish a call, a tool that only reads answers with `data.messageKey: "errors.unavailable"`, and the assistant can call it again.  A tool that changes something answers with `errors.mayHaveSaved`, so the assistant should check what was saved before trying again.
 - Record and field rules apply as they do in the app, so a record or field you can't see never reaches the client.
 
 ## Teams agents

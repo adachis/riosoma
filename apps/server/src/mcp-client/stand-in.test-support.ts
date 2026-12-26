@@ -28,6 +28,12 @@ export async function standIn(
     refreshes: 0,
     expired: false,
     rejectRefresh: false,
+    /** The tool server names another authorization server, at `/other` */
+    moved: false,
+    /** Refresh tokens sent to that other authorization server */
+    otherRefreshes: [] as (string | null)[],
+    /** An `issuer` the authorization server puts in its token answers, which the standard has no place for */
+    tokenIssuer: undefined as string | undefined,
     denyAuthorization: false,
     header: undefined as { name: string; value: string } | undefined,
     headerStatus: 401 as 401 | 403,
@@ -57,7 +63,10 @@ export async function standIn(
       url.pathname === '/.well-known/oauth-protected-resource' ||
       url.pathname.startsWith('/.well-known/oauth-protected-resource/')
     )
-      return json({ resource: `${origin}/mcp`, authorization_servers: [origin] });
+      return json({
+        resource: `${origin}/mcp`,
+        authorization_servers: [state.moved ? `${origin}/other` : origin],
+      });
     if (url.pathname === '/.well-known/oauth-authorization-server')
       return json({
         issuer: origin,
@@ -69,6 +78,23 @@ export async function standIn(
         code_challenge_methods_supported: ['S256'],
         token_endpoint_auth_methods_supported: ['none', 'client_secret_post'],
       });
+    if (url.pathname === '/.well-known/oauth-authorization-server/other')
+      return json({
+        issuer: `${origin}/other`,
+        authorization_endpoint: `${origin}/other/authorize`,
+        token_endpoint: `${origin}/other/token`,
+        registration_endpoint: `${origin}/other/register`,
+        response_types_supported: ['code'],
+        grant_types_supported: ['authorization_code', 'refresh_token'],
+        code_challenge_methods_supported: ['S256'],
+        token_endpoint_auth_methods_supported: ['none', 'client_secret_post'],
+      });
+    if (url.pathname === '/other/token') {
+      state.otherRefreshes.push(new URLSearchParams(body).get('refresh_token'));
+      return json({ error: 'invalid_grant' }, 400);
+    }
+    if (url.pathname === '/other/register')
+      return json({ ...(JSON.parse(body) as object), client_id: 'other' }, 201);
     if (url.pathname === '/register') {
       state.registrations++;
       const input = JSON.parse(body) as { redirect_uris: string[] };
@@ -104,6 +130,7 @@ export async function standIn(
           refresh_token: refreshToken,
           token_type: 'Bearer',
           expires_in: 3600,
+          ...(state.tokenIssuer ? { issuer: state.tokenIssuer } : {}),
         });
       }
       if (

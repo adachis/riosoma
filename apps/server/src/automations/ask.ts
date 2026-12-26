@@ -8,7 +8,7 @@ import type { Actor } from '../http/policy.js';
 import { dataStore } from '../data/context.js';
 import { knowledgeSettings } from '../data/knowledge.js';
 import { libraryAllows, libraryPrompt } from '../data/libraries.js';
-import { settingsFor, modelFor, spent, messageKey } from '../ai/settings.js';
+import { settingsFor, modelFor, spent, modelFailure } from '../ai/settings.js';
 import { estimateCall, recordAiUse, zoneFor } from '../ai/footprint.js';
 import { recordSpend } from '../ai/conversations.js';
 
@@ -108,7 +108,7 @@ export async function askAutomation(
       }
     }
   } catch (error) {
-    throw error instanceof AppError ? error : new AppError('unavailable', messageKey(error));
+    throw error instanceof AppError ? error : modelFailure(error);
   } finally {
     usage.costUsd = price
       ? (usage.inputTokens * price.input + usage.outputTokens * price.output) / 1000000

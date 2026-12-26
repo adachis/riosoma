@@ -141,9 +141,9 @@ export async function prepareLiveCommand(
         : found;
     }
   } catch (error) {
-    if (error instanceof AppError && error.messageKey.startsWith('sources.')) live.error = error;
-    else if (!(error instanceof AppError))
-      live.error = new AppError('unavailable', 'sources.live.unreachable');
+    if (!(error instanceof AppError)) throw error;
+    if (error.messageKey.startsWith('sources.')) live.error = error;
+    else if (!error.userFault) throw error;
     else return undefined;
     reads?.failed.set(tableId, live.error);
   }

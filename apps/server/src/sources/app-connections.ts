@@ -13,6 +13,7 @@ import { dataStore } from '../data/context.js';
 import type { Actor } from '../http/policy.js';
 import { availableApp } from '../oauth/apps.js';
 import { connectionSettingChoices, driveAccess } from '../oauth/connections.js';
+import { passingFailure } from '../transient.js';
 
 function connectedApp(connection: AppConnection) {
   const entry = APP_CATALOG.find((candidate) => candidate.id === connection.app);
@@ -73,11 +74,17 @@ export async function appConnectionContext(
     new ConnectorError('sources.app.reconnect', undefined, {
       name: typeof settings.connectedBy === 'string' ? settings.connectedBy : '',
     });
+  /** Renewing a token is safe to repeat, so only the caller knows whether its own work is. */
   function renewalError(error: unknown): AppError | ConnectorError {
-    if (error instanceof AppError && error.messageKey === 'drives.reconnect') return reconnect();
-    if (error instanceof AppError && error.messageKey === 'drives.appRefused')
-      return new AppError('unavailable', 'sources.app.appRefused', { params: { app: name } });
-    return new AppError('unavailable', 'sources.app.read');
+    if (error instanceof AppError) {
+      if (error.messageKey === 'drives.reconnect') return reconnect();
+      if (error.messageKey === 'drives.appRefused')
+        return new AppError('unavailable', 'sources.app.appRefused', { params: { app: name } });
+      if (error.messageKey === 'drives.providerFailed')
+        return new AppError('unavailable', 'sources.app.read');
+      return passingFailure(error, true) ?? error;
+    }
+    return passingFailure(error, true) ?? new AppError('internal', 'errors.internal', { cause: error });
   }
   if (!ctx) throw reconnect();
   const { pool, schemas } = dataStore(ctx);
@@ -106,7 +113,9 @@ export async function appConnectionContext(
       String(settings.connectionId),
     );
   } catch (error) {
-    if (error instanceof AppError && error.code === 'unavailable') throw renewalError(error);
+    if (!(error instanceof AppError)) throw error;
+    if (error.messageKey === 'errors.unavailable' || error.code === 'internal') throw error;
+    if (error.code === 'unavailable') throw renewalError(error);
     throw reconnect();
   }
   return {
@@ -123,8 +132,8 @@ export async function appConnectionContext(
     async onAuthRefused(failedToken) {
       try {
         return await access.refused(failedToken);
-      } catch {
-        throw reconnect();
+      } catch (error) {
+        throw renewalError(error);
       }
     },
   };

@@ -43,6 +43,7 @@ Other client libraries have a setting for the API's address too.
 - Tables, fields, and views by name or ID.
 - `filterByFormula` in Airtable's formula language, with its function names.  See {{doc:formulas}}.
 - Airtable's errors, such as `INVALID_PERMISSIONS_OR_MODEL_NOT_FOUND` for a base or table your token can't reach, `NOT_FOUND`, `ROW_DOES_NOT_EXIST`, `UNKNOWN_FIELD_NAME`, `INVALID_MULTIPLE_CHOICE_OPTIONS`, and `INVALID_FILTER_BY_FORMULA`.  Too many requests get `429` with a `Retry-After` header, which Airtable's clients wait out on their own.
+- `503` with the type `SERVICE_UNAVAILABLE` for a read when the server is too busy to respond.  A change that fails partway through gets `500` with the type `SERVER_ERROR` and a message that some of it may have been saved, so check the records before you send it again.
 
 Writes go through the same checks and history as edits in the app, so they can be undone there, and deleted records go to the trash for 30 days.  A schema change's `x-undo-group-id` header names it for undo.  See {{doc:undo}} and {{doc:trash-and-favorites}}.
 

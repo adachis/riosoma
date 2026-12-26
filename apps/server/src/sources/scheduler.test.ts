@@ -69,3 +69,12 @@ it('dispatches waiting work as soon as a running copy releases capacity', async 
     await scheduler.close();
   }
 });
+
+it('closes even when the database goes away during a claim', async () => {
+  const gone = Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' });
+  vi.mocked(claimSyncs).mockRejectedValueOnce(gone);
+  const scheduler = new SourceScheduler({ pool: {}, config: { database: {} } } as AppContext);
+  const claimed = expect(scheduler.tick()).rejects.toBe(gone);
+  await expect(scheduler.close()).resolves.toBeUndefined();
+  await claimed;
+});

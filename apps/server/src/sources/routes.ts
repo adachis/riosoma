@@ -43,6 +43,7 @@ import { checkApiAddress, endpointPreview } from './rest.js';
 import { newHookAddress } from './webhook.js';
 import {
   checkSecrets,
+  connectorAppError,
   connectorCall,
   connectorContext,
   loadSource,
@@ -288,14 +289,18 @@ export async function sourceRoutes(app: FastifyInstance): Promise<void> {
     withServiceAccount(input.connection, input.secrets);
     const actor = requireActor(request);
     input.connection = await ownAppConnection(app.ctx, actor, input.connection);
-    const context = await connectorCall(() =>
-      appConnectionContext(app.ctx, actor.orgId, {
+    let context;
+    try {
+      context = await appConnectionContext(app.ctx, actor.orgId, {
         connection: input.connection,
         secrets: input.secrets,
         signal: sourceSignal(input.connection),
         timeoutMs: 30_000,
-      }),
-    );
+      });
+    } catch (error) {
+      if (error instanceof ConnectorError) throw connectorAppError(error);
+      throw error;
+    }
     return test(() => connectorFor(input.connection.kind).test(context), context.secrets);
   });
 
@@ -445,19 +450,21 @@ export async function sourceRoutes(app: FastifyInstance): Promise<void> {
       }
       checkSecrets(connection, secrets);
       const ownedConnection = await ownAppConnection(app.ctx, actor, connection);
-      return connectorCall(async () => {
-        const setup = connectorFor('app').reportSetup;
-        if (!setup) throw new ConnectorError('sources.report.missing');
-        return setup(
-          await appConnectionContext(app.ctx, actor.orgId, {
-            connection: ownedConnection,
-            secrets,
-            signal: sourceSignal(ownedConnection),
-            timeoutMs: 30_000,
-          }),
-          input.action,
-        );
-      });
+      const setup = connectorFor('app').reportSetup;
+      if (!setup) throw new AppError('validation_failed', 'sources.report.missing');
+      let context;
+      try {
+        context = await appConnectionContext(app.ctx, actor.orgId, {
+          connection: ownedConnection,
+          secrets,
+          signal: sourceSignal(ownedConnection),
+          timeoutMs: 30_000,
+        });
+      } catch (error) {
+        if (error instanceof ConnectorError) throw connectorAppError(error);
+        throw error;
+      }
+      return connectorCall(() => setup(context, input.action));
     });
   }
 
@@ -467,11 +474,8 @@ export async function sourceRoutes(app: FastifyInstance): Promise<void> {
     const { pool, schemas } = dataStore(app.ctx);
     const source = await loadSource(pool, schemas, sourceId, actor.orgId);
     await requireSourceAccess(pool, schemas, actor, source);
-    return connectorCall(async () =>
-      connectorFor(source.kind).listObjects(
-        await connectorContext(source, key, undefined, undefined, app.ctx),
-      ),
-    );
+    const context = await connectorContext(source, key, undefined, undefined, app.ctx);
+    return connectorCall(() => connectorFor(source.kind).listObjects(context));
   });
 
   app.post('/api/sources/:sourceId/preview', session, async (request) => {
@@ -481,9 +485,9 @@ export async function sourceRoutes(app: FastifyInstance): Promise<void> {
     const { pool, schemas } = dataStore(app.ctx);
     const source = await loadSource(pool, schemas, sourceId, actor.orgId);
     await requireSourceAccess(pool, schemas, actor, source, select);
+    const context = await connectorContext(source, key, undefined, undefined, app.ctx);
     return connectorCall(async () => {
       const connector = connectorFor(source.kind);
-      const context = await connectorContext(source, key, undefined, undefined, app.ctx);
       const preview = await connector.preview(context, select, 100);
       const keyCandidates =
         select.kind === 'object' ? await connector.keyCandidates(context, select.object) : [];
@@ -517,6 +521,11 @@ async function test(
       ...(safeDetail(result.serverVersion, secrets) ? { serverVersion: result.serverVersion } : {}),
     };
   } catch (error) {
+    if (
+      error instanceof AppError &&
+      ['errors.unavailable', 'errors.mayHaveSaved', 'errors.internal'].includes(error.messageKey)
+    )
+      throw error;
     return {
       ok: false,
       steps: [

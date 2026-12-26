@@ -48,7 +48,10 @@ test('the version command detects drift and changes only manifest version fields
     for (const folder of ['apps', 'packages', 'integrations', 'docs']) await mkdir(join(directory, folder));
     for (const path of [
       'package.json',
+      'README.md',
+      'SECURITY.md',
       'apps/server/src/config.ts',
+      'apps/connector-service/src/config.ts',
       'Dockerfile',
       'deploy/helm/riosoma/Chart.yaml',
       'deploy/compose/compose.yaml',
@@ -77,6 +80,14 @@ test('the version command detects drift and changes only manifest version fields
       edits.get('docs/install/docker-compose.md').includes('RIOSOMA_VERSION=0.0.0-dev -t riosoma:dev'),
     );
     assert.ok(edits.has('deploy/helm/riosoma/Chart.yaml'));
+    assert.match(edits.get('apps/connector-service/src/config.ts'), /\?\? '2\.3\.4-rc\.1'/);
+    const readme = edits.get('README.md');
+    assert.match(readme, /^## About v2\.3$/m);
+    assert.match(readme, /^v2\.3 is /m);
+    assert.match(readme, /see what 2\.3\.4-rc\.1 contains/);
+    const security = edits.get('SECURITY.md');
+    assert.match(security, /the 2\.3\.x release line/);
+    assert.match(security, /latest available 2\.3\.x patch/);
     assert.equal(
       edits.get('docs/install/versions.md'),
       'helm upgrade riosoma --set image.tag=2.3.4-rc.1\npg_restore riosoma-before-2.3.4-rc.1.dump\n',
@@ -128,7 +139,15 @@ test('every workflow parses, pins actions by SHA, and declares job permissions',
         assert.match(line, /# v\d+\.\d+\.\d+/, `${path}: action version comment`);
       }
       if (path === 'nightly.yml') assert.ok(job.if.includes("github.repository == 'adachis/riosoma-dev'"));
-      if (path === 'ci.yml') assert.equal(job['runs-on'], "${{ vars.RIOSOMA_RUNNER || 'ubuntu-latest' }}");
+      // Rented machines carry none of the scanning tools, so the jobs that need them can name another runner.
+      if (path === 'ci.yml')
+        assert.equal(
+          job['runs-on'],
+          ['hygiene', 'security'].includes(name)
+            ? "${{ vars.RIOSOMA_TOOLS_RUNNER || vars.RIOSOMA_RUNNER || 'ubuntu-latest' }}"
+            : "${{ vars.RIOSOMA_RUNNER || 'ubuntu-latest' }}",
+          name,
+        );
     }
   }
 });
@@ -205,6 +224,29 @@ test('the release tags an image only after its digest is scanned and signed', as
   }
   for (const name of ['chart', 'feed', 'release'])
     assert.ok([jobs[name].needs].flat().includes('image'), name);
+});
+
+test('the image builds its code on the builder\'s own processor, never under emulation', async () => {
+  const dockerfile = await readFile(join(root, 'Dockerfile'), 'utf8');
+  const stages = dockerfile.split(/^(?=FROM )/m).filter((stage) => stage.startsWith('FROM '));
+  // Any package script or bundler that builds counts, however it's spelled.
+  const building = stages.filter((stage) =>
+    /^[^#\n]*\b(?:turbo|vite|tsc|esbuild|rolldown|pnpm|npm|npx|yarn)\b[^\n]*\bbuild\b/m.test(stage),
+  );
+  assert.equal(building.length, 1);
+  assert.match(building[0], /^FROM --platform=\$BUILDPLATFORM /);
+  // The builder's own packages may hold native code for the wrong platform, so none of them ship.
+  const name = /^FROM .* AS (\S+)$/m.exec(building[0])[1];
+  for (const stage of stages)
+    for (const [copy, path] of stage.matchAll(new RegExp(`--from=${name} (?:--chown=\\S+ )?(\\S+)`, 'g')))
+      assert.match(path, /^\/(?:src\/apps\/web\/dist|src\/deploy\/updater|out\/themes)$/, copy);
+  // A mount can carry those packages across too, so the only one unpacks the built code.
+  const mounts = dockerfile.split('\n').filter((line) => new RegExp(`--mount=\\S*from=${name}\\b`).test(line));
+  assert.deepEqual(mounts, [
+    `RUN --mount=type=bind,from=${name},source=/out,target=/built tar -xf /built/dist.tar`,
+  ]);
+  // A pipe hides a listing that failed, and the image would ship without the code it missed.
+  assert.doesNotMatch(building[0], /\|\s*tar\b/);
 });
 
 const installer = join(root, 'tools/release/install-tools.sh');

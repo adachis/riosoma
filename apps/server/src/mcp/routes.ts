@@ -9,10 +9,12 @@ import type { FastifyError, FastifyInstance } from 'fastify';
 import { RecordReader } from '../api-v1/reads.js';
 import { requireActor } from '../auth/sessions.js';
 import { serverOrigin } from '../auth/sso/store.js';
+import { repeatable } from '../http/repeatable.js';
+import { passingFailure } from '../transient.js';
 import { VERSION } from '../version.js';
 import { mcpMessage } from './messages.js';
 import { takeMcpRequest } from './rate-limit.js';
-import { TOOLS, callTool, type CallContext } from './tools.js';
+import { ProtocolError, TOOLS, callTool, type CallContext } from './tools.js';
 
 /**
  * The Model Context Protocol endpoint, `/mcp`, over the Streamable HTTP transport.  Every request
@@ -75,16 +77,27 @@ function mcpServer(context: CallContext, jsonSchemaValidator: AjvJsonSchemaValid
   // The protocol library's own tool helpers turn every failure into a tool result.  These handlers
   // keep that for the caller's mistakes and send anything else as a protocol error instead.
   server.server.setRequestHandler(ListToolsRequestSchema, async () => {
-    const catalog = scopes.includes('data.records:read')
-      ? (await libraryPrompt(context.app.ctx, context.actor, null)).descriptions
-      : [];
-    return {
-      tools: TOOLS.filter((tool) => scopes.includes(tool.scope)).map((tool) =>
-        tool.definition.name === 'search_knowledge'
-          ? { ...tool.definition, description: `${tool.definition.description}\n${JSON.stringify(catalog)}` }
-          : tool.definition,
-      ),
-    };
+    try {
+      const catalog = scopes.includes('data.records:read')
+        ? (await libraryPrompt(context.app.ctx, context.actor, null)).descriptions
+        : [];
+      return {
+        tools: TOOLS.filter((tool) => scopes.includes(tool.scope)).map((tool) =>
+          tool.definition.name === 'search_knowledge'
+            ? {
+                ...tool.definition,
+                description: `${tool.definition.description}\n${JSON.stringify(catalog)}`,
+              }
+            : tool.definition,
+        ),
+      };
+    } catch (error) {
+      const known =
+        passingFailure(error, true) ??
+        (error instanceof AppError ? error : new AppError('internal', 'errors.internal', { cause: error }));
+      context.request.log.error({ err: known.cause ?? known }, 'MCP tools/list failed');
+      throw new ProtocolError(ErrorCode.InternalError, known.messageKey);
+    }
   });
   server.server.setRequestHandler(CallToolRequestSchema, (request) =>
     callTool(context, request.params.name, request.params.arguments),
@@ -100,7 +113,8 @@ export async function mcpRoutes(app: FastifyInstance): Promise<void> {
   const config = { policy: { kind: 'token' as const, scope: SCOPES, beforeBody: true as const } };
 
   // Clients read these errors as JSON-RPC, so a refused token or a bad body answers in its shape.
-  app.setErrorHandler((error: FastifyError, request, reply) => {
+  app.setErrorHandler((thrown: FastifyError, request, reply) => {
+    const error = passingFailure(thrown, repeatable(request)) ?? thrown;
     reply.header('cache-control', 'no-store');
     const status = error instanceof AppError ? error.status : (error.statusCode ?? 500);
     if (error instanceof AppError && error.messageKey === 'mcp.rateLimited')
@@ -185,10 +199,9 @@ export async function mcpRoutes(app: FastifyInstance): Promise<void> {
     } catch (error) {
       request.log.error({ err: error }, 'MCP request failed');
       if (!raw.headersSent) {
-        raw.writeHead(500, { 'content-type': 'application/json' });
-        raw.end(
-          JSON.stringify(refusal(new AppError('internal', 'errors.internal'), ErrorCode.InternalError)),
-        );
+        const known = passingFailure(error, false) ?? new AppError('internal', 'errors.internal');
+        raw.writeHead(known.status, { 'content-type': 'application/json' });
+        raw.end(JSON.stringify(refusal(known, ErrorCode.InternalError)));
       } else raw.end();
     } finally {
       raw.removeListener('close', close);

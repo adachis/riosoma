@@ -86,7 +86,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { themesRoot } from './themes/catalog.js';
-import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyBaseLogger, type FastifyError, type FastifyInstance } from 'fastify';
 import { installHttpShutdown } from './shutdown.js';
 import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
@@ -130,12 +130,15 @@ import { setupRoutes } from './setup/routes.js';
 import { sharingRoutes } from './sharing/routes.js';
 import type { SetupState } from './setup/state.js';
 import { isBuildAsset, isScript, STALE_ASSET_HEADER, STALE_ASSET_SCRIPT } from './stale-assets.js';
+import { repeatable, trackHandlers } from './http/repeatable.js';
+import { passingFailure } from './transient.js';
 import { VERSION } from './version.js';
 import { templateRoutes } from './templates/routes.js';
 import { installWebhooks, type WebhookWorker } from './webhooks/worker.js';
 import { webhookRoutes } from './webhooks/routes.js';
 
 export interface AppContext {
+  log?: FastifyBaseLogger;
   appPageHtml?: () => string;
   publicPageHtml?: () => string;
   config: RuntimeConfig;
@@ -248,6 +251,7 @@ export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
     genReqId: () => randomUUID(),
   });
   installHttpShutdown(app);
+  ctx.log ??= app.log;
   app.decorate('ctx', ctx);
   // Many API clients label a bodiless DELETE as JSON.  Treat an empty JSON body as no body instead
   // of refusing the request, and keep Fastify's own parser, with its prototype-poisoning guards,
@@ -316,6 +320,7 @@ export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   });
   await app.register(cookie, { secret: ctx.config.secretKey.toString('base64') });
+  trackHandlers(app);
   installSiteProtection(app);
   installCustomDomainClassification(app);
   installDemoBoundary(app);
@@ -330,10 +335,12 @@ export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
     verifySetupToken: (candidate) => ctx.setup.verify(candidate),
   });
 
-  app.setErrorHandler((error: FastifyError, request, reply) => {
+  app.setErrorHandler((thrown: FastifyError, request, reply) => {
+    const isV1 = request.url.startsWith('/api/v1/');
+    const error = passingFailure(thrown, repeatable(request)) ?? thrown;
     // A refused streamed image still answers with the shared JSON error body.
     reply.type('application/json');
-    const body = (e: AppError) => (request.url.startsWith('/api/v1/') ? apiError(e) : e.toBody(request.id));
+    const body = (e: AppError) => (isV1 ? apiError(e) : e.toBody(request.id));
     if (error instanceof AppError) {
       if (!error.userFault)
         request.log.error({ err: error.cause ?? error, code: error.code }, 'request failed');

@@ -78,11 +78,11 @@ Rio requires a configured AI provider.  Provider charges and data handling depen
 
 See [sharing](docs/modules/databases/sharing/en-US.md) and [administration](docs/modules/administration/admin-roles-and-audit/en-US.md).
 
-## About v0.95
+## About v0.96
 
-v0.95 is the feature-complete preview before 1.0.  It is the first public build, and behavior may still change as people try it and report problems.  It is English only for now.  Translation catalogs are present, but translations are incomplete.
+v0.96 is a feature-complete preview before 1.0, and behavior may still change as people try it and report problems.  It is English only for now.  Translation catalogs are present, but translations are incomplete.
 
-Use the [changelog](CHANGELOG.md) to see what 0.95.0 contains, and read the [upgrade guide](docs/install/upgrades.md) before changing versions.
+Use the [changelog](CHANGELOG.md) to see what 0.96.2 contains, and read the [upgrade guide](docs/install/upgrades.md) before changing versions.
 
 ## Install and learn
 

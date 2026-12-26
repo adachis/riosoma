@@ -1,7 +1,7 @@
 import { siteHandler } from '../sites/routes.js';
 import { timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { CustomDomainHost, resolveThemeId, type PublicPageKind } from '@riosoma/contracts';
 import { authDatabase } from '../auth/database.js';
 import { bookingOfToken } from '../bookings/public.js';
@@ -127,6 +127,19 @@ function publicAsset(path: string, method: string): boolean {
   );
 }
 
+/**
+ * Whether the answer is a file of the app's or a theme's own, the same for everyone.  A browser may
+ * keep those as long as it would from the main address.  A published site writes its own /assets.
+ */
+function isSharedFile(request: FastifyRequest, reply: FastifyReply): boolean {
+  const path = request.url.split('?')[0]!;
+  return (
+    reply.statusCode < 400 &&
+    publicAsset(path, request.method) &&
+    (!request.siteDomainSlug || path.startsWith('/themes/'))
+  );
+}
+
 async function ownsPage(app: FastifyInstance, request: FastifyRequest, route: PublicRoute): Promise<boolean> {
   const domain = request.customDomain!;
   if (!domain.kinds.includes(route.kind)) return false;
@@ -241,7 +254,7 @@ export function installCustomDomainResponses(app: FastifyInstance): void {
   app.addHook('onSend', async (request, reply) => {
     if (!request.publicDomainRequest) return;
     reply.removeHeader('set-cookie');
-    reply.header('cache-control', 'no-store');
+    if (!isSharedFile(request, reply)) reply.header('cache-control', 'no-store');
     reply.header('referrer-policy', 'no-referrer');
     const current = String(reply.getHeader('content-security-policy') ?? '');
     if (/^sandbox\b/.test(current)) return;

@@ -19,7 +19,29 @@ import { apiError } from '../api-v1/messages.js';
 import { asData, RioTools, toolSpecs, workingKeys } from './tools.js';
 import { combineFootprints, estimateCall, zoneFor } from './footprint.js';
 
+import { passingFailure } from '../transient.js';
 import { instructions } from './prompt.js';
+
+const READ_TOOLS = new Set([
+  'list_templates',
+  'list_knowledge',
+  'search_knowledge',
+  'web_search',
+  'find_similar_records',
+  'list_folders',
+  'list_databases',
+  'get_dashboard',
+  'get_interface',
+  'get_automation',
+  'get_schema',
+  'get_history',
+  'find_records',
+  'query_records',
+  'count_records',
+  'aggregate_records',
+  'describe_builders',
+  'ask_question',
+]);
 
 export function trimHistory(messages: ChatMessage[], budget: number): ChatMessage[] {
   const kept: ChatMessage[] = [];
@@ -403,11 +425,16 @@ export async function streamReply(
           }
         } catch (error) {
           // A mistake in the model's own arguments comes back in words it can act on, like which
-          // choices a field has.  Anything else stays a plain failure, with nothing internal in it.
+          // choices a field has.  A busy database or a dropped write does too, so the assistant
+          // knows whether to try again or ask the person to check.  Anything else stays a plain
+          // failure, with nothing internal in it.
+          const passing = passingFailure(error, READ_TOOLS.has(call.name));
           result =
             error instanceof AppError && error.userFault
               ? apiError(error)
-              : { error: { messageKey: 'rio.toolFailed' } };
+              : passing
+                ? apiError(passing)
+                : { error: { messageKey: 'rio.toolFailed' } };
         }
         const content = resultData(result, Math.floor(resultBytes / (calls.length - index)));
         toolRound[index + 1]!.content = content;
@@ -420,7 +447,7 @@ export async function streamReply(
     const block =
       isGateway(model.ref.providerId) && error instanceof ProviderError
         ? await gatewayChatError(app.ctx, actor, model.ref.providerId, error)
-        : { kind: 'error' as const, messageKey: messageKey(error) };
+        : { kind: 'error' as const, messageKey: messageKey(error, false) };
     message.blocks.push(block);
     const { kind: _kind, ...details } = block;
     failure = { type: 'error', ...details };
@@ -437,8 +464,8 @@ export async function streamReply(
       await saveMessage(app.ctx, actor, conversationId, message, undefined, context.schema?.id, revision);
       emit({ type: 'usage', usage });
       emit(failure ?? { type: 'done' });
-    } catch {
-      emit({ type: 'error', messageKey: 'rio.toolFailed' });
+    } catch (error) {
+      emit({ type: 'error', messageKey: messageKey(error, false) });
     }
     request.raw.off('aborted', abort);
     reply.raw.off('close', disconnected);

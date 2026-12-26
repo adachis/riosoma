@@ -84,7 +84,20 @@ export class OutboundSyncWorker implements SyncWorkerLike {
     const room = CONCURRENCY - this.active.size;
     if (room <= 0) return;
     for (const job of await this.claim(room)) {
-      const work: Promise<unknown> = this.run(job).finally(() => this.active.delete(work));
+      const work: Promise<unknown> = this.run(job)
+        // A run that cannot start in the database is reclaimed once its lease expires.
+        .catch((error: unknown) => {
+          this.app.log.error(
+            {
+              syncId: job.id,
+              errorName: error instanceof Error ? error.name : typeof error,
+              errorCode:
+                error && typeof error === 'object' && 'code' in error ? String(error.code) : undefined,
+            },
+            'outbound sync could not be ended',
+          );
+        })
+        .finally(() => this.active.delete(work));
       this.active.add(work);
     }
   }

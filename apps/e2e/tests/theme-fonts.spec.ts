@@ -22,6 +22,9 @@ test('the picker previews only the chosen style and renamed gallery URLs still o
   await signIn(page);
   restoreOwnerTheme = await captureOwnerTheme(page);
   await asOwner(page, 'PATCH', '/api/me/preferences', { theme: 'nature', scheme: 'grove' });
+  // A page starts in the theme its browser saw last, so let this one see the new theme first.
+  await page.goto(`${base()}/settings/appearance`);
+  await expect(page.locator('html')).toHaveAttribute('data-scheme', 'grove');
   const styles = new Set<string>();
   page.on('request', (request) => {
     const path = new URL(request.url()).pathname;

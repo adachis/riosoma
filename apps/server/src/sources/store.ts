@@ -173,15 +173,18 @@ export async function connectorContext(
   appContext?: AppContext,
 ): Promise<ConnectorContext> {
   const secrets = await usableSecrets(source, key, db);
-  return connectorCall(() =>
-    appConnectionContext(appContext, source.org_id, {
+  try {
+    return await appConnectionContext(appContext, source.org_id, {
       connection: source.connection,
       secrets,
       signal,
       timeoutMs: 30_000,
       sourceId: source.id,
-    }),
-  );
+    });
+  } catch (error) {
+    if (error instanceof ConnectorError) throw connectorAppError(error);
+    throw error;
+  }
 }
 
 /** Omit a driver's diagnostic when it contains any stored credential or a JSON credential member. */
@@ -205,6 +208,12 @@ export function safeDetail(detail: string | undefined, secrets: SourceSecrets): 
     : detail;
 }
 
+/** Turns a connector refusal into an API error without forwarding raw driver diagnostics. */
+export function connectorAppError(error: ConnectorError): AppError {
+  const params = messageParams(error);
+  return new AppError('validation_failed', error.messageKey, params ? { params } : {});
+}
+
 /**
  * Remote exceptions cannot reach the request logger with driver-supplied credentials.  The
  * server's own refusals, such as a paused source's, carry no driver text and pass as they are.
@@ -215,8 +224,7 @@ export async function connectorCall<T>(work: () => Promise<T>): Promise<T> {
   } catch (error) {
     if (error instanceof AppError) throw error;
     if (!(error instanceof ConnectorError)) throw new AppError('validation_failed', 'sources.sync.timeout');
-    const params = messageParams(error);
-    throw new AppError('validation_failed', error.messageKey, params ? { params } : {});
+    throw connectorAppError(error);
   }
 }
 

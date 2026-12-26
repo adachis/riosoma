@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { AutomationConfig, newId, type AutomationSimulation, type FilterGroup } from '@riosoma/contracts';
 import { ident, query, sql } from '@riosoma/db';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
+import { failAfterFirstSave, failStatements } from '../test/failing-statements.js';
 import { startServer, type ServerFixture } from '../test/fixture.js';
 import { AutomationEngine } from './engine.js';
 import {
@@ -103,6 +104,141 @@ it('takes the matching If and Switch paths and records skipped paths', async () 
     'create02',
     'create03',
   ]);
+});
+
+it('never tells anyone to try a step again when the server got busy partway', async () => {
+  const id = await automate(server, base.databaseId, {
+    trigger: trigger(),
+    steps: [create('busy001', 'saved first'), create('busy002', 'too late')],
+  });
+  await createRecords(server, base.databaseId, base.tasks, [{ [base.f.count]: 1 }]);
+  const restore = failAfterFirstSave(
+    server.pool,
+    (text) => text.includes('INSERT INTO') && text.includes(base.log),
+  );
+  await engine(server).drain();
+  restore();
+  const run = (await runRows(server, id))[0]!;
+  expect(run.steps.map((step) => [step.stepId, step.state])).toEqual([
+    ['busy001', 'succeeded'],
+    ['busy002', 'failed'],
+  ]);
+  expect(JSON.stringify(run)).toContain('errors.mayHaveSaved');
+  expect(JSON.stringify(run)).not.toContain('errors.unavailable');
+});
+
+it.each(['stops there', 'catches it'])(
+  'never tells a script to try again when the server got busy partway, and it %s',
+  async (then) => {
+    const add = (note: string) =>
+      `records.create(${JSON.stringify(base.log)}, { ${JSON.stringify(base.f.logNote)}: ${JSON.stringify(note)} })`;
+    const id = await automate(server, base.databaseId, {
+      trigger: trigger(),
+      steps: [
+        {
+          id: 'busy003',
+          kind: 'script',
+          input: {},
+          script:
+            then === 'stops there'
+              ? `await ${add('saved first')};\nawait ${add('too late')};`
+              : `await ${add('saved first')};\ntry { await ${add('too late')}; } catch (error) { await output(error.message); }`,
+        },
+      ],
+    });
+    await createRecords(server, base.databaseId, base.tasks, [{ [base.f.count]: 1 }]);
+    const restore = failAfterFirstSave(
+      server.pool,
+      (text) => text.includes('INSERT INTO') && text.includes(base.log),
+    );
+    await engine(server).drain();
+    restore();
+    const run = (await runRows(server, id))[0]!;
+    expect(run.state).toBe(then === 'stops there' ? 'failed' : 'succeeded');
+    expect(JSON.stringify(run)).toContain('errors.mayHaveSaved');
+    expect(JSON.stringify(run)).not.toContain('errors.unavailable');
+  },
+);
+
+it('calls a bug in a step a bug, and logs it', async () => {
+  const id = await automate(server, base.databaseId, {
+    trigger: trigger(),
+    steps: [create('bug00001', 'never saved')],
+  });
+  await createRecords(server, base.databaseId, base.tasks, [{ [base.f.count]: 1 }]);
+  const logged = vi.spyOn(server.app.log, 'error');
+  const restore = failStatements(server.pool, (text) =>
+    text.includes('INSERT INTO') && text.includes(base.log)
+      ? Object.assign(new Error('bind message supplies 2 parameters'), { code: '08P01' })
+      : undefined,
+  );
+  await engine(server).drain();
+  restore();
+  expect((await runRows(server, id))[0]!.steps[0]?.error).toEqual({
+    messageKey: 'automations.step.failed',
+    detail: 'errors.internal',
+  });
+  expect(logged).toHaveBeenCalledWith(
+    expect.objectContaining({ automationId: id, stepId: 'bug00001', errorCode: '08P01' }),
+    expect.any(String),
+  );
+});
+
+it('logs a bug behind a script’s call even when the script catches it', async () => {
+  const id = await automate(server, base.databaseId, {
+    trigger: trigger(),
+    steps: [
+      {
+        id: 'bug00002',
+        kind: 'script',
+        input: {},
+        script: `try { await records.find(${JSON.stringify(base.log)}); } catch (error) { await output(error.message); }`,
+      },
+    ],
+  });
+  await createRecords(server, base.databaseId, base.tasks, [{ [base.f.count]: 1 }]);
+  const logged = vi.spyOn(server.app.log, 'error');
+  const restore = failStatements(server.pool, (text) =>
+    text.includes('SELECT __rid FROM') && text.includes(base.log)
+      ? Object.assign(new Error('bind message supplies 2 parameters'), { code: '08P01' })
+      : undefined,
+  );
+  await engine(server).drain();
+  restore();
+  const run = (await runRows(server, id))[0]!;
+  expect(run.steps[0], JSON.stringify(run)).toMatchObject({
+    state: 'succeeded',
+    output: { value: 'errors.internal' },
+  });
+  expect(logged).toHaveBeenCalledWith(
+    expect.objectContaining({ automationId: id, stepId: 'bug00002', errorCode: '08P01' }),
+    expect.any(String),
+  );
+});
+
+it('says to try a simulation again when the server got busy, since it saves nothing', async () => {
+  const [recordId] = await createRecords(server, base.databaseId, base.tasks, [{ [base.f.count]: 1 }]);
+  const id = await automate(server, base.databaseId, {
+    trigger: trigger(),
+    steps: [create('busy004', 'only shown')],
+  });
+  const restore = failStatements(server.pool, (text) =>
+    text.includes('INSERT INTO') && text.includes(base.log)
+      ? Object.assign(new Error('canceling statement due to lock timeout'), { code: '55P03' })
+      : undefined,
+  );
+  const simulated = await server.app.inject({
+    method: 'POST',
+    url: `/api/automations/${id}/simulate`,
+    headers: server.owner.headers,
+    payload: { recordId },
+  });
+  restore();
+  expect(simulated.statusCode, simulated.body).toBe(200);
+  expect(simulated.json<AutomationSimulation>().steps[0]).toMatchObject({
+    state: 'failed',
+    error: { messageKey: 'errors.unavailable' },
+  });
 });
 
 it('takes Otherwise when neither the condition nor a switch value matches', async () => {

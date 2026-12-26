@@ -29,6 +29,7 @@ import { loadField, loadTable } from '../data/metadata.js';
 import { requireVisibleRecords } from '../data/permissions/enforce.js';
 import type { Actor } from '../http/policy.js';
 import { parse } from '../http/validate.js';
+import { passingFailure } from '../transient.js';
 import { installPickerHosts, integrationRoutes } from './apps.js';
 import { box, boxDrive } from './box.js';
 import { connectionRoutes, driveAccess } from './connections.js';
@@ -138,9 +139,11 @@ async function* measured(
   report(bytes);
 }
 
-/** An error as the person may see it: an app error's own body, and anything else as internal. */
+/** An error as the person may see it: an app error's own body, a busy server, or anything else as internal. */
 function failure(error: unknown): ImportEvent & { kind: 'failed' } {
-  const known = error instanceof AppError ? error : new AppError('internal', 'errors.internal');
+  const known =
+    passingFailure(error, false) ??
+    (error instanceof AppError ? error : new AppError('internal', 'errors.internal'));
   return { kind: 'failed', error: known.toBody().error };
 }
 

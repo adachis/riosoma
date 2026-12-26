@@ -144,6 +144,8 @@ const messages: Record<string, string> = {
   'api.response.success': 'The request succeeded.',
   'api.undoGroup': 'The action group ID accepted by the app undo route.',
   'errors.unavailable': 'The service is temporarily unavailable.',
+  'errors.mayHaveSaved':
+    'The server couldn’t finish.  Some of this may have been saved, so check before trying again.',
   'data.field.nameTaken': 'Another field already uses this name.',
   'data.link.targetChange': 'A link’s target table cannot change through this API.  Create a new link field.',
   'api.schema.fieldObject': 'Each field must be an object.',
