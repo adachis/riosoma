@@ -1,6 +1,6 @@
 {
   "name": "@riosoma/rio",
-  "version": "0.96.2",
+  "version": "0.96.3",
   "private": true,
   "type": "module",
   "sideEffects": [
@@ -30,6 +30,6 @@
     "@types/react": "19.3.4",
     "@vitejs/plugin-react": "6.4.0",
     "happy-dom": "21.0.4",
-    "vite": "8.4.5"
+    "vite": "8.4.6"
   }
 }

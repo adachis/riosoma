@@ -1,7 +1,7 @@
 {
   "connector": "informix",
-  "version": "0.96.2",
-  "date": "2026-12-26T18:04:11.729Z",
+  "version": "0.96.3",
+  "date": "2027-01-02T02:42:25.030Z",
   "serverVersionTested": "IBM Informix Dynamic Server Version 15.0.1.0.3DE",
   "capabilitiesPassed": [
     "describe",

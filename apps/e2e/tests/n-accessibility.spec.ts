@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { join } from 'node:path';
 import {
+  MOVING_OVERLAYS,
   assertAccessible,
   expect,
   test,
@@ -472,7 +473,7 @@ async function asTheOwner(page: Page): Promise<void> {
 async function settled(page: Page): Promise<void> {
   await page.waitForLoadState('networkidle');
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
-  await expect(page.locator('[data-entering], [data-exiting]')).toHaveCount(0);
+  await expect(page.locator(MOVING_OVERLAYS)).toHaveCount(0);
 }
 
 const coveredScreens = new WeakMap<Page, Set<string>>();

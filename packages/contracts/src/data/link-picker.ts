@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { type Choice, type FieldMeta, LIMITS, RecordId } from './fields.js';
+import { type Choice, type FieldMeta, isTimeZone, LIMITS, RecordId } from './fields.js';
 import type { CellValues } from './values.js';
 import { FieldId } from './fields.js';
 
@@ -12,6 +12,8 @@ export const LinkChoicesRequest = z.object({
     .record(FieldId, z.unknown())
     .refine((values) => Object.keys(values).length <= LIMITS.fieldsPerTable)
     .default({}),
+  /** The reader's time zone, for names and values a formula makes from dates */
+  timeZone: z.string().refine(isTimeZone).optional(),
 });
 export type LinkChoicesRequest = z.input<typeof LinkChoicesRequest>;
 export interface LinkChoice {

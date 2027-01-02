@@ -39,6 +39,7 @@ import {
 } from './store.js';
 
 export { PAUSED } from './store.js';
+import { message } from '../api-v1/messages.js';
 import { REFUSALS, RoutineTools, routineToolSpecs } from './tools.js';
 
 /**
@@ -211,8 +212,11 @@ export class RoutineWorker {
     await this.queueDue(now);
     for (;;) {
       const rows = await this.claim(CONCURRENCY);
-      if (!rows.length) break;
       for (const row of rows) await this.run(row);
+      if (rows.length) continue;
+      // A pass on the timer may hold the runs that are left, which look queued until it has them.
+      if (!this.ticking) break;
+      await this.ticking.catch(() => undefined);
     }
     await Promise.allSettled(this.active);
   }
@@ -729,11 +733,12 @@ export class RoutineWorker {
   private refusal(error: unknown): unknown {
     if (error instanceof AppError) {
       const words = REFUSALS[error.messageKey];
+      const text = message(error.messageKey, error.params);
       if (words || error.userFault)
         return {
           error: {
             messageKey: error.messageKey,
-            message: words ?? 'The tool refused this call.',
+            message: words ?? (text === error.messageKey ? 'The tool refused this call.' : text),
             ...(error.params ? { params: error.params } : {}),
           },
         };

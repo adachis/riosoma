@@ -5,7 +5,7 @@ import type { DataSchemas } from '../context.js';
 import { loadFields } from '../metadata.js';
 import { cellError } from '../value-errors.js';
 import { columnRef } from './columns.js';
-import { displayExpr } from './relations.js';
+import { displayExpr, readThrough } from './relations.js';
 import type { RecordInput } from './records.js';
 import { hasLinkLimit, requireLinkLimits } from '../link-limits.js';
 import { loadField } from '../metadata.js';
@@ -325,6 +325,7 @@ async function refuseLoop(
   throw cellError('data.link.cycle', field, row.id, rows.indexOf(row));
 }
 
+/** The names of the records that link cells hold, read in the time zone their fields carry. */
 export async function linkedNames(
   db: Queryable,
   fields: readonly StoredField[],
@@ -338,7 +339,7 @@ export async function linkedNames(
     const result = await query<{ id: string; name: string }>(
       db,
       sql`
-      SELECT __id AS id, ${displayExpr(field.relation.primary)} AS name
+      SELECT __id AS id, ${displayExpr(readThrough(field, field.relation.primary))} AS name
       FROM ${ident(field.relation.dataSchema, field.relation.linkedTableId)}
       WHERE __id = ANY(${ids}::text[]) AND __deleted_at IS NULL AND NOT __source_gone`,
     );

@@ -120,6 +120,7 @@ export async function* exportPages(
       fields,
       rows,
       names: true,
+      context: read.context,
     });
     yield {
       rows,

@@ -42,34 +42,46 @@ Run `node tools/licenses.mjs --check` to check all installed production licenses
 | @aws-sdk/client-s3 | 3.1141.0 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
 | @aws-sdk/client-sts | 3.1141.0 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
 | @aws-sdk/core | 3.982.2 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
-| @aws-sdk/credential-provider-cognito-identity | 3.973.2 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
+| @aws-sdk/core | 3.982.3 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
+| @aws-sdk/credential-provider-cognito-identity | 3.973.3 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
 | @aws-sdk/credential-provider-env | 3.972.86 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
 | @aws-sdk/credential-provider-env | 3.972.91 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
+| @aws-sdk/credential-provider-env | 3.972.92 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
 | @aws-sdk/credential-provider-http | 3.972.88 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
 | @aws-sdk/credential-provider-http | 3.973.2 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
+| @aws-sdk/credential-provider-http | 3.973.3 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
 | @aws-sdk/credential-provider-ini | 3.973.32 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
-| @aws-sdk/credential-provider-ini | 3.974.2 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
+| @aws-sdk/credential-provider-ini | 3.974.3 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
 | @aws-sdk/credential-provider-login | 3.973.2 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
+| @aws-sdk/credential-provider-login | 3.973.3 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
 | @aws-sdk/credential-provider-node | 3.972.99 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
-| @aws-sdk/credential-provider-node | 3.973.2 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
+| @aws-sdk/credential-provider-node | 3.973.3 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
 | @aws-sdk/credential-provider-process | 3.972.86 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
 | @aws-sdk/credential-provider-process | 3.972.91 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
+| @aws-sdk/credential-provider-process | 3.972.92 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
 | @aws-sdk/credential-provider-sso | 3.973.30 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
 | @aws-sdk/credential-provider-sso | 3.974.2 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
+| @aws-sdk/credential-provider-sso | 3.974.3 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
 | @aws-sdk/credential-provider-web-identity | 3.972.92 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
 | @aws-sdk/credential-provider-web-identity | 3.973.2 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
-| @aws-sdk/credential-providers | 3.1195.0 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
+| @aws-sdk/credential-provider-web-identity | 3.973.3 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
+| @aws-sdk/credential-providers | 3.1198.0 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
 | @aws-sdk/ec2-metadata-service | 3.1141.0 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
 | @aws-sdk/middleware-sdk-s3 | 3.972.77 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
 | @aws-sdk/nested-clients | 3.998.10 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
-| @aws-sdk/rds-signer | 3.1195.0 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
+| @aws-sdk/nested-clients | 3.998.11 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
+| @aws-sdk/rds-signer | 3.1198.0 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
 | @aws-sdk/signature-v4-multi-region | 3.996.52 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
 | @aws-sdk/signature-v4-multi-region | 3.996.53 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
+| @aws-sdk/signature-v4-multi-region | 3.996.54 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
 | @aws-sdk/token-providers | 3.1177.0 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
 | @aws-sdk/token-providers | 3.1195.0 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
+| @aws-sdk/token-providers | 3.1198.0 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
 | @aws-sdk/types | 3.975.1 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
 | @aws-sdk/types | 3.975.2 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
+| @aws-sdk/types | 3.975.3 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
 | @aws-sdk/xml-builder | 3.972.45 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
+| @aws-sdk/xml-builder | 3.972.46 | Apache-2.0 | [Repository](https://github.com/aws/aws-sdk-js-v3) |
 | @aws/lambda-invoke-store | 0.3.0 | Apache-2.0 | [Repository](https://github.com/awslabs/aws-lambda-invoke-store) |
 | @azure-rest/core-client | 2.9.0 | MIT | [Repository](https://github.com/Azure/azure-sdk-for-js) |
 | @azure/abort-controller | 2.2.0 | MIT | [Repository](https://github.com/Azure/azure-sdk-for-js) |
@@ -96,8 +108,8 @@ Run `node tools/licenses.mjs --check` to check all installed production licenses
 | @colors/colors | 1.6.0 | MIT | [Repository](http://github.com/DABH/colors.js) |
 | @colors/colors | 1.6.1 | MIT | [Repository](http://github.com/DABH/colors.js) |
 | @dabh/diagnostics | 2.0.9 | MIT | [Repository](https://github.com/DABH/diagnostics) |
-| @databricks/databricks-sql-kernel-linux-x64-gnu | 1.3.0 | Apache-2.0 | Not declared in the installed manifest |
-| @databricks/sql | 2.4.0 | Apache-2.0 | [Repository](https://github.com/databricks/databricks-sql-nodejs) |
+| @databricks/databricks-sql-kernel-linux-x64-gnu | 1.7.0 | Apache-2.0 | Not declared in the installed manifest |
+| @databricks/sql | 3.2.0 | Apache-2.0 | [Repository](https://github.com/databricks/databricks-sql-nodejs) |
 | @dnd-kit/accessibility | 3.1.1 | MIT | [Repository](https://github.com/clauderic/dnd-kit) |
 | @dnd-kit/core | 6.3.1 | MIT | [Repository](https://github.com/clauderic/dnd-kit) |
 | @dnd-kit/sortable | 10.0.0 | MIT | [Repository](https://github.com/clauderic/dnd-kit) |
@@ -108,7 +120,7 @@ Run `node tools/licenses.mjs --check` to check all installed production licenses
 | @e965/xlsx | 0.20.3 | Apache-2.0 | [Repository](https://github.com/e965/sheetjs-npm-publisher) |
 | @fast-csv/format | 4.3.5 | MIT | [Repository](https://github.com/C2FO/fast-csv) |
 | @fast-csv/parse | 4.3.6 | MIT | [Repository](https://github.com/C2FO/fast-csv) |
-| @fastify/accept-negotiator | 2.1.3 | MIT | [Repository](https://github.com/fastify/accept-negotiator) |
+| @fastify/accept-negotiator | 2.1.4 | MIT | [Repository](https://github.com/fastify/accept-negotiator) |
 | @fastify/ajv-compiler | 4.0.6 | MIT | [Repository](https://github.com/fastify/ajv-compiler) |
 | @fastify/cookie | 11.1.6 | MIT | [Repository](https://github.com/fastify/fastify-cookie) |
 | @fastify/error | 4.2.0 | MIT | [Repository](https://github.com/fastify/fastify-error) |
@@ -141,7 +153,7 @@ Run `node tools/licenses.mjs --check` to check all installed production licenses
 | @internationalized/date | 3.12.4 | Apache-2.0 | [Repository](https://github.com/adobe/react-spectrum/tree/main/packages/@internationalized/date) |
 | @internationalized/number | 3.6.10 | Apache-2.0 | [Repository](https://github.com/adobe/react-spectrum) |
 | @internationalized/string | 3.2.10 | Apache-2.0 | [Repository](https://github.com/adobe/react-spectrum) |
-| @isaacs/nonrecursive-glob-match | 1.1.0 | BlueOak-1.0.0 | Not declared in the installed manifest |
+| @isaacs/nonrecursive-glob-match | 1.1.13 | BlueOak-1.0.0 | [Repository](https://github.com/isaacs/nonrecursive-glob-match) |
 | @jest/schemas | 29.6.3 | MIT | [Repository](https://github.com/jestjs/jest) |
 | @jest/types | 29.6.3 | MIT | [Repository](https://github.com/jestjs/jest) |
 | @jitl/quickjs-ffi-types | 0.32.0 | MIT | [Repository](https://github.com/justjake/quickjs-emscripten) |
@@ -209,6 +221,7 @@ Run `node tools/licenses.mjs --check` to check all installed production licenses
 | @simplewebauthn/server | 14.2.1 | MIT | [Repository](https://github.com/MasterKale/SimpleWebAuthn) |
 | @sinclair/typebox | 0.27.12 | MIT | [Repository](https://github.com/sinclairzx81/sinclair-typebox) |
 | @smithy/core | 3.43.3 | Apache-2.0 | [Repository](https://github.com/smithy-lang/smithy-typescript) |
+| @smithy/core | 3.44.0 | Apache-2.0 | [Repository](https://github.com/smithy-lang/smithy-typescript) |
 | @smithy/credential-provider-imds | 4.5.2 | Apache-2.0 | [Repository](https://github.com/smithy-lang/smithy-typescript) |
 | @smithy/credential-provider-imds | 4.6.0 | Apache-2.0 | [Repository](https://github.com/smithy-lang/smithy-typescript) |
 | @smithy/fetch-http-handler | 5.8.1 | Apache-2.0 | [Repository](https://github.com/smithy-lang/smithy-typescript) |
@@ -217,17 +230,19 @@ Run `node tools/licenses.mjs --check` to check all installed production licenses
 | @smithy/protocol-http | 5.6.2 | Apache-2.0 | [Repository](https://github.com/smithy-lang/smithy-typescript) |
 | @smithy/signature-v4 | 5.7.5 | Apache-2.0 | [Repository](https://github.com/smithy-lang/smithy-typescript) |
 | @smithy/signature-v4 | 5.7.6 | Apache-2.0 | [Repository](https://github.com/smithy-lang/smithy-typescript) |
+| @smithy/signature-v4 | 5.8.0 | Apache-2.0 | [Repository](https://github.com/smithy-lang/smithy-typescript) |
 | @smithy/types | 4.21.0 | Apache-2.0 | [Repository](https://github.com/smithy-lang/smithy-typescript) |
+| @smithy/types | 4.22.0 | Apache-2.0 | [Repository](https://github.com/smithy-lang/smithy-typescript) |
 | @smithy/util-buffer-from | 2.2.0 | Apache-2.0 | [Repository](https://github.com/awslabs/smithy-typescript) |
 | @smithy/util-utf8 | 2.3.0 | Apache-2.0 | [Repository](https://github.com/awslabs/smithy-typescript) |
 | @so-ric/colorspace | 1.1.6 | MIT | [Repository](https://github.com/so-ric/colorspace) |
 | @swc/helpers | 0.5.23 | Apache-2.0 | [Repository](https://github.com/swc-project/swc) |
-| @tanstack/history | 1.162.5 | MIT | [Repository](https://github.com/TanStack/router) |
-| @tanstack/query-core | 5.108.9 | MIT | [Repository](https://github.com/TanStack/query) |
-| @tanstack/react-query | 5.108.9 | MIT | [Repository](https://github.com/TanStack/query) |
-| @tanstack/react-router | 1.171.0 | MIT | [Repository](https://github.com/TanStack/router) |
+| @tanstack/history | 1.162.6 | MIT | [Repository](https://github.com/TanStack/router) |
+| @tanstack/query-core | 5.109.0 | MIT | [Repository](https://github.com/TanStack/query) |
+| @tanstack/react-query | 5.109.0 | MIT | [Repository](https://github.com/TanStack/query) |
+| @tanstack/react-router | 1.172.1 | MIT | [Repository](https://github.com/TanStack/router) |
 | @tanstack/react-store | 0.11.2 | MIT | [Repository](https://github.com/TanStack/store) |
-| @tanstack/router-core | 1.172.0 | MIT | [Repository](https://github.com/TanStack/router) |
+| @tanstack/router-core | 1.173.1 | MIT | [Repository](https://github.com/TanStack/router) |
 | @tanstack/store | 0.11.2 | MIT | [Repository](https://github.com/TanStack/store) |
 | @techteamer/ocsp | 1.0.1 | MIT | [Repository](https://github.com/TechTeamer/ocsp) |
 | @tediousjs/connection-string | 1.1.3 | MIT | [Repository](https://github.com/tediousjs/connection-string) |
@@ -315,7 +330,6 @@ Run `node tools/licenses.mjs --check` to check all installed production licenses
 | asn1 | 0.2.6 | MIT | [Repository](https://github.com/joyent/node-asn1) |
 | asn1js | 3.0.10 | BSD-3-Clause | [Repository](https://github.com/PeculiarVentures/ASN1.js) |
 | ast-types | 0.13.4 | MIT | [Repository](https://github.com/benjamn/ast-types) |
-| async-limiter | 1.0.1 | MIT | [Repository](https://github.com/strml/async-limiter) |
 | async | 3.2.6 | MIT | [Repository](https://github.com/caolan/async) |
 | asynckit | 0.4.0 | MIT | [Repository](https://github.com/alexindigo/asynckit) |
 | atomic-sleep | 1.0.0 | MIT | [Repository](https://github.com/davidmarkclements/atomic-sleep) |
@@ -338,7 +352,7 @@ Run `node tools/licenses.mjs --check` to check all installed production licenses
 | bn.js | 4.12.5 | MIT | [Repository](https://github.com/indutny/bn.js) |
 | body-parser | 2.4.0 | MIT | [Repository](https://github.com/expressjs/body-parser) |
 | bowser | 2.14.1 | MIT | [Repository](https://github.com/bowser-js/bowser) |
-| brace-expansion | 5.0.12 | MIT | [Repository](https://github.com/juliangruber/brace-expansion) |
+| brace-expansion | 5.1.6 | MIT | [Repository](https://github.com/juliangruber/brace-expansion) |
 | brotli | 1.3.3 | MIT | [Repository](https://github.com/devongovett/brotli.js) |
 | browser-or-node | 1.3.0 | MIT | [Repository](https://github.com/flexdinesh/browser-or-node) |
 | browserify-aes | 1.2.0 | MIT | [Repository](https://github.com/crypto-browserify/browserify-aes) |
@@ -406,7 +420,7 @@ Run `node tools/licenses.mjs --check` to check all installed production licenses
 | dequal | 2.0.3 | MIT | [Repository](https://github.com/lukeed/dequal) |
 | detect-libc | 2.1.2 | Apache-2.0 | [Repository](https://github.com/lovell/detect-libc) |
 | dfa | 1.2.0 | MIT | Not declared in the installed manifest |
-| docx | 9.19.0 | MIT | [Repository](https://github.com/dolanmiu/docx) |
+| docx | 9.21.0 | MIT | [Repository](https://github.com/dolanmiu/docx) |
 | dompurify | 3.5.2 | (MPL-2.0 OR Apache-2.0), using MPL-2.0 | [Repository](https://github.com/cure53/DOMPurify) |
 | dunder-proto | 1.0.1 | MIT | [Repository](https://github.com/es-shims/dunder-proto) |
 | duplexer2 | 0.1.4 | BSD-3-Clause | [Repository](https://github.com/deoxxa/duplexer2) |
@@ -447,8 +461,8 @@ Run `node tools/licenses.mjs --check` to check all installed production licenses
 | fast-querystring | 1.1.2 | MIT | [Repository](https://github.com/anonrig/fast-querystring) |
 | fast-uri | 3.1.9 | BSD-3-Clause | [Repository](https://github.com/fastify/fast-uri) |
 | fast-uri | 4.2.3 | BSD-3-Clause | [Repository](https://github.com/fastify/fast-uri) |
-| fast-xml-builder | 1.3.2 | MIT | [Repository](https://github.com/NaturalIntelligence/fast-xml-builder) |
-| fast-xml-parser | 5.12.1 | MIT | [Repository](https://github.com/NaturalIntelligence/fast-xml-parser) |
+| fast-xml-builder | 1.3.4 | MIT | [Repository](https://github.com/NaturalIntelligence/fast-xml-builder) |
+| fast-xml-parser | 5.12.2 | MIT | [Repository](https://github.com/NaturalIntelligence/fast-xml-parser) |
 | fastest-levenshtein | 1.0.16 | MIT | [Repository](https://github.com/ka-weihe/fastest-levenshtein) |
 | fastify-plugin | 6.0.0 | MIT | [Repository](https://github.com/fastify/fastify-plugin) |
 | fastify | 5.12.10 | MIT | [Repository](https://github.com/fastify/fastify) |
@@ -482,7 +496,7 @@ Run `node tools/licenses.mjs --check` to check all installed production licenses
 | get-proto | 1.0.1 | MIT | [Repository](https://github.com/ljharb/get-proto) |
 | get-uri | 6.0.5 | MIT | [Repository](https://github.com/TooTallNate/proxy-agents) |
 | gl-matrix | 3.4.4 | MIT | [Repository](https://github.com/toji/gl-matrix) |
-| glob | 14.0.6 | BlueOak-1.0.0 | [Repository](https://github.com/isaacs/node-glob) |
+| glob | 15.0.17 | BlueOak-1.0.0 | [Repository](https://github.com/isaacs/node-glob) |
 | google-auth-library | 10.9.1 | Apache-2.0 | [Repository](https://github.com/googleapis/google-cloud-node) |
 | google-auth-library | 11.4.0 | Apache-2.0 | [Repository](https://github.com/googleapis/google-cloud-node) |
 | google-auth-library | 11.4.1 | Apache-2.0 | [Repository](https://github.com/googleapis/google-cloud-node) |
@@ -523,7 +537,7 @@ Run `node tools/licenses.mjs --check` to check all installed production licenses
 | is-property | 1.0.2 | MIT | [Repository](https://github.com/mikolalysenko/is-property) |
 | is-stream | 2.0.1 | MIT | [Repository](https://github.com/sindresorhus/is-stream) |
 | is-typed-array | 1.1.15 | MIT | [Repository](https://github.com/inspect-js/is-typed-array) |
-| is-unsafe | 2.0.3 | MIT | [Repository](https://github.com/NaturalIntelligence/is-unsafe) |
+| is-unsafe | 2.0.4 | MIT | [Repository](https://github.com/NaturalIntelligence/is-unsafe) |
 | is-wsl | 2.2.0 | MIT | [Repository](https://github.com/sindresorhus/is-wsl) |
 | is-wsl | 3.1.1 | MIT | [Repository](https://github.com/sindresorhus/is-wsl) |
 | isarray | 1.0.0 | MIT | [Repository](https://github.com/juliangruber/isarray) |
@@ -582,13 +596,12 @@ Run `node tools/licenses.mjs --check` to check all installed production licenses
 | lodash | 4.18.1 | MIT | [Repository](https://github.com/lodash/lodash) |
 | logform | 2.7.0 | MIT | [Repository](https://github.com/winstonjs/logform) |
 | long | 5.3.2 | Apache-2.0 | [Repository](https://github.com/dcodeIO/long.js) |
-| lru-cache | 11.6.0 | BlueOak-1.0.0 | Not declared in the installed manifest |
 | lru-cache | 6.0.0 | ISC | [Repository](https://github.com/isaacs/node-lru-cache) |
 | lru-cache | 7.18.3 | ISC | [Repository](https://github.com/isaacs/node-lru-cache) |
 | lru.min | 1.1.5 | MIT | [Repository](https://github.com/wellwelwel/lru.min) |
 | lz4-napi | 2.10.0 | MIT | [Repository](https://github.com/antoniomuso/lz4-napi) |
 | maplibre-gl | 6.23.1 | BSD-3-Clause | [Repository](https://github.com/maplibre/maplibre-gl-js) |
-| marked | 18.4.2 | MIT | [Repository](https://github.com/markedjs/marked) |
+| marked | 18.4.4 | MIT | [Repository](https://github.com/markedjs/marked) |
 | math-intrinsics | 1.1.0 | MIT | [Repository](https://github.com/es-shims/math-intrinsics) |
 | md5.js | 1.3.5 | MIT | [Repository](https://github.com/crypto-browserify/md5.js) |
 | mdb-reader | 3.2.2 | MIT | [Repository](https://github.com/andipaetzold/mdb-reader) |
@@ -601,9 +614,8 @@ Run `node tools/licenses.mjs --check` to check all installed production licenses
 | mime-types | 3.0.2 | MIT | [Repository](https://github.com/jshttp/mime-types) |
 | mime | 3.0.0 | MIT | [Repository](https://github.com/broofa/mime) |
 | minimalistic-assert | 1.0.1 | ISC | [Repository](https://github.com/calvinmetcalf/minimalistic-assert) |
-| minimatch | 11.0.12 | BlueOak-1.0.0 | Not declared in the installed manifest |
+| minimatch | 11.0.28 | BlueOak-1.0.0 | Not declared in the installed manifest |
 | minimist | 1.2.8 | MIT | [Repository](https://github.com/minimistjs/minimist) |
-| minipass | 7.1.3 | BlueOak-1.0.0 | [Repository](https://github.com/isaacs/minipass) |
 | moment-timezone | 0.5.48 | MIT | [Repository](https://github.com/moment/moment-timezone) |
 | moment | 2.31.0 | MIT | [Repository](https://github.com/moment/moment) |
 | mongodb-connection-string-url | 7.0.2 | Apache-2.0 | [Repository](https://github.com/mongodb-js/mongodb-connection-string-url) |
@@ -653,7 +665,7 @@ Run `node tools/licenses.mjs --check` to check all installed production licenses
 | parseurl | 1.3.3 | MIT | [Repository](https://github.com/pillarjs/parseurl) |
 | path-expression-matcher | 1.6.2 | MIT | [Repository](https://github.com/NaturalIntelligence/path-expression-matcher) |
 | path-key | 3.1.1 | MIT | [Repository](https://github.com/sindresorhus/path-key) |
-| path-scurry | 3.0.0 | BlueOak-1.0.0 | [Repository](https://github.com/isaacs/path-scurry) |
+| path-scurry | 4.1.6 | BlueOak-1.0.0 | [Repository](https://github.com/isaacs/path-scurry) |
 | path-to-regexp | 8.4.2 | MIT | [Repository](https://github.com/pillarjs/path-to-regexp) |
 | pbf | 5.2.1 | BSD-3-Clause | Not declared in the installed manifest |
 | pdf-lib | 1.17.1 | MIT | [Repository](https://github.com/Hopding/pdf-lib) |
@@ -706,7 +718,6 @@ Run `node tools/licenses.mjs --check` to check all installed production licenses
 | punycode | 2.3.1 | MIT | [Repository](https://github.com/mathiasbynens/punycode.js) |
 | pvtsutils | 1.3.6 | MIT | [Repository](https://github.com/PeculiarVentures/pvtsutils) |
 | pvutils | 1.2.0 | MIT | [Repository](https://github.com/PeculiarVentures/pvutils) |
-| q | 1.5.1 | MIT | [Repository](https://github.com/kriskowal/q) |
 | qs | 6.16.1 | BSD-3-Clause | [Repository](https://github.com/ljharb/qs) |
 | quick-format-unescaped | 4.0.4 | MIT | [Repository](https://github.com/davidmarkclements/quick-format) |
 | quickjs-emscripten-core | 0.32.0 | MIT | [Repository](https://github.com/justjake/quickjs-emscripten) |
@@ -749,7 +760,7 @@ Run `node tools/licenses.mjs --check` to check all installed production licenses
 | secure-json-parse | 4.1.0 | BSD-3-Clause | [Repository](https://github.com/fastify/secure-json-parse) |
 | semver | 7.8.6 | ISC | [Repository](https://github.com/npm/node-semver) |
 | send | 1.2.1 | MIT | [Repository](https://github.com/pillarjs/send) |
-| seroval-plugins | 1.6.7 | MIT | [Repository](https://github.com/lxsmnsyc/seroval) |
+| seroval-plugins | 1.9.4 | MIT | [Repository](https://github.com/lxsmnsyc/seroval) |
 | seroval | 1.6.11 | MIT | [Repository](https://github.com/lxsmnsyc/seroval) |
 | serve-static | 2.2.1 | MIT | [Repository](https://github.com/expressjs/serve-static) |
 | set-cookie-parser | 2.7.2 | MIT | [Repository](https://github.com/nfriedly/set-cookie-parser) |
@@ -792,7 +803,7 @@ Run `node tools/licenses.mjs --check` to check all installed production licenses
 | teeny-request | 11.1.1 | Apache-2.0 | [Repository](https://github.com/googleapis/google-cloud-node) |
 | text-hex | 1.0.0 | MIT | [Repository](https://github.com/3rd-Eden/text-hex) |
 | thread-stream | 4.2.0 | MIT | [Repository](https://github.com/mcollina/thread-stream) |
-| thrift | 0.23.0 | Apache-2.0 | [Repository](https://github.com/apache/thrift) |
+| thrift | 0.25.0 | Apache-2.0 | [Repository](https://github.com/apache/thrift) |
 | tiny-inflate | 1.0.3 | MIT | [Repository](https://github.com/devongovett/tiny-inflate) |
 | tinyqueue | 3.0.0 | ISC | [Repository](https://github.com/mourner/tinyqueue) |
 | tmp | 0.2.7 | MIT | [Repository](https://github.com/raszi/node-tmp) |
@@ -824,7 +835,6 @@ Run `node tools/licenses.mjs --check` to check all installed production licenses
 | use-sync-external-store | 1.7.0 | MIT | [Repository](https://github.com/react/react) |
 | util-deprecate | 1.0.2 | MIT | [Repository](https://github.com/TooTallNate/util-deprecate) |
 | uuid | 11.1.1 | MIT | [Repository](https://github.com/uuidjs/uuid) |
-| uuid | 13.0.2 | MIT | [Repository](https://github.com/uuidjs/uuid) |
 | vary | 1.1.2 | MIT | [Repository](https://github.com/jshttp/vary) |
 | w3c-keyname | 2.2.8 | MIT | [Repository](https://github.com/marijnh/w3c-keyname) |
 | web-streams-polyfill | 3.3.3 | MIT | [Repository](https://github.com/MattiasBuelens/web-streams-polyfill) |
@@ -838,12 +848,12 @@ Run `node tools/licenses.mjs --check` to check all installed production licenses
 | winston | 3.19.0 | MIT | [Repository](https://github.com/winstonjs/winston) |
 | wordwrapjs | 5.1.1 | MIT | [Repository](https://github.com/75lb/wordwrapjs) |
 | wrappy | 1.0.2 | ISC | [Repository](https://github.com/npm/wrappy) |
-| ws | 5.2.8 | MIT | [Repository](https://github.com/websockets/ws) |
-| ws | 8.23.0 | MIT | [Repository](https://github.com/websockets/ws) |
+| ws | 8.23.4 | MIT | [Repository](https://github.com/websockets/ws) |
 | wsl-utils | 1.0.1 | MIT | [Repository](https://github.com/sindresorhus/wsl-utils) |
 | xml-crypto | 6.4.0 | MIT | [Repository](https://github.com/node-saml/xml-crypto) |
 | xml-encryption | 3.1.0 | MIT | [Repository](https://github.com/auth0/node-xml-encryption) |
 | xml-naming | 0.3.0 | MIT | [Repository](https://github.com/NaturalIntelligence/xml-naming) |
+| xml-naming | 0.3.1 | MIT | [Repository](https://github.com/NaturalIntelligence/xml-naming) |
 | xml2js | 0.6.2 | MIT | [Repository](https://github.com/Leonidas-from-XIV/node-xml2js) |
 | xmlbuilder | 11.0.1 | MIT | [Repository](https://github.com/oozcitak/xmlbuilder-js) |
 | xmlbuilder | 15.1.1 | MIT | [Repository](https://github.com/oozcitak/xmlbuilder-js) |

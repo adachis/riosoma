@@ -125,6 +125,7 @@ export async function fillPrompt(
     fields: sources,
     rows: [row],
     names: true,
+    context: { now: new Date(), timeZone: 'UTC' },
   });
   const context = { locale: owner.locale, timeZone: 'UTC', ...names };
   // A checkbox reads as true or false, since an unchecked box downloads as nothing at all.

@@ -34,6 +34,7 @@ import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../../../api';
 import { useSaveState, useSchema } from '../../../data/hooks';
 import type { DatabaseSession } from '../../../data/types';
+import { readerTimeZone } from '../../../data/time-zone';
 import { formatCell, type FormatContext } from '../../../grid/format';
 import { reportError, undoToast } from '../../../grid/view/actions';
 import { useServerMessage } from '../../../messages/useServerMessage';
@@ -109,7 +110,10 @@ export function DuplicatesPanel({ session, tableId, onClose }: DuplicatesPanelPr
   );
   const find = useMutation({
     mutationFn: (input: DuplicatesRequest) =>
-      api<Duplicates>(`/api/tables/${tableId}/duplicates`, { method: 'POST', body: input }),
+      api<Duplicates>(`/api/tables/${tableId}/duplicates`, {
+        method: 'POST',
+        body: { ...input, timeZone: readerTimeZone() },
+      }),
     onSuccess: (found) => {
       session.rememberLinked(found.linked);
       setStatuses(new Map());

@@ -12,6 +12,51 @@ osv-scanner scan source --lockfile pnpm-lock.yaml --lockfile integrations/zapier
 
 Since November 14, 2026, the hub (`apps/hub`) and the n8n node (`integrations/n8n`) keep their own lockfiles outside the workspace, as the Zapier app does, so the scan names four lockfiles.  osv-scanner reads the `osv-scanner.toml` beside each lockfile it scans, not only the root one.  The zod exception below therefore lives in `integrations/n8n/osv-scanner.toml`, and `tools/ci/check_advisory_ignores.py` checks both files.  Each new lockfile has its own weekly Dependabot entry.  Entries below dated before the split describe the two-lockfile scan of that time.
 
+## Newly published advisories (December 31, 2026)
+
+Thirteen advisories failed the nightly.  Twelve were published on December 30 and 31.  The thrift one dates from July 27, and was updated on December 30.  Eleven block, because their packages ship in the server or connector image.  Each fixed version below was at least three days old when it was chosen, so `minimumReleaseAge` needed no exception.  No advisory ignore was added.
+
+| Advisory | Affected range and problem | Locked version and path | Fix |
+| --- | --- | --- | --- |
+| [GHSA-rx28-c24h-x234](https://osv.dev/GHSA-rx28-c24h-x234) (high) | ws `<5.2.9`, `6.x <6.2.8`, `7.x <7.5.15`, and `8.x <8.23.2`: memory exhaustion from kept receive buffers | ws 8.23.0, server image (`@fastify/websocket`), the hub (Miniflare), and happy-dom in tests, and ws 5.2.8, connector image (thrift through `@databricks/sql`) | ws 8.23.4 |
+| [GHSA-w7p6-25gg-jppr](https://osv.dev/GHSA-w7p6-25gg-jppr) (high) | ws `>=5.0.0 <5.2.9`, `6.x <6.2.8`, `7.x <7.5.15`, and `8.x <8.23.2`: a frame can throw an uncaught `TypeError` | same as above | ws 8.23.4 |
+| [GHSA-25qv-j4h4-x525](https://osv.dev/GHSA-25qv-j4h4-x525) (high) | ws `>=2.0.0 <5.2.10`, `6.x <6.2.9`, `7.x <7.5.16`, and `8.x <8.23.4`: many small chunks block the event loop | same as above | ws 8.23.4 |
+| [GHSA-8862-65x6-997w](https://osv.dev/GHSA-8862-65x6-997w) (high) | ws `>=2.0.0 <5.2.10`, `6.x <6.2.9`, `7.x <7.5.16`, and `8.x <8.23.4`: decompression goes on after the payload limit | same as above | ws 8.23.4 |
+| [GHSA-8cj2-994r-9fpq](https://osv.dev/GHSA-8cj2-994r-9fpq) (high) | thrift `<0.24.0`: unbounded work and memory while reading a response | thrift 0.23.0, connector image (`@databricks/sql`) | `@databricks/sql` 3.2.0, which brings thrift 0.25.0 |
+| [GHSA-c2rc-mfgr-7g6v](https://osv.dev/GHSA-c2rc-mfgr-7g6v) (moderate) | glob `14.x <14.0.9` and `15.x <15.0.3`: an absolute `ignore` is skipped when `root` holds a backslash | glob 14.0.6, server image (`@fastify/static`, and ExcelJS through Archiver) | glob 15.0.17 |
+| [GHSA-hp5p-9wvv-f553](https://osv.dev/GHSA-hp5p-9wvv-f553) (moderate) | glob `14.0.6` to `14.0.7` and `15.0.0`: an absolute `ignore` is dropped in the bundled build | same as above | glob 15.0.17 |
+| [GHSA-ph72-6qx5-m2gq](https://osv.dev/GHSA-ph72-6qx5-m2gq) (moderate) | glob `>=10.4.0 <15.0.5`: `includeChildMatches: false` builds its pattern from an unescaped name | same as above | glob 15.0.17 |
+| [GHSA-w4g8-mp59-hhc3](https://osv.dev/GHSA-w4g8-mp59-hhc3) (low) | glob `>=9.2.0 <15.0.14`: a literal path prefix skips `childrenIgnored()` | same as above | glob 15.0.17 |
+| [GHSA-x3pc-7mcg-p4r2](https://osv.dev/GHSA-x3pc-7mcg-p4r2) (moderate) | minimatch `>=11.0.8 <11.0.14`: cached patterns keep far more memory than the cache counts | minimatch 11.0.12, server image (glob, and ExcelJS through readdir-glob), lint tools, and n8n | minimatch 11.0.28 |
+| [GHSA-69rp-mmxg-f33g](https://osv.dev/GHSA-69rp-mmxg-f33g) (moderate) | minimatch `11.x <11.0.23` and `@isaacs/nonrecursive-glob-match >=1.0.1 <1.1.11`: the match cache isn't emptied | same as above, with `@isaacs/nonrecursive-glob-match` 1.1.0 | minimatch 11.0.28 and 1.1.13 |
+| [GHSA-p9q2-3w37-w9wr](https://osv.dev/GHSA-p9q2-3w37-w9wr) (moderate) | minimatch `11.x <11.0.25`: slow compile time in `mergeRows` | same as above | minimatch 11.0.28 |
+| [GHSA-2xrw-5p2q-h55j](https://osv.dev/GHSA-2xrw-5p2q-h55j) (high) | js-yaml `>=3.0.0 <3.15.3` and `4.x <4.3.3`: uncontrolled resource consumption | js-yaml 4.3.2, n8n's ESLint, not shipped | js-yaml 4.3.3 |
+
+The overrides in the root, hub, and n8n workspace files:
+
+- glob goes to 15 because two of its advisories have no fix in 14.  15 removes the stream functions, `GlobUtil`, and `GlobStream`.  `@fastify/static` calls `glob()`, and archiver-utils calls `glob.sync()`, which both stay.
+- `ws@5` is gone.  thrift 0.25.0 asks for ws 8, so every lockfile now holds one ws line.
+- `@databricks/sql` 2.4.0 asks for thrift `^0.23.0`, so the driver moves to 3.2.0 instead of forcing a thrift it was never tested with.
+
+What consumers can notice:
+
+- The server opens a WebSocket only for someone signed in, so nobody else can send it a frame.  It leaves compression off, as ws does by default, so GHSA-8862-65x6-997w and GHSA-w7p6-25gg-jppr couldn't be reached.  The other two could be, by anyone with an account.
+- ws 8.23.1 and 8.23.3 refuse some malformed handshakes that 8.23.0 let through.  Browsers don't send them.
+- glob 15 returns the same files in a different order.  `@fastify/static` and Archiver don't depend on the order.
+- `@databricks/sql` 3 needs Node 24.22.1 or later on the 24 line.  The images run 24.24.0, and the stages that build them now do too.  Running from source asks for 24.22.1.
+
+### December 31 verification
+
+Run with pnpm 11.22.0 and disposable PostgreSQL 16 clusters.
+
+- `pnpm install --frozen-lockfile` passed on clean installs in the root, the hub, and n8n.  pnpm refused no version.
+- `tools/ci/scan_advisories.sh` with `advisory_gate.py` reported no advisories in any lockfile.  The 99 `tools/ci` tests, `check_advisory_ignores.py`, and `check_dependencies.py` passed.
+- The full build, `pnpm typecheck`, and `pnpm lint` passed.  So did the hub (30 tests), n8n (67 tests), the connector drivers (312 tests, 122 gated on live services), and the connector service (24 tests).
+- The server suites that reach the updated libraries passed: realtime sockets, script runs, HTTP, imports, exports, text extraction, and automation actions (632 tests, 12 gated on live services).
+- `glob.sync()` through archiver-utils 2.1.0 and 3.0.4 returned the same files in glob 14.0.6 and 15.0.17 for fifteen cases, covering braces, extglobs, recursion, hidden files, `ignore`, `nodir`, `follow`, `absolute`, `mark`, `nocase`, escaped names, and names with a backslash.  Only the order differs.
+- thrift 0.24.0 adds a 100 MiB limit on a buffered response, but only for a caller that asks for one.  `@databricks/sql` 3.2.0 passes the size of the response it already holds, so large results still arrive.
+- The Databricks connector gave the same answers on `@databricks/sql` 2.4.0 and 3.2.0 against a local server that speaks its protocol, in results, column order, paging, parameters, time limits, and cleanup.  `databricks.wire.test.ts` keeps those checks.  No live warehouse was used.
+
 ## Newly published advisories (December 1, 2026)
 
 Five advisories published on December 1 made the security gate block every pull request.  Each fixed version below was at least three days old when it was chosen, so `minimumReleaseAge` needed no exception.  No advisory ignore was added.

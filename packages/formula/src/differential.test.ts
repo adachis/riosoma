@@ -406,6 +406,96 @@ it('compares days and instants in the supplied zone', async () => {
     await assertAgreement(source, rows, { ...context, timeZone: 'America/Los_Angeles' });
 });
 
+it('compares a day whose midnight comes twice with an instant', async () => {
+  const row = records(1)[0]!;
+  // Clocks in Havana go back from one to midnight, so November 3, 2024 starts at 4:00 and at 5:00 UTC.
+  const rows = ['2024-11-03T04:00:00.000Z', '2024-11-03T04:30:00.000Z', '2024-11-03T05:00:00.000Z'].map(
+    (dt) => ({ ...row, values: { ...row.values, d: '2024-11-03', dt } }),
+  );
+  for (const source of ['{D} = {DT}', '{D} < {DT}', '{DT} > {D}', 'SWITCH({DT},{D},"start","later")'])
+    await assertAgreement(source, rows, { ...context, timeZone: 'America/Havana' });
+});
+
+it('reads the year before the first where a time zone puts a date there', async () => {
+  const row = records(1)[0]!;
+  const rows = ['0001-01-01T00:00:00.000Z', '0001-01-01T12:00:00.000Z', '9999-12-31T23:59:59.999Z'].map(
+    (dt) => ({ ...row, values: { ...row.values, dt } }),
+  );
+  for (const timeZone of ['-03:30', 'America/Los_Angeles', 'UTC', 'Pacific/Kiritimati'])
+    for (const name of ['YEAR', 'MONTH', 'DAY', 'HOUR', 'DATESTR', 'WEEKDAY'])
+      await assertAgreement(`${name}({DT})`, rows, { ...context, timeZone });
+});
+
+it('leaves a date blank past the first and last years, at any depth', async () => {
+  const row = records(1)[0]!;
+  const rows = ['0001-01-01', '0001-01-02', '0001-12-31', '1880-01-01', '2024-02-29', '9999-12-31'].map(
+    (d) => ({ ...row, values: { ...row.values, d, dt: `${d}T12:00:00.000Z` } }),
+  );
+  const amounts = ['1,"day"', '-1,"day"', '-3,"day"', '13,"hour"', '-13,"hour"', '-2023,"year"'];
+  // Three milliseconds, which JavaScript writes in a form PostgreSQL's intervals don't take.
+  amounts.push('0.0000008333333333333333,"hour"', '0.0000001,"day"');
+  amounts.push('-4000,"year"', '4000,"year"', '-48000,"month"', '-100000,"week"', '100000,"week"');
+  for (const timeZone of ['UTC', 'America/Los_Angeles', 'Pacific/Kiritimati', 'Europe/Paris'])
+    for (const amount of amounts)
+      for (const source of [
+        `DATEADD({D},${amount})`,
+        `DATEADD({DT},${amount})`,
+        `DATEADD(DATEADD({DT},${amount}),-4000,"year")`,
+        `DATEADD(DATEADD({DT},-4000,"year"),${amount})`,
+      ])
+        await assertAgreement(source, rows, { ...context, timeZone });
+  // Further than PostgreSQL's own dates reach, so JavaScript reads these.
+  for (const source of ['DATEADD({D},-4001,"year")', 'DATEADD({D},48001,"month")']) {
+    expect(compileSql(astOf(source), fields, context)).toBeNull();
+  }
+  expect(evaluate(astOf('DATEADD({D},-4001,"year")'), rows[4]!, context)).toBeNull();
+  expect(evaluate(astOf('DATEADD({D},48001,"month")'), rows[5]!, context)).toBeNull();
+  expect(evaluate(astOf('WORKDAY({D},100)'), rows.at(-1)!, context)).toBeNull();
+  for (const [text, format] of [
+    ['0001-01-01T00:00:00+01:00', ''],
+    ['9999-12-31T23:30:00-02:00', ''],
+    ['0000-06-01', ''],
+    ['253402300800', 'X'],
+    ['-62135596800001', 'x'],
+  ])
+    expect(
+      evaluate(astOf(`DATETIME_PARSE("${text}"${format && `,"${format}"`})`), row, context),
+      text,
+    ).toEqual(evaluate(astOf('DATETIME_PARSE("no date")'), row, context));
+});
+
+it('adds to a date as clocks change in the supplied zone', async () => {
+  const row = records(1)[0]!;
+  // Each zone's own changes: an hour, an hour at midnight, half an hour, and a day left out.
+  const changes = {
+    'America/Los_Angeles': ['2024-03-10T09:30:00.000Z', '2024-11-03T08:30:00.000Z'],
+    'America/Havana': ['2024-03-10T04:30:00.000Z', '2024-11-03T04:30:00.000Z'],
+    'Australia/Lord_Howe': ['2024-04-06T14:45:00.000Z', '2024-10-05T15:15:00.000Z'],
+    'Pacific/Apia': ['2011-12-30T09:30:00.000Z', '2011-12-29T20:00:00.000Z'],
+    'Europe/Dublin': ['2024-03-31T00:30:00.000Z', '2024-10-27T00:30:00.000Z'],
+  };
+  for (const [timeZone, moments] of Object.entries(changes)) {
+    const rows = moments.flatMap((moment) =>
+      [-2, -1, 0, 1, 2].flatMap((day) =>
+        [0, 0.5, 1, 1.5].map((hour) => {
+          const at = new Date(Date.parse(moment) + day * 86_400_000 + hour * 3_600_000).toISOString();
+          return { ...row, values: { ...row.values, d: at.slice(0, 10), dt: at } };
+        }),
+      ),
+    );
+    for (const source of [
+      ...['1,"day"', '-1,"day"', '1,"week"', '1,"month"', '-1,"year"', '36,"hour"', '-90,"minute"'].flatMap(
+        (amount) => [`DATEADD({D},${amount})`, `DATEADD({DT},${amount})`],
+      ),
+      'DATETIME_DIFF({DT},{D},"hour")',
+      'IS_AFTER({D},{DT})',
+    ]) {
+      expect(compileSql(astOf(source), fields, { ...context, timeZone }), source).not.toBeNull();
+      await assertAgreement(source, rows, { ...context, timeZone });
+    }
+  }
+});
+
 it('applies text output limits using UTF-16 length', async () => {
   const row = records(1)[0]!;
   await assertAgreement('REPT({T},600000)', [{ ...row, values: { ...row.values, t: '😀' } }]);

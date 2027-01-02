@@ -11,7 +11,7 @@ import { loadAutomations, visibleAutomation } from '../automations/store.js';
 import { interfaceMeta, loadInterfaces } from './interfaces/store.js';
 import { loadScripts, readerScript, scriptMeta } from '../scripts/store.js';
 import { formulaExpression, prepareFormula } from './physical/formulas.js';
-import { resultType, rollupType } from './physical/relations.js';
+import { lookupResult, rollupType } from './physical/relations.js';
 import {
   AppError,
   DashboardConfig,
@@ -798,7 +798,7 @@ async function resolveRelations(
       result = { ...field, relation };
       // What a lookup or rollup holds follows its target, even when the target's type has changed.
       if (target && result.type === 'lookup')
-        result = { ...result, options: { ...result.options, resultType: resultType(target) } };
+        result = { ...result, options: { ...result.options, ...lookupResult(target) } };
       if (target && result.type === 'rollup')
         result = {
           ...result,

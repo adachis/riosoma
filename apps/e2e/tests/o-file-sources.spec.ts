@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { expect, test } from '../accessibility';
+import { expect, MOVING_OVERLAYS, test } from '../accessibility';
 import { asOwner, createDatabase, openTable, signIn } from '../helpers';
 
 /**
@@ -141,7 +141,7 @@ test.describe('choosing a source kind on a phone', () => {
       await expect(option).toBeVisible();
       await expect(kinds.getByRole('option')).toHaveCount(1);
       // Audit the settled dialog colors after its entrance animation finishes
-      await expect(page.locator('[data-entering], [data-exiting]')).toHaveCount(0);
+      await expect(page.locator(MOVING_OVERLAYS)).toHaveCount(0);
       const audit = await new AxeBuilder({ page }).include('[role="dialog"]').analyze();
       expect(audit.violations).toEqual([]);
       if (input === 'keyboard') {

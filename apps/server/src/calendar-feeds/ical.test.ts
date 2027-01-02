@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addDays,
+  dayInZone,
   escapeText,
   eventSpan,
   foldLine,
+  icalDate,
   icalInstant,
   writeCalendar,
   type CalendarDocument,
@@ -201,6 +204,56 @@ describe('placing a record', () => {
   it('places nothing without a start', () => {
     expect(eventSpan(null, '2026-03-10', 'UTC')).toBeNull();
     expect(eventSpan('not a date', null, 'UTC')).toBeNull();
+  });
+
+  it('compares days numerically past year 9999 and before year 1', () => {
+    expect(eventSpan('9999-12-31T23:59:59.999Z', '9999-12-31', 'Pacific/Kiritimati')).toEqual({
+      start: { day: '10000-01-01' },
+      end: null,
+    });
+    expect(eventSpan('0001-01-01T00:00:00.000Z', '0001-01-02', 'America/Los_Angeles')).toEqual({
+      start: { day: '0000-12-31' },
+      end: { day: '0001-01-02' },
+    });
+  });
+});
+
+describe('years 1 and 9999', () => {
+  it('pads year 1 days and crosses into year 0 or 10000 without throwing', () => {
+    expect(dayInZone(new Date('0001-01-01T00:00:00.000Z'), 'UTC')).toBe('0001-01-01');
+    expect(dayInZone(new Date('0001-01-01T00:00:00.000Z'), 'America/Los_Angeles')).toBe('0000-12-31');
+    expect(dayInZone(new Date('9999-12-31T23:59:59.999Z'), 'Pacific/Kiritimati')).toBe('10000-01-01');
+    expect(addDays('9999-12-31', 1)).toBe('10000-01-01');
+    expect(addDays('0001-01-01', -1)).toBe('0000-12-31');
+    expect(() => icalDate('0000-12-31')).toThrow();
+    expect(() => icalDate('10000-01-01')).toThrow();
+  });
+
+  it('writes events on 0001-01-01 and 9999-12-31 and drops events outside four-digit years', () => {
+    const preYear1 = new Date('0001-01-01T00:00:00.000Z');
+    preYear1.setUTCDate(preYear1.getUTCDate() - 1);
+    const parsed = parseCalendar(
+      writeCalendar(
+        calendar([
+          event({ uid: 'first@riosoma', summary: 'Year 1', start: { day: '0001-01-01' } }),
+          event({ uid: 'last-one@riosoma', summary: 'Last day', start: { day: '9999-12-31' } }),
+          event({
+            uid: 'last-span@riosoma',
+            summary: 'Last span',
+            start: { day: '9999-12-20' },
+            end: { day: '9999-12-31' },
+          }),
+          event({ uid: 'before@riosoma', summary: 'Before year 1', start: { day: '0000-12-31' } }),
+          event({ uid: 'after@riosoma', summary: 'After year 9999', start: { day: '10000-01-01' } }),
+          event({ uid: 'moment@riosoma', summary: 'Instant before 1', start: { instant: preYear1 } }),
+        ]),
+      ),
+    );
+    expect(parsed.events.map((item) => [item.uid, item.start, item.end])).toEqual([
+      ['first@riosoma', { date: '0001-01-01' }, { date: '0001-01-02' }],
+      ['last-one@riosoma', { date: '9999-12-31' }, null],
+      ['last-span@riosoma', { date: '9999-12-20' }, { date: '9999-12-31' }],
+    ]);
   });
 });
 

@@ -1,7 +1,7 @@
 {
   "connector": "mongodb",
-  "version": "0.96.2",
-  "date": "2026-12-26T18:10:25.008Z",
+  "version": "0.96.3",
+  "date": "2027-01-02T02:27:14.325Z",
   "serverVersionTested": "MongoDB 8.0.32",
   "capabilitiesPassed": [
     "describe",

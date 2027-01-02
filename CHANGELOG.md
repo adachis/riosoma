@@ -2,6 +2,54 @@
 
 ## [Unreleased]
 
+## [0.96.3] - 2027-01-02
+
+Riosoma 0.96.3 is a security and bug-fix release.  It updates the library behind live updates (ws).  Two flaws in the old version let anyone signed in to your server slow it down or use up its memory.  If people you don't know can sign in to your server, update soon.  Rio now answers questions about dates, such as last quarter or this month, in your time zone.  This release also fixes an automation filter that could stop everyone from adding or editing records in a table.  You can update straight from 0.95.0 or any 0.96 release.  There aren't any new database migrations since 0.96.0.
+
+### Security and dependencies
+
+- The WebSocket library (ws) is now on 8.23.4.  In older versions, someone signed in to your server could send a message in tiny pieces to use up its memory (CVE-2026-162253) or keep it too busy to answer anyone else (CVE-2026-162251).  If people you don't know can sign in, update soon.  The update also fixes two flaws in compressed messages, which Riosoma doesn't use (CVE-2026-162250 and CVE-2026-162252).
+- The Databricks driver is now on 3.2.0, which brings a newer version of its network library (Thrift).  With the old one, a malicious or compromised server could send a response that used up the connector service's time and memory (GHSA-8cj2-994r-9fpq).
+- glob and minimatch are updated to clear seven lower-severity advisories.  Riosoma never passes them a pattern that someone else wrote.
+- The libraries for Word exports, XML, page navigation, content types, and signing in to Amazon RDS databases are updated too.
+- Running from source now needs Node 24.22.1 or later.  The Databricks driver asks for it, and earlier versions have a flaw in how Node reads Brotli-compressed data (CVE-2026-111497).  The container images already have it.
+
+### Fixes
+
+- Ask Rio about last quarter, this month, or any other period, and it now counts only those days, in your time zone, and tells you the dates it used.  It used to give totals for all time.
+- Rio and scheduled routines no longer ignore a filter condition they got wrong.  They used to answer without it and not say so.  Now the condition is refused, and Rio corrects it.
+- A scheduled routine works out dates such as today and last week in its own time zone.  It used to go by UTC.
+- Rio reads a saved view's dates, such as due today, in your time zone, as the grid does.  It used to go by UTC.
+- Dates land on the right day in a time zone written as an offset, such as +02:00, or as a short name, such as PST.  Filters, groups, charts, and formulas read an offset backwards, and gave a short name no daylight saving.
+- A filter on a lookup of times uses the time zone the original field sets, as its groups and charts already did.
+- A lookup, rollup, count, linked record name, or sparkline that depends on dates now shows them in your time zone, wherever it appears.  Outside UTC, a lookup of a formula or of today's records could show a different value from the original field.  Views, groups, dashboards, calendars, search, shared views, downloads, and a record opened or picked by itself all follow it, and two people in different time zones no longer share one saved order.
+- A view filtered by today, on a date with a time zone of its own, changes at midnight there.  It could show the day before until midnight in the reader's time zone.
+- A color rule on a lookup of times uses the time zone the original field sets, as filters do.
+- Time zones with an older name, such as Asia/Calcutta, Europe/Kiev, and US/Pacific, work on every PostgreSQL.  Some systems' PostgreSQL doesn't know them, so a view, filter, or chart for a person in one of them failed.
+- A formula that uses DATEADD sorts, filters, and groups in every time zone.  It used to do so only in UTC.
+- A formula that moves a date before the year 1 or past the year 9999 is blank, and one that reads such a date out of text says it isn't a date.  Either could keep the whole view from loading.
+- Adding a tiny fraction of an hour with DATEADD no longer keeps the view from loading.
+- Changing a date field's time zone regroups and refilters the lookups that read it right away.
+- A filter for empty lookups includes the ones that show an error, as color rules do.
+- A filter on a lookup of places, amounts, date ranges, or signatures matches what the cell shows.  A filter for USD 100 found nothing, and one for a word such as label found every place.
+- Filtering or sorting by a formula that holds a list now works whenever PostgreSQL can compute the formula.  It used to keep the view from loading.
+- A date at the very end of the year 9999 no longer stops a calendar feed.
+- An automation that starts when a record matches a filter can no longer block changes to its table.  If the filter used a formula Riosoma can't filter by, nobody could add or edit a record.  Riosoma now refuses the filter when you turn the automation on or publish it, and ignores one that stops working later.
+- A link field limited to a view offers nothing, instead of blocking edits to the record, when that view's filter stops working.
+- Search finds the dates that a rollup shows.
+- Very small and very large amounts are written out in full, such as USD 0.0000001, when you copy, export, or filter by them.
+- Totals, charts, and dashboard tiles refresh when a formula in them reads another table and that table changes.
+- When you read a long list through the API a page at a time, a linked record's name that depends on today's date keeps the day the list began, like the rest of the record.
+- A routine now hears why a filter or a date was refused, so it can fix the question.
+- When Rio asks you a question, it waits for your answer before it changes anything.  It could make a small change in the same turn as the question.
+- Rio no longer repeats a question it has already asked with buttons.
+- Apps connected through MCP can ask for a period or a range of dates when they find, count, or total records.
+- Reading a large spreadsheet for ingest takes about a third less time.
+- Ingest can read much wider sheets.  A file format that reads 1,000 rows at a time used to fail on a sheet with around 200 columns.
+- An automation or script that keeps a lot of data in memory now finishes normally.  If it used more than about 10 MB after looking up records or waiting, Riosoma used to say something went wrong on the server, even though the script had done its work.
+- When a script, automation, or file format runs out of memory, Riosoma now always says so.  It used to give a script error with no details, or say something went wrong on the server.
+- When a script step runs past its time limit in the middle of one long operation, the run now keeps the output the script had already set.
+
 ## [0.96.2] - 2026-12-26
 
 Riosoma 0.96.2 is a bug-fix release.  When the database is busy or its connection drops, Riosoma now tells you what happened, whether some of your change may have been saved, and whether it's safe to try again.  The server keeps running if the database goes away during an organization export or import, a sync out, or a file format build.  Also, the record side panel isn't see-through anymore in the Nature, Kawaii, and PSOne themes.  You can update straight from 0.95.0 or any 0.96 release.  There aren't any new database migrations since 0.96.0.

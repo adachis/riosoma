@@ -826,3 +826,43 @@ it('follows changes to the saved view and fails closed when it is trashed', asyn
   ]);
   expect(result[0]?.error?.messageKey).toBe('data.link.outsideLimit');
 });
+
+it('fails closed when the saved view filters by a formula it no longer can, and lets other edits through', async () => {
+  const f = await setup('view');
+  const [tags, label] = [newId('field'), newId('field')];
+  const change = (values: Record<string, unknown>) =>
+    send(server, f.databaseId, [
+      { kind: 'record.update', tableId: f.log, records: [{ id: f.recordId, values }] },
+    ]);
+  await apply(server, f.databaseId, [
+    {
+      kind: 'field.create',
+      tableId: f.tasks,
+      field: { id: tags, name: 'Tags', type: 'multipleSelect', options: { choices: [] } },
+    },
+    {
+      kind: 'field.create',
+      tableId: f.tasks,
+      field: { id: label, name: 'Label', type: 'formula', options: { expression: `{${f.f.name}}` } },
+    },
+    {
+      kind: 'view.update',
+      viewId: f.doneView,
+      config: {
+        filter: {
+          conjunction: 'and',
+          conditions: [{ id: 'label', fieldId: label, operator: 'contains', value: 'Allowed' }],
+        },
+      },
+    },
+  ]);
+  expect((await change({ [f.f.logTask]: [f.allowed] }))[0]?.status).toBe('applied');
+  await apply(server, f.databaseId, [
+    { kind: 'field.update', fieldId: label, options: { expression: `ARRAYCOMPACT({${tags}})` } },
+  ]);
+  expect((await f.choices()).records).toEqual([]);
+  expect((await change({ [f.f.logTask]: [f.denied] }))[0]?.error?.messageKey).toBe('data.link.outsideLimit');
+  expect((await change({ [f.f.logNote]: 'Still editable' }))[0]?.status).toBe('applied');
+  expect((await f.read()).values[f.f.logTask]).toEqual([f.allowed]);
+  await createRecords(server, f.databaseId, f.log, [{ [f.f.logNote]: 'No link' }]);
+});

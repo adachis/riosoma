@@ -46,6 +46,7 @@ import {
   AppError,
   DatabaseId,
   DateBucket,
+  isTimeZone,
   Operator,
   RecordId,
   RecordsQuery,
@@ -58,10 +59,7 @@ import {
   SchemaViewUpdate,
   TableId,
   FileFromUrl,
-  checkCondition,
   newId,
-  operatorsForField,
-  type FilterGroup,
   type TokenScope,
 } from '@riosoma/contracts';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -77,15 +75,11 @@ import {
   schemaObject,
   fieldIdFor,
   recordsQueryFor,
+  flatFilter,
   visibleOnly,
 } from '../ai/tools.js';
-import {
-  resolveChoices,
-  responseRecords,
-  rowsById,
-  tableAccess,
-  type RecordReader,
-} from '../api-v1/reads.js';
+import { DatePeriod } from '../ai/dates.js';
+import { responseRecords, rowsById, tableAccess, type RecordReader } from '../api-v1/reads.js';
 import {
   prepareRecords,
   moveRecords,
@@ -107,7 +101,6 @@ import {
 } from '../api-v1/schema.js';
 import { loadViews } from '../data/metadata.js';
 import { GROUPED_LIMIT, runGroupedAggregate, type GroupedOrder } from '../data/view-aggregates/grouped.js';
-import type { StoredField } from '../data/types.js';
 import type { Actor } from '../http/policy.js';
 import { parse } from '../http/validate.js';
 import { listHome } from '../data/folders.js';
@@ -261,6 +254,22 @@ const findArgs = z.strictObject({
   fields: fields.optional(),
   where: conditions.optional(),
   match,
+  dates: z
+    .strictObject({
+      field,
+      period: DatePeriod.optional().describe('A named period, instead of from and to'),
+      days: z.number().int().min(1).max(100_000).optional().describe('Days to include for lastDays'),
+      from: z.string().optional().describe('Inclusive start date, YYYY-MM-DD'),
+      to: z.string().optional().describe('Inclusive end date, YYYY-MM-DD'),
+    })
+    .optional()
+    .describe('Filter a date field by a named period or an inclusive YYYY-MM-DD range'),
+  timeZone: z
+    .string()
+    .max(64)
+    .refine(isTimeZone)
+    .optional()
+    .describe('IANA time zone for dates and viewer-zone fields; UTC when left out'),
   sort: sorts.optional(),
   limit: z.number().int().min(1).max(100).default(50).describe('How many records to return, up to 100'),
   cursor: z
@@ -279,34 +288,10 @@ const Page = z.object({
 /** Records as `{ id, createdTime, fields }` with fields keyed by name, a shape that keeps the two apart */
 const OUTPUT = RecordsQuery.parse({ shape: 'airtable', fieldKey: 'name' });
 
-/**
- * Refuses a condition that can never apply as written, such as an operator its field doesn't offer
- * or a value of the wrong kind.  The grid skips an unfinished condition while someone types, but
- * skipping one here would quietly widen the read and give a wrong answer.
- */
-function usable(filter: FilterGroup | undefined, visible: readonly StoredField[]): FilterGroup | undefined {
-  if (!filter) return filter;
-  const byId = new Map(visible.map((f) => [f.id, f]));
-  const resolved = resolveChoices(filter, byId) ?? undefined;
-  for (const condition of resolved?.conditions ?? []) {
-    if ('conjunction' in condition) continue;
-    const target = byId.get(condition.fieldId)!;
-    if (!checkCondition(target, condition).usable)
-      throw new AppError('validation_failed', 'mcp.condition.invalid', {
-        params: {
-          field: target.name,
-          operator: condition.operator,
-          operators: operatorsForField(target).join(', '),
-        },
-      });
-  }
-  return resolved;
-}
-
 /** The records as they now stand, read afresh so values the change computed are current. */
 async function written(context: CallContext, tableId: string, ids: string[]) {
   const fresh = await tableAccess(context.app, context.request, tableId);
-  return Page.parse(await responseRecords(fresh, await rowsById(fresh, ids), OUTPUT)).records;
+  return Page.parse(await responseRecords(fresh, await rowsById(fresh, ids), OUTPUT, new Date())).records;
 }
 
 async function save(
@@ -836,7 +821,7 @@ export const TOOLS: readonly McpTool[] = [
       title: 'Find records',
       description: [
         'Find records you can see in a table, 50 at a time unless you ask for up to 100.',
-        'Narrow them with conditions, matched all or any, and a view, and order them with sorts.',
+        'Narrow them with conditions, matched all or any, a period or range of a date field (dates), and a view, and order them with sorts.',
         'Conditions and sorts name fields by name or ID, and select values by choice name.',
         "When more records match, pass the result's next as cursor, with the other arguments the same, for the next page.",
         'Records come back with their fields keyed by name.',
@@ -847,16 +832,22 @@ export const TOOLS: readonly McpTool[] = [
     args: findArgs,
     run: async (context, input) => {
       const { fields: visible } = await tableAccess(context.app, context.request, input.tableId);
+      const timeZone = input.timeZone ?? 'UTC';
+      const { dates, ...queryParts } = recordsQueryFor(visible, input, timeZone);
       const query = parse(RecordsQuery, {
-        ...recordsQueryFor(visible, input),
+        ...queryParts,
         pageSize: input.limit,
         cursor: input.cursor,
         shape: OUTPUT.shape,
         fieldKey: OUTPUT.fieldKey,
+        timeZone,
       });
-      query.filter = usable(query.filter, visible);
       const page = Page.parse(await context.reader.read(context.request, input.tableId, query));
-      return { records: page.records, next: page.offset ?? null };
+      return {
+        records: page.records,
+        next: page.offset ?? null,
+        ...(dates ? { dates } : {}),
+      };
     },
   }),
   tool({
@@ -864,17 +855,28 @@ export const TOOLS: readonly McpTool[] = [
       name: 'count_records',
       title: 'Count records',
       description:
-        "Count the records you can see in a table that meet the conditions, matched all or any, and an optional view's filter.",
+        "Count the records you can see in a table that meet the conditions, matched all or any, an optional period or range of a date field (dates), and an optional view's filter.",
       annotations: READS,
     },
     scope: 'data.records:read',
-    args: z.strictObject({ tableId: table, view: view.optional(), where: conditions.optional(), match }),
+    args: z.strictObject({
+      tableId: table,
+      view: view.optional(),
+      where: conditions.optional(),
+      match,
+      dates: findArgs.shape.dates,
+      timeZone: findArgs.shape.timeZone,
+    }),
     run: async (context, input) => {
       const { fields: visible } = await tableAccess(context.app, context.request, input.tableId);
-      const query = parse(RecordsQuery, { ...recordsQueryFor(visible, input), shape: 'list' });
-      query.filter = usable(query.filter, visible);
+      const timeZone = input.timeZone ?? 'UTC';
+      const { dates, ...queryParts } = recordsQueryFor(visible, input, timeZone);
+      const query = parse(RecordsQuery, { ...queryParts, shape: 'list', timeZone });
       const result = await context.reader.read(context.request, input.tableId, query, undefined, true);
-      return z.object({ count: z.number() }).parse(result);
+      return {
+        ...z.object({ count: z.number() }).parse(result),
+        ...(dates ? { dates } : {}),
+      };
     },
   }),
   tool({
@@ -885,7 +887,7 @@ export const TOOLS: readonly McpTool[] = [
         'Totals, rankings, trends, and comparisons, computed in the database over every record you can see.',
         'Group a table (or a view, whose filter applies) by up to two fields and compute measures: count, countUnique, sum, average, min, and max.',
         'Use this for sums, averages, top or bottom N, by-period trends, and breakdowns, rather than reading records and adding them up.',
-        'Group a date field by day, week, month, quarter, or year with dateBucket.  Order by a measure or by the groups.',
+        'Filter a date period or range with dates, and group a date field by day, week, month, quarter, or year with dateBucket.  Order by a measure or by the groups.',
       ].join('  '),
       annotations: READS,
     },
@@ -895,6 +897,7 @@ export const TOOLS: readonly McpTool[] = [
       view: view.optional(),
       where: conditions.optional(),
       match,
+      dates: findArgs.shape.dates,
       groupBy: z
         .array(
           z.strictObject({
@@ -929,7 +932,12 @@ export const TOOLS: readonly McpTool[] = [
         .max(GROUPED_LIMIT.max)
         .default(GROUPED_LIMIT.default)
         .describe('Groups to return, up to 200'),
-      timeZone: z.string().max(64).optional().describe('IANA time zone for date groups; UTC when left out'),
+      timeZone: z
+        .string()
+        .max(64)
+        .refine(isTimeZone)
+        .optional()
+        .describe('IANA time zone for date groups and dates; UTC when left out'),
     }),
     run: async (context, input) => {
       const {
@@ -945,20 +953,8 @@ export const TOOLS: readonly McpTool[] = [
           throw new AppError('validation_failed', 'data.view.unknown', { params: { view: input.view } });
         viewId = found.id;
       }
-      const filter = usable(
-        input.where?.length
-          ? {
-              conjunction: input.match === 'any' ? 'or' : 'and',
-              conditions: input.where.map((condition, index) => ({
-                id: `c${index}`,
-                fieldId: fieldIdFor(visible, condition.field),
-                operator: condition.operator,
-                ...(condition.value === undefined ? {} : { value: condition.value }),
-              })),
-            }
-          : undefined,
-        visible,
-      );
+      const timeZone = input.timeZone ?? 'UTC';
+      const { filter, dates } = flatFilter(visible, input, timeZone);
       const order: GroupedOrder =
         input.orderBy?.by === 'group'
           ? { by: 'group', direction: input.orderBy.direction }
@@ -981,9 +977,12 @@ export const TOOLS: readonly McpTool[] = [
         })),
         order,
         limit: input.limit,
-        timeZone: input.timeZone ?? 'UTC',
+        timeZone,
       });
-      return result as unknown as Record<string, unknown>;
+      return {
+        ...(result as unknown as Record<string, unknown>),
+        ...(dates ? { dates } : {}),
+      };
     },
   }),
   tool({
@@ -1195,7 +1194,7 @@ export const TOOLS: readonly McpTool[] = [
         access,
         [...new Set(input.recordIds)],
         groupId,
-        async (rows) => Page.parse(await responseRecords(access, rows, OUTPUT)).records,
+        async (rows) => Page.parse(await responseRecords(access, rows, OUTPUT, new Date())).records,
       );
       return { records, undoGroupId: groupId };
     },

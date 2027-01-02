@@ -154,7 +154,7 @@ const UTC_INSTANT = `YYYY-MM-DD"T"HH24:MI:SS.MS"Z"`;
 
 /** Reads a field's value in a form `decodeValue` turns into the API value. */
 export function selectExpr(field: StoredField, alias?: string): Sql {
-  if (field.type === 'formula') return formulaExpression(field, alias) ?? sql`NULL::jsonb`;
+  if (field.type === 'formula') return formulaExpression(field, alias, field.readContext) ?? sql`NULL::jsonb`;
   const ref = columnRef(field, alias);
   switch (field.type) {
     case 'checkbox':

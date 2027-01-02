@@ -569,6 +569,7 @@ describe('personal profiles', () => {
       fields: [],
       rows: [],
       names: true,
+      context: { now: new Date(), timeZone: 'UTC' },
     });
     expect([...labels.people.keys()].sort()).toEqual([server.owner.userId, guest.userId].sort());
     expect(labels.people.has(hidden.userId)).toBe(false);

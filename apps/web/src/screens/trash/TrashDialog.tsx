@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { api, ApiError } from '../../api';
 import { useSchema } from '../../data/hooks';
 import type { CommandInput, DatabaseSession } from '../../data/types';
+import { readerTimeZone } from '../../data/time-zone';
 import { useServerMessage } from '../../messages/useServerMessage';
 import { TrashEntry } from './TrashEntry';
 import { anchor } from '../../demos/anchors';
@@ -147,7 +148,7 @@ function RecordTrash({
     initialPageParam: null as string | null,
     queryFn: ({ pageParam, signal }) =>
       api<TrashedRecordsPage>(
-        `/api/tables/${tableId}/trash/records${pageParam ? `?cursor=${encodeURIComponent(pageParam)}` : ''}`,
+        `/api/tables/${tableId}/trash/records?tz=${encodeURIComponent(readerTimeZone())}${pageParam ? `&cursor=${encodeURIComponent(pageParam)}` : ''}`,
         { signal },
       ),
     getNextPageParam: (page) => page.next,

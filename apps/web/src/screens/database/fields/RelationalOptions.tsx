@@ -2,6 +2,7 @@ import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import {
   FieldSpec,
+  fieldTimeZone,
   readsSourceLive,
   ROLLUP_FUNCTIONS,
   type FieldMeta,
@@ -57,7 +58,14 @@ export function relationalSpec(spec: FieldSpec, schema?: SchemaState): FieldSpec
   const target = schema?.fieldById.get(spec.options.targetFieldId);
   if (!target) return spec;
   if (spec.type === 'lookup')
-    return { ...spec, options: { ...spec.options, resultType: resultType(target) } };
+    return {
+      ...spec,
+      options: {
+        ...spec.options,
+        resultType: resultType(target),
+        resultTimeZone: fieldTimeZone(target) === 'client' ? undefined : fieldTimeZone(target),
+      },
+    };
   return { ...spec, options: { ...spec.options, resultType: rollupResult(spec.options.fn, target) } };
 }
 

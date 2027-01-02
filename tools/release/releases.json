@@ -1,4 +1,9 @@
 {
+  "0.96.3": {
+    "date": "2027-01-02",
+    "security": true,
+    "minimumVersion": "0.95.0"
+  },
   "0.96.2": {
     "date": "2026-12-26",
     "security": false,

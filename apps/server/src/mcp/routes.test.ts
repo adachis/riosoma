@@ -1940,3 +1940,185 @@ it('answers tools/list failures the same way callTool does without leaking Postg
     });
   }
 });
+
+it('filters and aggregates by date periods and ranges in find_records, count_records, and aggregate_records', async () => {
+  const target = await table();
+  const createdTime = newId('field');
+  const rangeField = newId('field');
+  const formulaDate = newId('field');
+  const hiddenField = newId('field');
+  const addField = await server.app.inject({
+    method: 'POST',
+    url: `/api/databases/${target.databaseId}/commands`,
+    headers: server.owner.headers,
+    payload: {
+      clientId: newId('client'),
+      commands: [
+        {
+          id: newId('command'),
+          groupId: newId('action'),
+          kind: 'field.create',
+          tableId: target.tableId,
+          field: { id: createdTime, name: 'Made', type: 'createdTime' },
+        },
+        {
+          id: newId('command'),
+          groupId: newId('action'),
+          kind: 'field.create',
+          tableId: target.tableId,
+          field: { id: rangeField, name: 'Span', type: 'dateRange' },
+        },
+        {
+          id: newId('command'),
+          groupId: newId('action'),
+          kind: 'field.create',
+          tableId: target.tableId,
+          field: { id: formulaDate, name: 'DueCopy', type: 'formula', options: { expression: '{Due}' } },
+        },
+        {
+          id: newId('command'),
+          groupId: newId('action'),
+          kind: 'field.create',
+          tableId: target.tableId,
+          field: { id: hiddenField, name: 'SecretDue', type: 'date' },
+        },
+      ],
+    },
+  });
+  expect(addField.json().results.every((r: { status: string }) => r.status === 'applied')).toBe(true);
+
+  const ids = await seed(target, [
+    {
+      Name: 'Q4-A',
+      Status: 'Done',
+      Count: 10,
+      Due: '2025-10-01',
+      Span: { start: '2025-10-15', end: '2025-10-20' },
+    },
+    {
+      Name: 'Q4-B',
+      Status: 'To do',
+      Count: 25,
+      Due: '2025-12-31',
+      Span: { start: '2025-12-31', end: '2026-01-02' },
+    },
+    {
+      Name: 'Jan',
+      Status: 'Done',
+      Count: 40,
+      Due: '2026-01-15',
+      Span: { start: '2026-01-15', end: '2026-01-16' },
+    },
+  ]);
+  await query(
+    server.pool,
+    sql`UPDATE ${ident(server.schemas.data, target.tableId)} SET __created_at = CASE
+      WHEN __id = ${ids[0]!} THEN '2025-11-15T12:00:00Z'::timestamptz
+      WHEN __id = ${ids[1]!} THEN '2025-12-31T23:59:59Z'::timestamptz
+      ELSE '2026-01-01T00:00:00Z'::timestamptz END`,
+  );
+
+  vi.useFakeTimers({ toFake: ['Date'] });
+  try {
+    vi.setSystemTime(new Date('2026-01-20T12:00:00Z'));
+    const client = await connect();
+
+    expect(
+      await succeed(client, 'find_records', {
+        tableId: target.tableId,
+        dates: { field: 'Due', period: 'lastQuarter' },
+        where: [
+          { field: 'Status', operator: 'is', value: 'Done' },
+          { field: 'Count', operator: 'gte', value: 20 },
+        ],
+        match: 'any',
+        fields: ['Name'],
+      }),
+    ).toMatchObject({
+      records: [{ fields: { Name: 'Q4-A' } }, { fields: { Name: 'Q4-B' } }],
+      dates: { field: 'Due', from: '2025-10-01', to: '2025-12-31' },
+    });
+
+    expect(
+      await succeed(client, 'count_records', {
+        tableId: target.tableId,
+        dates: { field: 'Made', period: 'lastQuarter' },
+      }),
+    ).toEqual({ count: 2, dates: { field: 'Made', from: '2025-10-01', to: '2025-12-31' } });
+
+    expect(
+      await succeed(client, 'count_records', {
+        tableId: target.tableId,
+        dates: { field: 'Span', from: '2025-10-01', to: '2025-12-31' },
+      }),
+    ).toEqual({ count: 2, dates: { field: 'Span', from: '2025-10-01', to: '2025-12-31' } });
+
+    expect(
+      await succeed(client, 'count_records', {
+        tableId: target.tableId,
+        dates: { field: 'DueCopy', from: '2026-01-01' },
+      }),
+    ).toEqual({ count: 1, dates: { field: 'DueCopy', from: '2026-01-01', to: null } });
+
+    expect(
+      await succeed(client, 'aggregate_records', {
+        tableId: target.tableId,
+        dates: { field: 'Due', period: 'lastQuarter' },
+        groupBy: [{ field: 'Status' }],
+        measures: [{ fn: 'sum', field: 'Count' }],
+      }),
+    ).toMatchObject({
+      dates: { field: 'Due', from: '2025-10-01', to: '2025-12-31' },
+      rows: [
+        { group: [expect.any(String)], values: [25] },
+        { group: [expect.any(String)], values: [10] },
+      ],
+    });
+
+    // Refusals: from > to, period + range, non-date field, hidden field
+    expect(
+      await fail(client, 'count_records', {
+        tableId: target.tableId,
+        dates: { field: 'Due', from: '2026-02-01', to: '2026-01-01' },
+      }),
+    ).toMatchObject({ code: 'validation_failed', message: expect.stringContaining('from') });
+
+    expect(
+      await fail(client, 'find_records', {
+        tableId: target.tableId,
+        dates: { field: 'Due', period: 'today', from: '2026-01-01' },
+      }),
+    ).toMatchObject({ code: 'validation_failed' });
+
+    expect(
+      await fail(client, 'aggregate_records', {
+        tableId: target.tableId,
+        dates: { field: 'Count', period: 'today' },
+        measures: [{ fn: 'count' }],
+      }),
+    ).toMatchObject({ code: 'validation_failed', messageKey: 'data.dates.notDate' });
+
+    const original = AccessScope.prototype.visibleFields;
+    vi.spyOn(AccessScope.prototype, 'visibleFields').mockImplementation(function (
+      this: AccessScope,
+      tableId,
+      fields,
+    ) {
+      return original.call(this, tableId, fields).filter((f) => f.id !== hiddenField);
+    });
+    const hiddenById = await fail(client, 'count_records', {
+      tableId: target.tableId,
+      dates: { field: hiddenField, period: 'today' },
+    });
+    expect(hiddenById).toMatchObject({ messageKey: 'data.field.unknown' });
+    expect(JSON.stringify(hiddenById)).not.toContain('SecretDue');
+    const hiddenByName = await fail(client, 'count_records', {
+      tableId: target.tableId,
+      dates: { field: 'SecretDue', period: 'today' },
+    });
+    expect(hiddenByName).toMatchObject({ messageKey: 'data.field.unknown' });
+    expect(String(hiddenByName.params?.fields)).not.toContain('SecretDue');
+  } finally {
+    vi.useRealTimers();
+  }
+});

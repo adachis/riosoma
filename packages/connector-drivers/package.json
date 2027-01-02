@@ -1,6 +1,6 @@
 {
   "name": "@riosoma/connector-drivers",
-  "version": "0.96.2",
+  "version": "0.96.3",
   "private": true,
   "type": "module",
   "exports": {
@@ -22,7 +22,7 @@
   },
   "dependencies": {
     "@clickhouse/client": "1.26.0",
-    "@databricks/sql": "2.4.0",
+    "@databricks/sql": "3.2.0",
     "@google-cloud/bigquery": "9.7.2",
     "@riosoma/connectors": "workspace:*",
     "@riosoma/contracts": "workspace:*",

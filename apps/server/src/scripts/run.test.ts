@@ -396,6 +396,7 @@ describe('running a script from the panel', () => {
     const cases: Array<[string, string]> = [
       ['const a = []\nwhile (true) a.push(new ArrayBuffer(1024 * 1024))', 'automations.script.memory'],
       ['await import("node:fs")', 'automations.script.thrown'],
+      ['let a = 1\nfor (let i = 0; i < 100000; i++) a = [a]\nJSON.stringify(a)', 'automations.script.thrown'],
       ['await console.log("x".repeat(100000))', 'automations.script.logLimit'],
       ['for (let i = 0; i < 1001; i++) await sleep(0)', 'automations.script.bridgeLimit'],
       ['await fetch("https://127.0.0.1/")', 'automations.script.thrown'],

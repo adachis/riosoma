@@ -2,7 +2,7 @@
   "swagger": "2.0",
   "info": {
     "title": "Riosoma REST API",
-    "version": "0.96.2"
+    "version": "0.96.3"
   },
   "basePath": "/",
   "schemes": ["https"],
@@ -5111,6 +5111,18 @@
                         "default": "array",
                         "type": "string",
                         "enum": ["number", "text", "boolean", "date", "datetime", "array"]
+                      },
+                      "resultTimeZone": {
+                        "type": "string",
+                        "x-riosoma-union": [
+                          {
+                            "type": "string",
+                            "enum": ["client"]
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
                       }
                     },
                     "required": ["linkFieldId", "targetFieldId"]
@@ -11560,6 +11572,18 @@
                               "default": "array",
                               "type": "string",
                               "enum": ["number", "text", "boolean", "date", "datetime", "array"]
+                            },
+                            "resultTimeZone": {
+                              "type": "string",
+                              "x-riosoma-union": [
+                                {
+                                  "type": "string",
+                                  "enum": ["client"]
+                                },
+                                {
+                                  "type": "string"
+                                }
+                              ]
                             }
                           },
                           "required": ["linkFieldId", "targetFieldId", "resultType"],

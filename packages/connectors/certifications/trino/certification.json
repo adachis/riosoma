@@ -1,7 +1,7 @@
 {
   "connector": "trino",
-  "version": "0.96.2",
-  "date": "2026-12-26T18:06:01.298Z",
+  "version": "0.96.3",
+  "date": "2027-01-02T02:22:38.157Z",
   "serverVersionTested": "Trino 483",
   "capabilitiesPassed": [
     "describe",

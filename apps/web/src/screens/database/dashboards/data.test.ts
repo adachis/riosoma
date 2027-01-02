@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { newId, type DashboardData, type Tile } from '@riosoma/contracts';
+import { FieldSpec, newId, type DashboardData, type FieldMeta, type Tile } from '@riosoma/contracts';
 import { openDatabase } from '../../../data/session';
 import { FakeServer } from '../../../data/testing';
 import { relationalFixture } from '../../../data/testing/relational';
 import type { DatabaseSession } from '../../../data/types';
-import { DashboardDataStore, type TileState } from './data';
+import { DashboardDataStore, reachable, type TileState } from './data';
 
 const sessions: DatabaseSession[] = [];
 const stores: DashboardDataStore[] = [];
@@ -204,5 +204,144 @@ describe('the dashboard data store', () => {
     answer({ tiles: { tileSource1: { kind: 'number', value: 99, records: 99 } } });
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(ready(store.getSnapshot().get('tileSource1'))).toEqual({ kind: 'number', value: 3, records: 3 });
+  });
+
+  it('follows cross-table formulas and line items only in the direction data flows', async () => {
+    const server = new FakeServer();
+    const first = server.createDatabase(1);
+    const secondTableId = newId('table');
+    const secondPrimaryId = newId('field');
+    const secondDateId = newId('field');
+    const thirdTableId = newId('table');
+    const thirdPrimaryId = newId('field');
+    const fourthTableId = newId('table');
+    const fourthPrimaryId = newId('field');
+    const formulaId = newId('field');
+    const lineItemsId = newId('field');
+    const dashboardId = newId('dashboard');
+    const at = new Date(0).toISOString();
+
+    server.remote(first.databaseId, [
+      {
+        kind: 'table.create',
+        table: {
+          id: thirdTableId,
+          name: 'Third',
+          fields: [{ id: thirdPrimaryId, name: 'Name', type: 'text' }],
+          view: { id: newId('view'), name: 'Grid' },
+        },
+      },
+      {
+        kind: 'table.create',
+        table: {
+          id: fourthTableId,
+          name: 'Fourth',
+          fields: [{ id: fourthPrimaryId, name: 'Name', type: 'text' }],
+          view: { id: newId('view'), name: 'Grid' },
+        },
+      },
+      {
+        kind: 'table.create',
+        table: {
+          id: secondTableId,
+          name: 'Events',
+          fields: [
+            { id: secondPrimaryId, name: 'Name', type: 'text' },
+            {
+              id: secondDateId,
+              name: 'EventDate',
+              type: 'date',
+              options: { includeTime: true, timeZone: 'Asia/Tokyo' },
+            },
+            {
+              id: lineItemsId,
+              name: 'Items',
+              type: 'lineItems',
+              options: { linkedTableId: thirdTableId, columns: [] },
+            },
+          ],
+          view: { id: newId('view'), name: 'Grid' },
+        },
+      },
+      {
+        kind: 'field.create',
+        tableId: first.tableId,
+        field: {
+          id: formulaId,
+          name: 'CrossDay',
+          ...FieldSpec.parse({
+            type: 'formula',
+            options: {
+              expression: `XLOOKUP("x", ${secondTableId}[${secondPrimaryId}], ${secondTableId}[${secondDateId}])`,
+              resultType: 'datetime',
+            },
+          }),
+        },
+      },
+    ]);
+
+    const database = server.database(first.databaseId);
+    database.schema.dashboards = [
+      {
+        id: dashboardId,
+        databaseId: first.databaseId,
+        name: 'Board',
+        position: 0,
+        config: {
+          tiles: [
+            count('tileFirst01', first.tableId),
+            count('tileSecond1', secondTableId),
+            count('tileFourth1', fourthTableId),
+          ],
+        },
+        createdAt: at,
+        updatedAt: at,
+      },
+    ];
+
+    const session = await openDatabase(first.databaseId, server.deps());
+    sessions.push(session);
+    const schema = session.getSchema();
+    expect(reachable(schema, first.tableId)).toEqual(new Set([first.tableId, secondTableId, thirdTableId]));
+    expect(reachable(schema, secondTableId)).toEqual(new Set([secondTableId, thirdTableId]));
+    expect(reachable(schema, thirdTableId)).toEqual(new Set([thirdTableId]));
+
+    const store = new DashboardDataStore(session, dashboardId, 'UTC', 0);
+    stores.push(store);
+    store.start();
+    store.setTiles(schema.dashboardById.get(dashboardId)!.config.tiles);
+    const status = (id: string) => store.getSnapshot().get(id)?.status;
+    const requests = () =>
+      server.requests
+        .filter((request) => request.path.endsWith('/data'))
+        .map((request) => (request.options.body as { tileIds: string[] }).tileIds);
+    await vi.waitFor(() => expect(status('tileFirst01')).toBe('ready'));
+
+    // Changing a field option on Events refreshes tiles reading Events (First and Events), not Fourth.
+    const dateMeta = session.getSchema().fieldById.get(secondDateId)! as Extract<FieldMeta, { type: 'date' }>;
+    server.remoteChange(first.databaseId, {
+      kind: 'field.updated',
+      field: {
+        ...dateMeta,
+        updatedAt: new Date(Date.now() + 1000).toISOString(),
+        options: { ...dateMeta.options, timeZone: 'America/Los_Angeles' },
+      },
+      removedChoiceIds: [],
+    });
+    await vi.waitFor(() => expect(requests()).toHaveLength(2));
+    expect(requests()[1]).toEqual(['tileFirst01', 'tileSecond1']);
+
+    // Changing First does not refresh Events, because data flows from Events to First.
+    const firstText = session.getSchema().fieldById.get(first.textFieldId)! as Extract<
+      FieldMeta,
+      { type: 'text' }
+    >;
+    server.remoteChange(first.databaseId, {
+      kind: 'field.updated',
+      field: { ...firstText, updatedAt: new Date(Date.now() + 2000).toISOString(), name: 'Renamed' },
+      removedChoiceIds: [],
+    });
+    await vi.waitFor(() => expect(requests()).toHaveLength(3));
+    expect(requests()[2]).toEqual(['tileFirst01']);
   });
 });

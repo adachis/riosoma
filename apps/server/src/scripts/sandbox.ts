@@ -2,6 +2,7 @@ import { Worker } from 'node:worker_threads';
 import {
   ScriptClock,
   ScriptError,
+  serializeReaderAnswer,
   type PanelOutput,
   type ScriptHost,
   type ScriptLimits,
@@ -30,6 +31,8 @@ export type FromSandbox =
   | { type: 'call'; id: number; method: string; args: unknown[]; remainingMs: number }
   | { type: 'serialized-call'; id: number; method: string; args: string; remainingMs: number }
   | { type: 'log'; entry: ScriptLog }
+  /** An automation's script set its output, serialized here, and waits until the server has it */
+  | { type: 'value'; id: number; value: string }
   | { type: 'output'; output: PanelOutput }
   | {
       type: 'done';
@@ -122,8 +125,16 @@ export function runInSandbox(
       outcome();
       void worker.terminate();
     };
-    expire = () => end(() => reject(new ScriptError('automations.script.timeout')));
-    deadline = setTimeout(() => end(() => reject(new ScriptError('errors.internal'))), STARTUP_MS);
+    let set: string | undefined;
+    /** Fails a run whose thread can't say how it ended, with the output its script had set by then */
+    const lose = (messageKey: string) =>
+      end(() => {
+        const error = new ScriptError(messageKey);
+        if (set !== undefined) error.output = JSON.parse(set);
+        reject(error);
+      });
+    expire = () => lose('automations.script.timeout');
+    deadline = setTimeout(() => lose('errors.internal'), STARTUP_MS);
     const stop = () =>
       end(() =>
         reject(
@@ -142,6 +153,10 @@ export function runInSandbox(
           return;
         case 'log':
           events.log(message.entry);
+          return;
+        case 'value':
+          set = message.value;
+          send({ type: 'result', id: message.id });
           return;
         case 'output':
           events.output(message.output);
@@ -169,7 +184,11 @@ export function runInSandbox(
             .then(async () => {
               const args = JSON.parse(message.args) as unknown[];
               const value = await host.call(message.method, args, message.remainingMs);
-              send({ type: 'serialized-result', id: message.id, value: JSON.stringify(value ?? null) });
+              send({
+                type: 'serialized-result',
+                id: message.id,
+                value: serializeReaderAnswer(message.method, value),
+              });
             })
             .catch((error: unknown) =>
               send({
@@ -202,15 +221,9 @@ export function runInSandbox(
       }
     });
     worker.on('error', (error: Error & { code?: string }) =>
-      end(() =>
-        reject(
-          new ScriptError(
-            error.code === 'ERR_WORKER_OUT_OF_MEMORY' ? 'automations.script.memory' : 'errors.internal',
-          ),
-        ),
-      ),
+      lose(error.code === 'ERR_WORKER_OUT_OF_MEMORY' ? 'automations.script.memory' : 'errors.internal'),
     );
-    worker.on('exit', () => end(() => reject(new ScriptError('errors.internal'))));
+    worker.on('exit', () => lose('errors.internal'));
   });
   return {
     pause: (paused) => {

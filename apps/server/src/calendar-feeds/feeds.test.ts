@@ -637,3 +637,75 @@ it('labels source selections in calendar descriptions', async () => {
     'Source label: Calendar source label',
   );
 });
+
+it('serves events at year 1 and 9999-12-31 while omitting records whose local day falls outside', async () => {
+  const name = newId('field');
+  const start = newId('field');
+  const end = newId('field');
+  const { databaseId, tableId } = await newDatabase('Boundaries', [
+    { id: name, name: 'Name', type: 'text' },
+    { id: start, name: 'Start', type: 'date', options: { includeTime: true, timeZone: 'client' } },
+    { id: end, name: 'End', type: 'date', options: { includeTime: false } },
+  ]);
+  await run(databaseId, {
+    kind: 'record.create',
+    tableId,
+    records: [
+      {
+        id: newId('record'),
+        values: { [name]: 'Year 1', [start]: '0001-01-01T12:00:00.000Z', [end]: '0001-01-01' },
+      },
+      {
+        id: newId('record'),
+        values: { [name]: 'Pushed before 1', [start]: '0001-01-01T00:00:00.000Z', [end]: '0001-01-01' },
+      },
+      {
+        id: newId('record'),
+        values: { [name]: 'Year 9999', [start]: '9999-12-31T00:00:00.000Z', [end]: '9999-12-31' },
+      },
+      {
+        id: newId('record'),
+        values: { [name]: 'Pushed to 10000', [start]: '9999-12-31T23:59:59.999Z', [end]: '9999-12-31' },
+      },
+      {
+        id: newId('record'),
+        values: { [name]: 'Ordinary', [start]: '2026-06-15T12:00:00.000Z' },
+      },
+    ],
+  });
+  const viewId = newId('view');
+  await run(databaseId, {
+    kind: 'view.create',
+    view: {
+      id: viewId,
+      tableId,
+      name: 'Calendar',
+      type: 'calendar',
+      config: { calendar: { startFieldId: start, endFieldId: end } },
+    },
+  });
+  const east = await server.app.inject({
+    method: 'POST',
+    url: feedRoute(viewId),
+    headers: server.owner.headers,
+    payload: { timeZone: 'Pacific/Kiritimati' },
+  });
+  expect(east.statusCode, east.body).toBe(200);
+  const { calendar: kiritimati } = await document(east.json<CalendarFeedCreated>().path);
+  expect([...byName(kiritimati).keys()]).toEqual(['Year 1', 'Ordinary', 'Year 9999']);
+  expect(byName(kiritimati).get('Year 9999')).toMatchObject({
+    start: { date: '9999-12-31' },
+    end: null,
+  });
+
+  // In a zone west of UTC, 0001-01-01T00:00Z lands before year 1 and is left out.
+  const west = await server.app.inject({
+    method: 'POST',
+    url: feedRoute(viewId),
+    headers: server.owner.headers,
+    payload: { timeZone: 'America/Los_Angeles' },
+  });
+  expect(west.statusCode, west.body).toBe(200);
+  const { calendar: losAngeles } = await document(west.json<CalendarFeedCreated>().path);
+  expect([...byName(losAngeles).keys()]).toEqual(['Year 1', 'Ordinary', 'Year 9999', 'Pushed to 10000']);
+});

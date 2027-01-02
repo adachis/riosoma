@@ -57,6 +57,8 @@ import { liveDeps, liveRead, LiveReads, readsLive, visibleLive } from '../source
 
 const ViewParams = z.object({ viewId: ViewId });
 const RecordParams = z.object({ tableId: TableId, recordId: RecordId });
+/** The time zone a formula of dates is read in.  UTC when a caller names none. */
+const ReaderZone = RowsQuery.pick({ tz: true });
 const FieldParams = z.object({ fieldId: FieldId });
 const notFound = () => new AppError('not_found', 'errors.notFound');
 
@@ -243,6 +245,7 @@ export async function readRoutes(app: FastifyInstance): Promise<void> {
       z.object({
         q: z.string().max(100_000).default(''),
         limit: z.coerce.number().int().min(1).max(100).default(20),
+        ...ReaderZone.shape,
       }),
       request.query,
     );
@@ -259,7 +262,7 @@ export async function readRoutes(app: FastifyInstance): Promise<void> {
       .visibleFields(tableId, await loadFields(pool, schemas, [tableId]))
       .find((field) => field.id === table.primaryFieldId);
     if (!primary) throw notFound();
-    const name = displayExpr(primary);
+    const name = displayExpr({ ...primary, readContext: await snapshots.readContext(input.tz) });
     const result = await query<{ id: string; name: string }>(
       pool,
       sql`
@@ -285,10 +288,11 @@ export async function readRoutes(app: FastifyInstance): Promise<void> {
       .visibleFields(tableId, await loadFields(pool, schemas, [tableId]))
       .find((field) => field.id === table.primaryFieldId);
     if (!primary) throw notFound();
+    const read = { ...primary, readContext: await snapshots.readContext(input.timeZone) };
     const result = await query<{ id: string; name: string | null }>(
       pool,
       sql`
-      SELECT __id AS id, ${displayExpr(primary)} AS name FROM ${ident(schemas.data, tableId)}
+      SELECT __id AS id, ${displayExpr(read)} AS name FROM ${ident(schemas.data, tableId)}
       WHERE __id = ANY(${input.ids}::text[]) AND __deleted_at IS NULL AND NOT __source_gone
         AND (${scope.recordPredicate(tableId)})`,
     );
@@ -331,8 +335,10 @@ export async function readRoutes(app: FastifyInstance): Promise<void> {
     scope: AccessScope,
     tableId: string,
     recordId: string,
+    timeZone?: string,
   ): Promise<{ table: StoredTable; fields: StoredField[]; row: RowData }> {
     const { pool, schemas } = dataStore(ctx);
+    const context = await snapshots.readContext(timeZone);
     const table = await loadTable(pool, schemas, tableId);
     if (!table || table.trashed) throw notFound();
     await scope.require(table.databaseId, 'read');
@@ -354,7 +360,7 @@ export async function readRoutes(app: FastifyInstance): Promise<void> {
           allFields: fields,
           predicate: sql`TRUE`,
           access: scope.accessKey(tableId),
-          context: await snapshots.readContext(),
+          context,
           rules: scope.liveRules(tableId),
           scope,
         },
@@ -386,6 +392,7 @@ export async function readRoutes(app: FastifyInstance): Promise<void> {
       visible,
       [rid],
       scope.recordPredicate(tableId),
+      context,
     );
     if (!row) throw notFound();
     const rows = [row];
@@ -397,7 +404,8 @@ export async function readRoutes(app: FastifyInstance): Promise<void> {
     const { tableId, recordId } = parse(RecordParams, request.params);
     const { pool, schemas } = dataStore(ctx);
     const scope = new AccessScope(pool, schemas, requireActor(request));
-    const { fields, row } = await recordRead(scope, tableId, recordId);
+    const { tz } = parse(ReaderZone, request.query);
+    const { fields, row } = await recordRead(scope, tableId, recordId, tz);
     const attachments = await rowAttachments(pool, schemas.app, tableId, fields, [row]);
     return Object.keys(attachments).length ? { ...row, attachments } : row;
   });
@@ -410,7 +418,7 @@ export async function readRoutes(app: FastifyInstance): Promise<void> {
     const { pool, schemas } = dataStore(ctx);
     const actor = requireActor(request);
     const scope = new AccessScope(pool, schemas, actor);
-    const { table, fields, row } = await recordRead(scope, tableId, recordId);
+    const { table, fields, row } = await recordRead(scope, tableId, recordId, input.timeZone);
     const { bytes, title } = await recordWord({
       pool,
       schemas,

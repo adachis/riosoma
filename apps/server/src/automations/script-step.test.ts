@@ -171,6 +171,24 @@ describe('script steps and the server’s thread', () => {
     expect(stall).toBeLessThan(750);
   });
 
+  it('keeps the output a script set before its built-in operations outlast its time limit', async () => {
+    const source = `await output({ step: 1 })\nawait output({ step: 2 })\n${UNINTERRUPTIBLE}`;
+    const id = await automate(
+      server,
+      base.databaseId,
+      { trigger: { kind: 'webhook' }, steps: [scripted(source)] },
+      { enabled: false },
+    );
+    for (const [limits, messageKey] of [
+      [{ timeoutMs: 300 }, 'automations.script.timeout'],
+      [{ timeoutMs: 20_000, runMs: 300 }, 'automations.script.runTimeout'],
+    ] as const) {
+      const { run, body } = await withLimits(limits, () => testRun(server, id));
+      expect(run.state, body).toBe('failed');
+      expect(run.steps[0]).toMatchObject({ error: { messageKey }, output: { value: { step: 2 } } });
+    }
+  });
+
   it('gives all of a run’s script steps one time limit, so a loop can’t multiply a step’s', async () => {
     const id = await automate(
       server,

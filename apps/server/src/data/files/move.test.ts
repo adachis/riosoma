@@ -8,7 +8,7 @@ import { promisify } from 'node:util';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AttachmentMeta, newId } from '@riosoma/contracts';
-import { ident, query, sql } from '@riosoma/db';
+import { ident, query, sql, withTransaction } from '@riosoma/db';
 import { startTestPostgres, type TestPostgres } from '@riosoma/testkit';
 import { startServer, type ServerFixture } from '../../test/fixture.js';
 import { AZURITE_URL, GCS_URL, S3_URL, testAzure, testGcs, testS3 } from '../../test/stores.js';
@@ -164,15 +164,16 @@ describe.each(targets)('moving files from PostgreSQL to %s', (target) => {
     expect(leftover).toBe('ENOENT');
     expect(await chunkCount([files.text.id, files.image.id, `${files.image.id}_small`])).toBeGreaterThan(3);
 
-    // Only one move runs at a time.
-    const [one, two] = await Promise.allSettled([
-      moveFiles(server.pool, server.schemas.app, server.config, target),
-      moveFiles(server.pool, server.schemas.app, server.config, target),
-    ]);
-    expect([one.status, two.status].sort()).toEqual(['fulfilled', 'rejected']);
-    expect(one.status === 'rejected' ? one.reason : (two as PromiseRejectedResult).reason).toBeInstanceOf(
-      MoveRunning,
-    );
+    // Only one move runs at a time.  Locking the files keeps the first from finishing before the
+    // second has started.
+    const { moves } = await withTransaction(server.pool, async (db) => {
+      await query(db, sql`LOCK TABLE ${ident(server.schemas.app, 'files')} IN ACCESS EXCLUSIVE MODE`);
+      const moves = [1, 2].map(() => moveFiles(server.pool, server.schemas.app, server.config, target));
+      await expect(Promise.race(moves)).rejects.toBeInstanceOf(MoveRunning);
+      return { moves };
+    });
+    const ended = await Promise.allSettled(moves);
+    expect(ended.map((move) => move.status).sort()).toEqual(['fulfilled', 'rejected']);
 
     // Running again moves nothing new, and the damaged file fails the same way.
     const again = await moveFiles(server.pool, server.schemas.app, server.config, target);

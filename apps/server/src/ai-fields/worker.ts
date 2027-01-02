@@ -159,8 +159,11 @@ export class AiFieldWorker {
   async drain(now = new Date()): Promise<void> {
     for (;;) {
       const rows = await this.claim(SERVER_CONCURRENCY, now);
-      if (!rows.length) break;
       for (const row of rows) await this.run(row, now);
+      if (rows.length) continue;
+      // A pass on the timer may hold the runs that are left, which look queued until it has them.
+      if (!this.ticking) break;
+      await this.ticking.catch(() => undefined);
     }
     await Promise.allSettled(this.active);
   }

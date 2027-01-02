@@ -8,7 +8,7 @@ import {
 } from '@riosoma/contracts';
 import { ident, join, query, sql, type Queryable, type Sql } from '@riosoma/db';
 import type { DataSchemas } from './context.js';
-import { relationExpr } from './physical/relations.js';
+import { readThrough, relationExpr } from './physical/relations.js';
 import { columnRef } from './physical/columns.js';
 import { compileFilter } from './physical/filters.js';
 import { formulaExpression } from './physical/formulas.js';
@@ -22,7 +22,7 @@ const UTC_INSTANT = `YYYY-MM-DD"T"HH24:MI:SS.MS"Z"`;
 function bound(field: StoredField, fn: 'min' | 'max', expression?: Sql): Sql {
   if (isSparklineField(field)) {
     const source = field.sparklineSources?.[0];
-    const raw = expression ?? (source ? relationExpr(source.field) : columnRef(field));
+    const raw = expression ?? (source ? relationExpr(readThrough(field, source.field)) : columnRef(field));
     const list = field.type === 'json' ? sql`(${raw})::jsonb` : raw;
     const aggregate = fn === 'min' ? sql`min(point)` : sql`max(point)`;
     return sql`(${fn === 'min' ? sql`min` : sql`max`}((SELECT ${aggregate} FROM (SELECT CASE WHEN jsonb_typeof(item) = 'number'
@@ -58,7 +58,9 @@ export async function viewRanges(
   const visible = new Map(read.fields.map((field) => [field.id, field]));
   const fields = [...new Set(fieldIds)].flatMap((id) => {
     const field = visible.get(id);
-    return field && (isScaleField(field) || isBarField(field) || isSparklineField(field)) ? [field] : [];
+    return field && (isScaleField(field) || isBarField(field) || isSparklineField(field))
+      ? [{ ...field, readContext: read.context }]
+      : [];
   });
   if (!fields.length) return { ranges: [] };
   const fallback: StoredField[] = [];

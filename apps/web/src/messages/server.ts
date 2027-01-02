@@ -2715,6 +2715,39 @@ export const SERVER_MESSAGES: Record<string, MessageDescriptor> = {
     id: 'rio.aggregate.measureNeedsField',
     message: 'The {fn} measure needs a field to summarize.',
   }),
+  'data.dates.notDate': msg({
+    id: 'data.dates.notDate',
+    message: '{field} doesn’t hold dates.  Choose a date field.',
+  }),
+  'data.dates.several': msg({
+    id: 'data.dates.several',
+    message:
+      '{field} can hold several dates in one record.  Ask about one day, or only a start or an end, or use the date field in the linked table.',
+  }),
+  'data.dates.periodAndRange': msg({
+    id: 'data.dates.periodAndRange',
+    message: 'Choose a period or your own dates, not both.',
+  }),
+  'data.dates.missingRange': msg({
+    id: 'data.dates.missingRange',
+    message: 'Choose a period, a start date, or an end date.',
+  }),
+  'data.dates.daysRequired': msg({
+    id: 'data.dates.daysRequired',
+    message: 'Say how many days to include.',
+  }),
+  'data.dates.daysUnexpected': msg({
+    id: 'data.dates.daysUnexpected',
+    message: 'A number of days only goes with the last days.',
+  }),
+  'data.dates.invalidDate': msg({
+    id: 'data.dates.invalidDate',
+    message: 'Enter real dates as year, month, and day, such as 2026-04-30.',
+  }),
+  'data.dates.invertedRange': msg({
+    id: 'data.dates.invertedRange',
+    message: 'The start date is after the end date.',
+  }),
   'data.view.unknown': msg({
     id: 'data.view.unknown',
     message: 'No view named {view} is in this table.',

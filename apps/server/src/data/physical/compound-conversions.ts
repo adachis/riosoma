@@ -1,4 +1,4 @@
-import { isMultiCurrencyValue, multiCurrencyText } from '@riosoma/contracts';
+import { databaseTimeZone, isMultiCurrencyValue, multiCurrencyText } from '@riosoma/contracts';
 import {
   isDateRangeValue,
   isLocationValue,
@@ -136,8 +136,8 @@ export function rangeExpression(
     const text = sql`(${value} ->> ${key}::text)`;
     const instant = sql`(${value} ->> ${`${key}Instant`}::text)::boolean`;
     return field.options.includeTime
-      ? sql`CASE WHEN ${instant} THEN (${text})::timestamptz ELSE (${text})::timestamp AT TIME ZONE ${zone} END`
-      : sql`CASE WHEN ${instant} THEN ((${text})::timestamptz AT TIME ZONE ${zone})::date
+      ? sql`CASE WHEN ${instant} THEN (${text})::timestamptz ELSE (${text})::timestamp AT TIME ZONE ${databaseTimeZone(zone)} END`
+      : sql`CASE WHEN ${instant} THEN ((${text})::timestamptz AT TIME ZONE ${databaseTimeZone(zone)})::date
           ELSE (${text})::timestamp::date END`;
   };
   const range = field.options.includeTime ? sql`tstzrange` : sql`daterange`;

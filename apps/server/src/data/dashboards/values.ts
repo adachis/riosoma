@@ -1,9 +1,16 @@
-import { AppError, summaryKindsFor, type Choice, type SummaryKind, type TileValue } from '@riosoma/contracts';
+import {
+  AppError,
+  databaseTimeZone,
+  summaryKindsFor,
+  type Choice,
+  type SummaryKind,
+  type TileValue,
+} from '@riosoma/contracts';
 import { ident, sql, type Sql } from '@riosoma/db';
 import { columnRef } from '../physical/columns.js';
 import { compileFilter } from '../physical/filters.js';
 import { formulaExpression, formulaScalar } from '../physical/formulas.js';
-import { displayExpr, linkedSource } from '../physical/relations.js';
+import { displayExpr, linkedSource, readThrough } from '../physical/relations.js';
 import type { DataSchemas } from '../context.js';
 import type { ReadContext, StoredField } from '../types.js';
 
@@ -57,6 +64,7 @@ const zoneOf = (zone: string, v: ValueContext) => (zone === 'client' ? v.read.ti
 
 /** How a field's values read, or null when they can't be grouped or counted. */
 function describe(field: StoredField, v: ValueContext): Source | null {
+  field = { ...field, readContext: v.read };
   const one = (value: Sql) => ({ one: value });
   switch (field.type) {
     case 'changeLog':
@@ -127,7 +135,7 @@ function describe(field: StoredField, v: ValueContext): Source | null {
       if (!relation?.primary || !v.visible(relation.primary)) unavailable();
       return {
         type: 'record',
-        linked: { tableId: relation.linkedTableId, primary: relation.primary },
+        linked: { tableId: relation.linkedTableId, primary: readThrough(field, relation.primary) },
         groupable: true,
         read: { many: 'link', field },
       };
@@ -250,7 +258,9 @@ function bucketed(source: Source, value: Sql, bucket: DateBucket | null): Sql {
   if (source.type !== 'date' && source.type !== 'datetime') return value;
   if (!bucket) return value;
   const local =
-    source.type === 'date' ? sql`(${value})::timestamp` : sql`((${value}) AT TIME ZONE ${source.zone!})`;
+    source.type === 'date'
+      ? sql`(${value})::timestamp`
+      : sql`((${value}) AT TIME ZONE ${databaseTimeZone(source.zone!)})`;
   return bucket === 'day' ? sql`(${local})::date` : sql`date_trunc(${UNITS[bucket]}::text, ${local})::date`;
 }
 
@@ -385,7 +395,7 @@ export function dimension(
         value,
         cast: (keys) => sql`${keys}::text[]`,
         key: (group) => group,
-        label: (group) => sql`(SELECT ${displayExpr(linked.primary, 'named')}
+        label: (group) => sql`(SELECT ${displayExpr({ ...linked.primary, readContext: v.read }, 'named')}
           FROM ${ident(v.schemas.data, linked.tableId)} AS named WHERE named.__id = ${group})`,
         order: (_group, label) => natural(label),
         keyOf: (text) => text,

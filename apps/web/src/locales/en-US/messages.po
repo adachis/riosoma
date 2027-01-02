@@ -6691,6 +6691,46 @@ msgstr "Changed the theme a database shows everyone."
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/server.ts
+msgid "data.dates.daysRequired"
+msgstr "Say how many days to include."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "data.dates.daysUnexpected"
+msgstr "A number of days only goes with the last days."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "data.dates.invalidDate"
+msgstr "Enter real dates as year, month, and day, such as 2026-04-30."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "data.dates.invertedRange"
+msgstr "The start date is after the end date."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "data.dates.missingRange"
+msgstr "Choose a period, a start date, or an end date."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "data.dates.notDate"
+msgstr "{field} doesn’t hold dates.  Choose a date field."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "data.dates.periodAndRange"
+msgstr "Choose a period or your own dates, not both."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "data.dates.several"
+msgstr "{field} can hold several dates in one record.  Ask about one day, or only a start or an end, or use the date field in the linked table."
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
 msgid "data.field.buttonField"
 msgstr "The button’s link uses {name}, but there’s no field with that name in this table."
 

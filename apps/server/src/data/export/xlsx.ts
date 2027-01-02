@@ -371,6 +371,7 @@ async function write(output: PassThrough, source: ExportSource, order: ExportOrd
           entry.table.id,
           entry.fields,
           ids.slice(start, start + 500),
+          source.read.context,
         );
         const byId = new Map(rows.map((row) => [row.id, row]));
         const related = await relationContext({
@@ -381,6 +382,7 @@ async function write(output: PassThrough, source: ExportSource, order: ExportOrd
           fields: entry.fields,
           rows,
           names: true,
+          context: source.read.context,
         });
         const read = new Map(entry.fields.map((field) => [field.id, field]));
         for (const id of ids.slice(start, start + 500)) {

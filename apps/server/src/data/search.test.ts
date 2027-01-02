@@ -497,3 +497,69 @@ describe.skipIf(!process.env.RIOSOMA_PERF)('view search at a million records', (
     );
   }, 600_000);
 });
+
+it('finds the days and times that rollups of dates show', async () => {
+  const [databaseId, events, people, viewId] = [
+    newId('database'),
+    newId('table'),
+    newId('table'),
+    newId('view'),
+  ];
+  const [day, time, link, first, last] = Array.from({ length: 5 }, () => newId('field'));
+  const response = await server.app.inject({
+    method: 'POST',
+    url: '/api/databases',
+    headers: server.owner.headers,
+    payload: {
+      id: databaseId,
+      name: 'Rollups',
+      table: {
+        id: events,
+        name: 'Events',
+        fields: [
+          { id: newId('field'), name: 'Name', type: 'text' },
+          { id: day, name: 'Day', type: 'date' },
+          { id: time, name: 'Time', type: 'date', options: { includeTime: true, timeZone: 'UTC' } },
+        ],
+        view: { id: newId('view'), name: 'Grid' },
+      },
+    },
+  });
+  expect(response.statusCode, response.body).toBe(200);
+  const rollup = (id: string, name: string, targetFieldId: string, fn: string) => ({
+    kind: 'field.create',
+    tableId: people,
+    field: { id, name, type: 'rollup', options: { linkFieldId: link, targetFieldId, fn } },
+  });
+  const event = newId('record');
+  await send(databaseId, [
+    {
+      kind: 'table.create',
+      table: {
+        id: people,
+        name: 'People',
+        fields: [{ id: newId('field'), name: 'Name', type: 'text' }],
+        view: { id: viewId, name: 'Grid' },
+      },
+    },
+    {
+      kind: 'field.create',
+      tableId: people,
+      field: { id: link, name: 'Events', type: 'link', options: { linkedTableId: events } },
+    },
+    rollup(first!, 'First day', day!, 'earliest'),
+    rollup(last!, 'Last time', time!, 'latest'),
+    {
+      kind: 'record.create',
+      tableId: events,
+      records: [{ id: event, values: { [day!]: '2026-09-27', [time!]: '2026-10-15T14:30:00.000Z' } }],
+    },
+    {
+      kind: 'record.create',
+      tableId: people,
+      records: [{ id: newId('record'), values: { [link!]: [event] } }],
+    },
+  ]);
+  expect((await found(viewId, { query: 'Sep 27, 2026' })).fields).toEqual({ [first!]: 1 });
+  expect((await found(viewId, { query: 'Oct 15, 2026' })).fields).toEqual({ [last!]: 1 });
+});

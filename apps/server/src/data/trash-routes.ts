@@ -4,6 +4,7 @@ import {
   AppError,
   DatabaseId,
   RecordId,
+  RowsQuery,
   TableId,
   type DatabaseTrash,
   type TrashedDatabases,
@@ -129,7 +130,10 @@ export async function trashRoutes(app: FastifyInstance): Promise<void> {
 
   app.get('/api/tables/:tableId/trash/records', session, async (request): Promise<TrashedRecordsPage> => {
     const { tableId } = parse(z.object({ tableId: TableId }), request.params);
-    const input = parse(z.object({ cursor: z.string().max(1000).optional() }), request.query);
+    const input = parse(
+      z.object({ cursor: z.string().max(1000).optional(), ...RowsQuery.pick({ tz: true }).shape }),
+      request.query,
+    );
     let cursor: z.infer<typeof Cursor> | undefined;
     if (input.cursor) {
       try {
@@ -150,6 +154,7 @@ export async function trashRoutes(app: FastifyInstance): Promise<void> {
       const primary = scope
         .visibleFields(tableId, await loadFields(db, schemas, [tableId]))
         .find((f) => f.id === table.primaryFieldId);
+      const readContext = { now: new Date(), timeZone: input.tz ?? 'UTC' };
       const result = await query<{
         id: string;
         name: string;
@@ -158,7 +163,7 @@ export async function trashRoutes(app: FastifyInstance): Promise<void> {
         trashed_by: string | null;
       }>(
         db,
-        sql`SELECT __id AS id, ${primary ? displayExpr(primary) : sql`__id`} AS name,
+        sql`SELECT __id AS id, ${primary ? displayExpr({ ...primary, readContext }) : sql`__id`} AS name,
           to_char(__deleted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS at, __deleted_at AS trashed_at, __trashed_by AS trashed_by
           FROM ${ident(schemas.data, tableId)} WHERE __deleted_at IS NOT NULL AND (${cutoff}::timestamptz IS NULL OR __deleted_at >= ${cutoff})
           AND (${scope.recordPredicate(tableId)})

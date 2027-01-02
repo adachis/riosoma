@@ -1,10 +1,10 @@
-import type { Sort } from '@riosoma/contracts';
+import { AppError, type Sort } from '@riosoma/contracts';
 import { ident, join, keyword, sql, type Sql } from '@riosoma/db';
 import type { ReadContext, StoredField } from '../types.js';
 import { linkNamesExpr, resultType } from './relations.js';
 import { attachmentNames } from '../files/expressions.js';
 import { columnRef, SYSTEM } from './columns.js';
-import { formulaScalar } from './formulas.js';
+import { formulaExpression, formulaScalar } from './formulas.js';
 
 export function sortExpression(
   field: StoredField,
@@ -14,7 +14,13 @@ export function sortExpression(
 ): Sql {
   if (field.type === 'changeLog') return sql`NULL::text`;
   field = { ...field, readContext: ctx };
-  const col = field.type === 'formula' ? formulaScalar(field, undefined, ctx) : columnRef(field);
+  const type = resultType(field);
+  let col: Sql;
+  if (field.type === 'formula' && type === 'array') {
+    const expression = formulaExpression(field, undefined, ctx);
+    if (!expression) throw new AppError('validation_failed', 'data.formula.notSortable');
+    col = expression;
+  } else col = field.type === 'formula' ? formulaScalar(field, undefined, ctx) : columnRef(field);
   const text = (value: Sql) =>
     ctx.natural
       ? sql`NULLIF(${value}, '') COLLATE ${ident(dataSchema, 'rio_natural')}`
@@ -26,7 +32,6 @@ export function sortExpression(
     field.type === 'count' ||
     field.type === 'formula'
   ) {
-    const type = resultType(field);
     const value = field.type === 'lookup' || type === 'array' ? sql`(${col} ->> 0)` : col;
     if (type === 'number') return sql`(${value})::numeric`;
     if (type === 'boolean') return sql`(${value})::boolean`;

@@ -11,6 +11,7 @@ import {
   type RowsPage,
 } from '@riosoma/contracts';
 import { api } from '../../../api';
+import { readerTimeZone } from '../../../data/time-zone';
 
 /**
  * Reading every record of a view for a printout, a page at a time, in the order the view shows.
@@ -158,7 +159,7 @@ export async function recordNames(
       requests.push(
         api<RecordNames>(`/api/tables/${encodeURIComponent(tableId)}/records/names`, {
           method: 'POST',
-          body: { ids: ids.slice(start, start + NAMES_PER_REQUEST) },
+          body: { ids: ids.slice(start, start + NAMES_PER_REQUEST), timeZone: readerTimeZone() },
           signal,
         }).then((names) => {
           for (const [id, name] of Object.entries(names)) result.linked.set(id, name);

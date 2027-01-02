@@ -36,6 +36,7 @@ export async function linkLimitPredicate(
   for (const condition of relationalConditions(filter)) {
     const targetField = byId.get(condition.fieldId);
     if (!targetField || targetField.tableId !== field.options.linkedTableId) return sql`FALSE`;
+    if (targetField.type === 'formula' && !targetField.options.sortable) return sql`FALSE`;
     if (condition.currentFieldId) {
       const own = byId.get(condition.currentFieldId);
       if (

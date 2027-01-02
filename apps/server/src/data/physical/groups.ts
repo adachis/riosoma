@@ -1,9 +1,9 @@
-import type { GridGroup } from '@riosoma/contracts';
+import { databaseTimeZone, type GridGroup } from '@riosoma/contracts';
 import { ident, join, keyword, sql, type Sql } from '@riosoma/db';
 import type { ReadContext, StoredField } from '../types.js';
 import { columnRef, selectExpr } from './columns.js';
 import { formulaExpression, formulaScalar } from './formulas.js';
-import { displayExpr, resultType } from './relations.js';
+import { displayExpr, fixedTimeZone, readThrough, resultType } from './relations.js';
 
 /** One key per record, including the complete combination in a multiple-value field. */
 export function groupExpression(
@@ -13,6 +13,7 @@ export function groupExpression(
   computed?: ReadonlyMap<string, Sql>,
 ): Sql {
   if (!field || field.type === 'changeLog') return sql`NULL::text`;
+  field = { ...field, readContext: ctx };
   const type = resultType(field);
   const evaluated = computed?.get(field.id);
   const col = evaluated
@@ -25,21 +26,13 @@ export function groupExpression(
         : formulaScalar(field, undefined, ctx)
       : columnRef(field);
   if (type === 'date' || type === 'datetime') {
-    let dated: StoredField = field;
-    const seen = new Set<string>();
-    while (dated.type === 'lookup' && dated.relation?.target && !seen.has(dated.id)) {
-      seen.add(dated.id);
-      dated = dated.relation.target;
-    }
-    const zone =
-      'timeZone' in dated.options && dated.options.timeZone !== 'client'
-        ? dated.options.timeZone
-        : ctx.timeZone;
+    const fixed = fixedTimeZone(field);
+    const zone = fixed === 'client' ? ctx.timeZone : fixed;
     const bucket = (value: Sql) => {
       const day =
         type === 'date'
           ? sql`(${value})::date::timestamp`
-          : sql`((${value})::timestamptz AT TIME ZONE ${zone})`;
+          : sql`((${value})::timestamptz AT TIME ZONE ${databaseTimeZone(zone)})`;
       return sql`to_char(date_trunc(${group.dateGranularity ?? 'day'}, ${day}), 'YYYY-MM-DD')`;
     };
     if (field.type === 'lookup')
@@ -101,7 +94,7 @@ export function groupOrder(
     );
   if (field?.type === 'link' && field.relation?.primary) {
     const relation = field.relation;
-    const name = displayExpr(relation.primary!, 'group_name');
+    const name = displayExpr(readThrough(field, relation.primary!), 'group_name');
     return ordered(sql`(SELECT array_agg(${name} ORDER BY ${name} COLLATE "C")
       FROM ${ident(relation.dataSchema, relation.linkedTableId)} group_name
       WHERE group_name.__id IN (SELECT jsonb_array_elements_text(${value})))`);
@@ -118,14 +111,11 @@ export function compileGroupOrder(
 ): Sql {
   if (!groups.length) return sql``;
   return sql`${join(
-    groups.map((group) =>
-      groupOrder(
-        groupExpression(fields.get(group.fieldId), group, ctx, computed),
-        fields.get(group.fieldId),
-        group.direction,
-        appSchema,
-      ),
-    ),
+    groups.map((group) => {
+      const stored = fields.get(group.fieldId);
+      const field = stored && { ...stored, readContext: ctx };
+      return groupOrder(groupExpression(field, group, ctx, computed), field, group.direction, appSchema);
+    }),
     ', ',
   )}, `;
 }

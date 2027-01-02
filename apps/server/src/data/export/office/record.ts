@@ -90,6 +90,7 @@ export async function recordWord(options: RecordDocumentOptions): Promise<{ byte
     fields,
     rows: [row],
     names: true,
+    context: { now: options.now, timeZone: options.timeZone },
   });
   const context: FormatContext = { locale, timeZone: options.timeZone, ...relations };
   const byId = new Map(fields.map((field) => [field.id, field]));

@@ -304,7 +304,8 @@ describe('database routes and commands', () => {
       server.pool,
       sql`SELECT data_version FROM ${ident(server.schemas.app, 'tables')} WHERE id = ${tableId}`,
     );
-    expect(Number(version.rows[0]!.data_version)).toBe(5);
+    // One of the commands gives a field new options, which can change any order that was saved.
+    expect(Number(version.rows[0]!.data_version)).toBe(6);
   });
 
   it.each(['owner', 'creator', 'editor', 'commenter', 'reader'] as const)(

@@ -162,7 +162,9 @@ function only(component: Component, name: string, required: boolean): Property |
 }
 
 function validDate(year: number, month: number, day: number): boolean {
-  const date = new Date(Date.UTC(year, month - 1, day));
+  if (year < 1 || year > 9999) return false;
+  const date = new Date(Date.UTC(2000, 0, 1));
+  date.setUTCFullYear(year, month - 1, day);
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
@@ -179,7 +181,9 @@ function utcInstant(value: string, what: string): Date {
   ];
   if (!validDate(year, month, day) || hour > 23 || minute > 59 || second > 60)
     fail(`${what} isn't a real moment: ${value}`);
-  return new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+  const date = new Date(Date.UTC(2000, 0, 1, hour, minute, second));
+  date.setUTCFullYear(year, month - 1, day);
+  return date;
 }
 
 function time(property: Property): ParsedTime {

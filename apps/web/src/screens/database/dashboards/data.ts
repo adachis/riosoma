@@ -55,19 +55,27 @@ export function dataKey(tile: DataTile): string {
   }
 }
 
+/** A table a saved formula reads directly.  Named functions read only what a formula hands them. */
+const TABLE_REFERENCE = /(?<![0-9A-Za-z])(tbl[0-9A-Za-z]{14})\[/g;
+
 /**
- * The tables a table's tiles read: the table itself and every table its links reach, since
- * lookups, rollups, and counts show values from those.
+ * The tables a table's tiles read: the table itself and every table reached through links, line
+ * items, and cross-table formulas, in the direction data flows.
  */
 export function reachable(schema: SchemaState, tableId: string): Set<string> {
   const tables = new Set([tableId]);
   const next = [tableId];
+  const visit = (target: string) => {
+    if (tables.has(target)) return;
+    tables.add(target);
+    next.push(target);
+  };
   for (let id = next.pop(); id !== undefined; id = next.pop())
-    for (const field of schema.fields.get(id) ?? [])
-      if (field.type === 'link' && !tables.has(field.options.linkedTableId)) {
-        tables.add(field.options.linkedTableId);
-        next.push(field.options.linkedTableId);
-      }
+    for (const field of schema.fields.get(id) ?? []) {
+      if (field.type === 'link' || field.type === 'lineItems') visit(field.options.linkedTableId);
+      else if (field.type === 'formula')
+        for (const [, target] of field.options.expression.matchAll(TABLE_REFERENCE)) visit(target!);
+    }
   return tables;
 }
 

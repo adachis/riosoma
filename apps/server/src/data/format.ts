@@ -27,7 +27,7 @@ import type { DataSchemas } from './context.js';
 import { attachmentMeta, loadFiles, rowAttachments } from './files/metadata.js';
 import { loadCollaborators } from './metadata.js';
 import { displayExpr } from './physical/relations.js';
-import type { StoredField, StoredTable } from './types.js';
+import type { ReadContext, StoredField, StoredTable } from './types.js';
 import { formatMessage } from '../reports/messages.js';
 
 /**
@@ -363,6 +363,8 @@ export interface RelationLookup {
   rows: readonly RowData[];
   /** Linked records are only named when cells are shown as text; JSON cells keep their IDs. */
   names: boolean;
+  /** When and in which time zone the rows were read, so a linked record's name agrees with them */
+  context: Pick<ReadContext, 'now' | 'timeZone'>;
 }
 
 /**
@@ -373,7 +375,7 @@ export interface RelationLookup {
 export async function relationContext(
   lookup: RelationLookup,
 ): Promise<Pick<FormatContext, 'people' | 'files' | 'linked' | 'fields' | 'selectChoices'>> {
-  const { db, schemas, table, scope, fields, rows, names } = lookup;
+  const { db, schemas, table, scope, fields, rows, names, context } = lookup;
   const people = await loadCollaborators(db, schemas, table.orgId, scope);
   const attached = await rowAttachments(db, schemas.app, table.id, fields, rows);
   const linked = new Map<string, string>();
@@ -421,7 +423,7 @@ export async function relationContext(
     if (!scope.visibleFields(relation.linkedTableId, [primary]).length) continue;
     const found = await query<{ id: string; name: string }>(
       db,
-      sql`SELECT __id AS id, ${displayExpr(primary)} AS name
+      sql`SELECT __id AS id, ${displayExpr({ ...primary, readContext: context })} AS name
         FROM ${ident(schemas.data, relation.linkedTableId)} WHERE __id = ANY(${ids}::text[])
         AND __deleted_at IS NULL AND (${scope.recordPredicate(relation.linkedTableId)})`,
     );

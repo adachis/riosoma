@@ -113,9 +113,9 @@ const descriptions: Record<keyof typeof schemas, string> = {
   get_schema:
     "Read the routine's database: its tables, the fields you can see with their types and options, and its views.",
   find_records:
-    'Find at most 50 visible records. Narrow them with `where` conditions (a field name or ID, an operator, and a value; select values may be choice names) matched all or any, a view, and sorts.',
+    'Find at most 50 visible records. Narrow them with `where` conditions (a field name or ID, an operator, and a value; select values may be choice names) matched all or any, a period or range of a date field with `dates`, a view, and sorts.',
   count_records:
-    'Count all visible records matching `where` conditions (a field name or ID, an operator, and a value; select values may be choice names) and an optional view.',
+    'Count all visible records matching `where` conditions (a field name or ID, an operator, and a value; select values may be choice names), a period or range of a date field with `dates`, and an optional view.',
   propose_changes:
     "Propose record changes (create, update, trash, or restore) with a summary and steps in the routine's language, only in the tables the routine's plan says it changes. A routine never changes anything on its own: every proposal waits for the owner's approval and is made only if they approve it, so put everything you want changed into as few proposals as you can. Each command has only kind and tableId, plus records (for create, each with only values; for update, each with only id and values) or recordIds (for trash and restore), and anything else, such as a form, is refused. Values are keyed by field ID, and a value a record already holds is left out. A proposal names at most 100 records in a command and 200 in all, and a run may call this five times, refused calls included. Routines change records only, never fields, tables, or views, and never write a signature field, which is refused.",
   send_email:
@@ -231,7 +231,16 @@ export class RoutineTools {
     const { email: _email, name: _name, ...actor } = run.owner;
     this.actor = { ...actor, routine: { id: run.routine.id, runId: run.runId } };
     const request = { actor: this.actor } as unknown as FastifyRequest;
-    this.rio = new RioTools(run.app, request, '', undefined, run.autonomy, { readOnly: true });
+    this.rio = new RioTools(
+      run.app,
+      request,
+      '',
+      undefined,
+      run.autonomy,
+      { readOnly: true },
+      undefined,
+      run.routine.timeZone,
+    );
     for (const address of addressesIn(run.routine.instructions)) this.written.add(address);
   }
 

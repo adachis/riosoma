@@ -99,6 +99,7 @@ export async function linkChoices(
       fields.filter((field) => field.tableId === target.id),
     ),
   );
+  const readContext = { now: new Date(), timeZone: input.timeZone ?? 'UTC' };
   const primary = visible.find((field) => field.id === target.primaryFieldId);
   if (!primary) throw missing();
   let draft = new Map<string, CellValue>();
@@ -142,6 +143,8 @@ export async function linkChoices(
     ${input.recordId ? sql`saved` : sql`NULL::${ident(schemas.data, source.id)}`},
     ${overlay.length ? sql`(SELECT jsonb_object_agg(inputs.name, inputs.value) FROM (VALUES ${join(overlay, ', ')}) inputs(name, value))` : sql`'{}'::jsonb`}) source`;
   const currentFields = draftFields(ownFields, draft);
+  // Saving a link checks its limit again, for no one in particular, so days here are UTC's too.
+  // In the reader's time zone, this would offer records the save refuses.
   const predicate = await linkLimitPredicate(db, schemas, link, fields, 'target', (field) =>
     columnRef(currentFields.get(field.id) ?? field, 'source'),
   );
@@ -151,12 +154,12 @@ export async function linkChoices(
       const field = visible.find((field) => field.id === id);
       return field ? [field] : [];
     }),
-  ];
+  ].map((field) => ({ ...field, readContext }));
   const limit = input.limit ?? 100;
   const names = await query<{ id: string; name: string }>(
     db,
     sql`
-    SELECT target.__id AS id, ${displayExpr(primary, 'target')} AS name
+    SELECT target.__id AS id, ${displayExpr({ ...primary, readContext }, 'target')} AS name
     FROM ${ident(schemas.data, target.id)} target
     ${input.recordId ? sql`CROSS JOIN ${ident(schemas.data, source.id)} saved` : sql``}
     ${currentSource}
@@ -176,6 +179,7 @@ export async function linkChoices(
     target.id,
     visible,
     page.map((row) => row.id),
+    readContext,
   );
   const byId = new Map(rows.map((row) => [row.id, row]));
   return {

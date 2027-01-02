@@ -813,7 +813,7 @@ export class RunExecution {
       if (!this.scope.visibleFields(relation.linkedTableId, [relation.primary]).length) continue;
       const names = await query<{ id: string; name: string }>(
         this.pool,
-        sql`SELECT __id AS id, ${displayExpr(relation.primary)} AS name
+        sql`SELECT __id AS id, ${displayExpr({ ...relation.primary, readContext: { now: this.now, timeZone: this.timeZone } })} AS name
         FROM ${ident(this.schemas.data, relation.linkedTableId)} WHERE __id = ANY(${ids}::text[])
         AND __deleted_at IS NULL AND (${this.scope.recordPredicate(relation.linkedTableId)})`,
       );

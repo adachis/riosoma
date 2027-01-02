@@ -1,7 +1,7 @@
 {
   "connector": "elasticsearch",
-  "version": "0.96.2",
-  "date": "2026-12-26T18:32:35.652Z",
+  "version": "0.96.3",
+  "date": "2027-01-02T02:32:01.379Z",
   "serverVersionTested": "elasticsearch 8.19.22",
   "capabilitiesPassed": [
     "describe",

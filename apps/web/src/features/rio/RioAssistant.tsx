@@ -428,6 +428,7 @@ export function RioAssistantView({
           tier: effectiveTier,
           autonomy: status.data?.autonomy,
           locale: i18n.locale,
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
         },
         controller.signal,
         (event) => {

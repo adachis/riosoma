@@ -21,6 +21,10 @@ export async function gridGroups(
   const config = read.view.config;
   if (read.view.type !== 'grid' || !config.groups.length) return [];
   const fields = new Map(read.fields.map((field) => [field.id, field]));
+  const timed = (id: string) => {
+    const field = fields.get(id);
+    return field && { ...field, readContext: read.context };
+  };
   const s: TileRecords = {
     table: read.table,
     view: read.view,
@@ -60,7 +64,7 @@ export async function gridGroups(
     );
     const keys = expressions.map((expr, index) => sql`${expr} AS ${ident(`g${index}`)}`);
     const order = levels.map((group, index) =>
-      groupOrder(sql`${ident(`g${index}`)}`, fields.get(group.fieldId), group.direction, schemas.app),
+      groupOrder(sql`${ident(`g${index}`)}`, timed(group.fieldId), group.direction, schemas.app),
     );
     const select = (parts: typeof columns, withJoin = false) =>
       query<Record<string, unknown>>(

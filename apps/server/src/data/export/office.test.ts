@@ -890,6 +890,43 @@ describe('a record as a Word document', () => {
     ).toHaveLength(1);
   });
 
+  it('reads its formulas in the time zone of whoever downloads it', async () => {
+    const [databaseId, tableId, recordId] = [newId('database'), newId('table'), newId('record')];
+    const [name, start, hour] = [newId('field'), newId('field'), newId('field')];
+    const created = await call(server.owner, 'POST', '/api/databases', {
+      id: databaseId,
+      name: 'Hours',
+      table: {
+        id: tableId,
+        name: 'Events',
+        fields: [
+          { id: name, name: 'Name', type: 'text' },
+          { id: start, name: 'Start', type: 'date', options: { includeTime: true, timeZone: 'client' } },
+          {
+            id: hour,
+            name: 'Hour',
+            type: 'formula',
+            options: { expression: `HOUR({${start}}) + 7000`, timeZone: 'client' },
+          },
+        ],
+        view: { id: newId('view'), name: 'Grid' },
+      },
+    });
+    expect(created.statusCode, created.body).toBeLessThan(300);
+    await run(databaseId, {
+      kind: 'record.create',
+      tableId,
+      records: [{ id: recordId, values: { [name]: 'Call', [start]: '2026-06-02T02:00:00Z' } }],
+    });
+    for (const [timeZone, written] of [
+      ['America/Los_Angeles', '7019'],
+      ['UTC', '7002'],
+    ] as const) {
+      const files = await file(await call(server.owner, 'GET', recordUrl(tableId, recordId, { timeZone })));
+      expect(xml(files, 'word/document.xml').replace(/,/g, '')).toContain(written);
+    }
+  });
+
   it('refuses a record the person can’t see and a format it doesn’t make', async () => {
     const { tableId, ids } = portfolio;
     const stranger = await server.addMember({ name: 'Rae Stranger' });

@@ -59,6 +59,7 @@ async function aboutLines(source: ExportSource, held: HeldRecords, now: Date): P
     source.scope,
     read.view.config.filter,
     fields,
+    read.context,
   );
   // A filter can name someone no record holds, while the reader's directory visibility still applies.
   const people = await loadCollaborators(source.pool, source.schemas, read.table.orgId, source.scope);

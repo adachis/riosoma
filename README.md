@@ -82,11 +82,11 @@ See [sharing](docs/modules/databases/sharing/en-US.md) and [administration](docs
 
 v0.96 is a feature-complete preview before 1.0, and behavior may still change as people try it and report problems.  It is English only for now.  Translation catalogs are present, but translations are incomplete.
 
-Use the [changelog](CHANGELOG.md) to see what 0.96.2 contains, and read the [upgrade guide](docs/install/upgrades.md) before changing versions.
+Use the [changelog](CHANGELOG.md) to see what 0.96.3 contains, and read the [upgrade guide](docs/install/upgrades.md) before changing versions.
 
 ## Install and learn
 
-Riosoma needs PostgreSQL 14 or newer.  A source build also needs Node 24 or newer, pnpm 11.22, and about 4 GB of memory for the build.  Plan storage and backups around your records and attachments.
+Riosoma needs PostgreSQL 14 or newer.  A source build also needs Node 24.22.1 or newer, pnpm 11.22, and about 4 GB of memory for the build.  Plan storage and backups around your records and attachments.
 
 - [All install guides](docs/install/README.md), including [Docker Compose](docs/install/docker-compose.md), [Kubernetes](docs/install/kubernetes.md), and [running from source](docs/install/from-source.md)
 - [Getting started](docs/modules/getting-started/welcome/en-US.md) and the [in-app help topics](docs/modules/)

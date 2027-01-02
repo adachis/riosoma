@@ -15,7 +15,7 @@ import {
 } from '@riosoma/contracts';
 import { ident, query, sql } from '@riosoma/db';
 import { loadField, loadTable, loadFields, loadTables, loadView } from '../metadata.js';
-import { resultType, rollupType } from '../physical/relations.js';
+import { lookupResult, resultType, rollupType } from '../physical/relations.js';
 import type { StoredField } from '../types.js';
 import {
   field,
@@ -119,8 +119,7 @@ export async function computedSpec(
   // and so does an AI field whose prompt reads it.
   const loop = readsBack([target], id, await loadFields(c.db, c.schemas, [tableId]));
   if (loop) invalid(loop === 'aiField' ? 'aiFields.loop' : 'formula.field.circular');
-  if (spec.type === 'lookup')
-    return { ...spec, options: { ...spec.options, resultType: resultType(target) } };
+  if (spec.type === 'lookup') return { ...spec, options: { ...spec.options, ...lookupResult(target) } };
   const type = resultType(target);
   if (
     (['sum', 'average'].includes(spec.options.fn) && type !== 'number') ||

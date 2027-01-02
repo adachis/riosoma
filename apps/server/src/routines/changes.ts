@@ -557,7 +557,16 @@ export async function describeChanges(
         live.filter((field) => field.tableId === table.id),
       ),
     );
-    const names = await relationContext({ db, schemas, table, scope, fields: visible, rows, names: true });
+    const names = await relationContext({
+      db,
+      schemas,
+      table,
+      scope,
+      fields: visible,
+      rows,
+      names: true,
+      context: { now: new Date(), timeZone },
+    });
     const context = { locale, timeZone, ...names };
     const labelText = (name: string): string => {
       // Quotes keep a name's delimiters from posing as another entry or its identity.
@@ -686,7 +695,7 @@ export async function describeChanges(
       visible,
       ids.flatMap((id) => (rids.has(id) ? [rids.get(id)!] : [])),
       scope.recordPredicate(table.id),
-      { now: new Date(), timeZone: 'UTC' },
+      { now: new Date(), timeZone },
       trashed,
     );
     return new Map(rows.flatMap((row) => (row ? [[row.id, row] as const] : [])));

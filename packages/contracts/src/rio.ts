@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isTimeZone } from './data/fields.js';
 import type { DatabaseSchema } from './data/schema.js';
 import type { DashboardData, TileData } from './data/dashboards.js';
 import type { ViewAggregate } from './data/aggregates.js';
@@ -227,6 +228,8 @@ export const RioAsk = z.object({
   autonomy: Autonomy.optional(),
   /** The reply's language, as a BCP 47 tag */
   locale: z.string().min(2).max(35),
+  /** The viewer's IANA time zone.  One this server doesn't know counts as none, so Rio still answers. */
+  timeZone: z.string().max(64).refine(isTimeZone).optional().catch(undefined),
 });
 export type RioAsk = z.infer<typeof RioAsk>;
 

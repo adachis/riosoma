@@ -1,6 +1,7 @@
 import { compileRecords } from './records-sql.js';
 import { readsRecords } from './resolve.js';
 import { RECORD_FUNCTIONS } from './records.js';
+import { databaseTimeZone } from '@riosoma/contracts';
 import { ident, join, sql, type Sql } from '@riosoma/db';
 import { check, sameType, singleReads } from './check.js';
 import {
@@ -12,7 +13,7 @@ import {
   type FormulaField,
   type FormulaType,
 } from './ast.js';
-import { dateUnit, today } from './dates.js';
+import { dateUnit, FIRST_MOMENT, LAST_MOMENT, today } from './dates.js';
 import { lowerSql, upperSql } from './casing.js';
 
 export interface SqlContext extends EvaluationContext {
@@ -220,7 +221,7 @@ function text(a: Expression): Sql | null {
     case 'date':
       return sql`COALESCE(to_char(${a.value}, ${'YYYY-MM-DD'}), ${''}::text)`;
     case 'datetime':
-      return sql`COALESCE(to_char(${a.value} AT TIME ZONE ${'UTC'}, ${'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'}), ${''}::text)`;
+      return sql`COALESCE(to_char(${a.value} AT TIME ZONE ${databaseTimeZone('UTC')}, ${'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'}), ${''}::text)`;
     // Lists join their items in JavaScript.
     default:
       return null;
@@ -241,6 +242,25 @@ function charactersBefore(value: Sql, units: Sql): Sql {
   const laid = sql`regexp_replace(regexp_replace(${value} COLLATE "C", ${`[^${ASTRAL}]`}, ${'x'}, ${'g'}), ${`[${ASTRAL}]`}, ${'xy'}, ${'g'})`;
   return sql`char_length(replace(left(${laid}, ${units}), ${'y'}, ${''}))`;
 }
+/**
+ * The moment a wall time names.  Of two moments with the same wall time, when clocks go back, it is
+ * the first, as it is in JavaScript.  PostgreSQL's own conversion is the second.
+ */
+function momentOf(wall: Sql, timeZone: string): Sql {
+  const zone = databaseTimeZone(timeZone);
+  if (zone === 'UTC') return sql`${wall} AT TIME ZONE ${zone}`;
+  return sql`(SELECT CASE WHEN first.moment AT TIME ZONE ${zone} = first.wall
+      THEN LEAST(first.moment, first.later) ELSE first.later END
+    FROM (SELECT later.*, (later.wall - (later.before AT TIME ZONE ${zone} - later.before AT TIME ZONE ${'UTC'}))
+        AT TIME ZONE ${'UTC'} AS moment
+      FROM (SELECT walls.wall, walls.wall AT TIME ZONE ${zone} AS later,
+          walls.wall AT TIME ZONE ${zone} - ${'24 hours'}::interval AS before
+        FROM (SELECT ${wall} AS wall) AS walls) AS later) AS first)`;
+}
+/** The year of a wall time.  The one before 1 is 0, as it is in JavaScript, where PostgreSQL has 1 BC. */
+function yearOf(wall: Sql): Sql {
+  return sql`(extract(year FROM ${wall}) + CASE WHEN extract(year FROM ${wall}) < 0 THEN 1 ELSE 0 END)`;
+}
 function compare(a: Expression, b: Expression, op: string, context: SqlContext): Sql | null {
   if (typeof a.type === 'object' || typeof b.type === 'object') return null;
   const av =
@@ -249,8 +269,8 @@ function compare(a: Expression, b: Expression, op: string, context: SqlContext):
     b.type === 'blank' ? castNull(a.type) : b.type === 'boolean' && a.type === 'number' ? number(b) : b.value;
   const datePair =
     (a.type === 'date' || a.type === 'datetime') && (b.type === 'date' || b.type === 'datetime');
-  const left = datePair && a.type === 'date' ? sql`${av}::timestamp AT TIME ZONE ${context.timeZone}` : av;
-  const right = datePair && b.type === 'date' ? sql`${bv}::timestamp AT TIME ZONE ${context.timeZone}` : bv;
+  const left = datePair && a.type === 'date' ? momentOf(sql`${av}::timestamp`, context.timeZone) : av;
+  const right = datePair && b.type === 'date' ? momentOf(sql`${bv}::timestamp`, context.timeZone) : bv;
   let comparison: Sql;
   switch (op) {
     case '=':
@@ -315,9 +335,11 @@ function compile(
         )}, ${NO_ERROR})`
       : NO_ERROR;
   const local = (a: Expression) =>
-    a.type === 'date' ? sql`${a.value}::timestamp` : sql`${a.value} AT TIME ZONE ${context.timeZone}`;
-  const instant = (a: Expression) =>
-    a.type === 'date' ? sql`${a.value}::timestamp AT TIME ZONE ${context.timeZone}` : a.value;
+    a.type === 'date'
+      ? sql`${a.value}::timestamp`
+      : sql`${a.value} AT TIME ZONE ${databaseTimeZone(context.timeZone)}`;
+  const fromWall = (wall: Sql) => momentOf(wall, context.timeZone);
+  const instant = (a: Expression) => (a.type === 'date' ? fromWall(sql`${a.value}::timestamp`) : a.value);
   const exactNumbers = new Map<Expression, Sql>();
   const exactNumber = (a: Expression): Sql => {
     const cached = exactNumbers.get(a);
@@ -802,7 +824,7 @@ function compile(
         const value = local(a!);
         const extracted =
           node.name === 'YEAR'
-            ? sql`extract(year FROM ${value})`
+            ? yearOf(value)
             : node.name === 'MONTH'
               ? sql`extract(month FROM ${value})`
               : node.name === 'DAY'
@@ -818,7 +840,11 @@ function compile(
       case 'TIMESTR': {
         if (a!.type === 'blank') return finish(castNull(type));
         if (a!.type !== 'date' && a!.type !== 'datetime') return null;
-        return finish(sql`to_char(${local(a!)}, ${node.name === 'DATESTR' ? 'YYYY-MM-DD' : 'HH24:MI:SS'})`);
+        if (node.name === 'TIMESTR') return finish(sql`to_char(${local(a!)}, ${'HH24:MI:SS'})`);
+        const day = local(a!);
+        return finish(
+          sql`CASE WHEN ${yearOf(day)} < 1 THEN to_char(${day}, ${'"0000"-MM-DD'}) ELSE to_char(${day}, ${'YYYY-MM-DD'}) END`,
+        );
       }
       case 'IS_BEFORE':
       case 'IS_AFTER': {
@@ -872,25 +898,32 @@ function compile(
       }
       case 'DATEADD': {
         if (a!.type === 'blank') return finish(castNull(type));
-        if (!['date', 'datetime'].includes(String(a!.type)) || context.timeZone !== 'UTC') return null;
+        if (!['date', 'datetime'].includes(String(a!.type))) return null;
         const unit = dateUnit(String(literal(2)));
         const amount = literal(1);
         // PostgreSQL interval range failures cannot be caught inside a scalar expression.
         if (!unit || typeof amount !== 'number' || Math.abs(amount) > 100_000) return null;
-        const milliseconds = { millisecond: 1, second: 1000, minute: 60_000, hour: 3_600_000 };
-        if (
-          unit in milliseconds &&
-          !Number.isSafeInteger(amount * milliseconds[unit as keyof typeof milliseconds])
-        )
-          return null;
+        // Time that passes is counted in whole milliseconds, since an interval can't be written as 8e-7 hours.
+        const passed = { millisecond: 1, second: 1000, minute: 60_000, hour: 3_600_000 };
+        const length = unit in passed ? passed[unit as keyof typeof passed] : null;
+        if (length && !Number.isSafeInteger(amount * length)) return null;
         const count =
           unit === 'day' || unit === 'week'
             ? Math.round(amount * (unit === 'week' ? 7 : 1))
             : unit === 'month' || unit === 'quarter' || unit === 'year'
               ? Math.trunc(amount * (unit === 'quarter' ? 3 : unit === 'year' ? 12 : 1))
-              : amount;
-        const interval = `${count} ${unit === 'week' ? 'day' : unit === 'quarter' || unit === 'year' ? 'month' : unit}`;
-        return finish(sql`(${local(a!)} + ${interval}::interval) AT TIME ZONE ${context.timeZone}`);
+              : amount * length!;
+        const interval = `${count} ${length ? 'millisecond' : unit === 'day' || unit === 'week' ? 'day' : 'month'}`;
+        // A date moved further than this can leave the years PostgreSQL holds, which fails the read.
+        if (interval.endsWith('month') && Math.abs(count) > 48_000) return null;
+        // Hours and shorter are time passing.  Days and longer move the calendar, whatever clocks do.
+        const moved = length
+          ? sql`${instant(a!)} + ${interval}::interval`
+          : fromWall(sql`(${local(a!)} + ${interval}::interval)`);
+        return finish(
+          sql`(SELECT CASE WHEN moved.moment BETWEEN ${FIRST_MOMENT}::timestamptz AND ${LAST_MOMENT}::timestamptz
+            THEN moved.moment END FROM (SELECT ${moved} AS moment OFFSET 0) AS moved)`,
+        );
       }
       case 'WEEKDAY':
       case 'WEEKNUM': {
@@ -915,7 +948,7 @@ function compile(
   let value = result.value;
   if (result.type === 'date') value = sql`to_char(${value}, ${'YYYY-MM-DD'})`;
   if (result.type === 'datetime')
-    value = sql`to_char(${value} AT TIME ZONE ${'UTC'}, ${'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'})`;
+    value = sql`to_char(${value} AT TIME ZONE ${databaseTimeZone('UTC')}, ${'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'})`;
   if (sameType(result.type, 'blank')) value = sql`NULL::text`;
   const from = clauses.reduce(
     (all, clause, i) => (i === 0 ? clause : sql`${all} CROSS JOIN ${clause}`),

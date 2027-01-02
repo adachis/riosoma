@@ -9,6 +9,7 @@ import {
   FieldMeta as FieldMetaContract,
   GridConfig,
   sparklineKey,
+  fieldTimeZone,
 } from '@riosoma/contracts';
 import type {
   AutomationMeta,
@@ -68,6 +69,26 @@ export class SchemaModel {
     this.interfaces = new Map((schema.interfaces ?? []).map((item) => [item.id, item]));
     this.scripts = new Map((schema.scripts ?? []).map((item) => [item.id, item]));
     this.collaborators = new Map(schema.collaborators.map((person) => [person.id, person]));
+  }
+  /** The server sends only the field that changed, and a lookup keeps the time zone of the field it reads. */
+  private followTimeZones(): void {
+    for (const field of this.fields.values()) {
+      if (field.type !== 'lookup') continue;
+      const seen = new Set([field.id]);
+      let target = this.fields.get(field.options.targetFieldId);
+      while (target?.type === 'lookup' && !seen.has(target.id)) {
+        seen.add(target.id);
+        const next = this.fields.get(target.options.targetFieldId);
+        // Past a field the reader can't see, what the server last said still holds.
+        if (!next) break;
+        target = next;
+      }
+      if (!target) continue;
+      const zone = fieldTimeZone(target);
+      const resultTimeZone = zone === 'client' ? undefined : zone;
+      if (field.options.resultTimeZone !== resultTimeZone)
+        this.fields.set(field.id, { ...field, options: { ...field.options, resultTimeZone } });
+    }
   }
   clone(): SchemaModel {
     const copy = new SchemaModel({
@@ -195,6 +216,7 @@ export class SchemaModel {
           this.views.set(view.id, view);
           this.hidden.delete(view.id);
         }
+        this.followTimeZones();
         break;
       case 'table.updated':
       case 'table.synced':
@@ -272,6 +294,7 @@ export class SchemaModel {
           };
         this.fields.set(next.id, next);
         this.hidden.delete(next.id);
+        this.followTimeZones();
         break;
       }
       case 'field.trashed':

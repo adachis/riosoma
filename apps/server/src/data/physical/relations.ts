@@ -1,9 +1,32 @@
 import { conditionalPredicate } from './conditional.js';
-import type { FieldSpec, ResultType } from '@riosoma/contracts';
+import { fieldTimeZone, type FieldSpec, type ResultType } from '@riosoma/contracts';
 import { ident, join, sql, type Sql } from '@riosoma/db';
 import type { StoredField } from '../types.js';
 import { columnRef, selectExpr } from './columns.js';
 import { formulaExpression } from './formulas.js';
+
+/** The time zone a field fixes for its times, through any lookups, or `client` for the viewer's. */
+export function fixedTimeZone(field: StoredField): string {
+  const seen = new Set<string>();
+  while (field.type === 'lookup' && field.relation?.target && !seen.has(field.id)) {
+    seen.add(field.id);
+    field = field.relation.target;
+  }
+  return fieldTimeZone(field);
+}
+
+/** What a lookup holds, which follows its target. */
+export function lookupResult(
+  target: StoredField,
+): Pick<Extract<FieldSpec, { type: 'lookup' }>['options'], 'resultType' | 'resultTimeZone'> {
+  const zone = fixedTimeZone(target);
+  return { resultType: resultType(target), resultTimeZone: zone === 'client' ? undefined : zone };
+}
+
+/** A field read through another, at the same moment and for the same time zone as that one. */
+export function readThrough(field: StoredField, read: StoredField): StoredField {
+  return field.readContext ? { ...read, readContext: field.readContext } : read;
+}
 
 export function resultType(field: FieldSpec): ResultType {
   switch (field.type) {
@@ -88,7 +111,7 @@ export function displayExpr(field: StoredField, alias?: string): Sql {
   // A formula's value is JSON: its text shows without quotes, and an error shows nothing.  One that
   // only JavaScript computes has no text here, so it names nothing rather than failing the read.
   if (field.type === 'formula') {
-    const expression = formulaExpression(field, alias);
+    const expression = formulaExpression(field, alias, field.readContext);
     if (!expression) return sql`''::text`;
     const shown = sql`(SELECT CASE WHEN jsonb_typeof(shown.value) = 'object' THEN NULL
       ELSE shown.value #>> '{}' END FROM (SELECT ${expression} AS value) AS shown)`;
@@ -165,7 +188,7 @@ export function linkNamesExpr(field: StoredField, alias?: string, first = false)
   const linked = linkedSource(field, alias);
   const primary = field.relation?.primary;
   if (!linked || !primary) return sql`NULL::text`;
-  const name = displayExpr(primary, linked.record);
+  const name = displayExpr(readThrough(field, primary), linked.record);
   return first
     ? sql`(SELECT ${name} ${linked.source} ORDER BY ${linked.position} LIMIT 1)`
     : sql`(SELECT string_agg(${name}, ', ' ORDER BY ${linked.position}) ${linked.source})`;
@@ -180,7 +203,7 @@ export function linkNamesJson(field: StoredField, alias?: string): Sql {
   const linked = linkedSource(field, alias);
   const primary = field.relation?.primary;
   if (!linked || !primary) return sql`'[]'::jsonb`;
-  return sql`(SELECT COALESCE(jsonb_agg(to_jsonb(${displayExpr(primary, linked.record)})
+  return sql`(SELECT COALESCE(jsonb_agg(to_jsonb(${displayExpr(readThrough(field, primary), linked.record)})
     ORDER BY ${linked.position}), '[]'::jsonb) ${linked.source})`;
 }
 
@@ -198,7 +221,7 @@ export function linkNamesError(field: StoredField, alias?: string): Sql | null {
   const reason =
     broken === 'formula.field.circular'
       ? CIRCULAR
-      : broken || !formulaExpression(primary, linked.record)
+      : broken || !formulaExpression(primary, linked.record, field.readContext)
         ? UNNAMED
         : null;
   return reason ? sql`CASE WHEN EXISTS (SELECT 1 ${linked.source}) THEN ${reason} END` : null;
@@ -244,7 +267,7 @@ type Linked = NonNullable<ReturnType<typeof linkedSource>>;
  */
 function targetRows(target: StoredField, linked: Linked, named = false): { rows: Sql; fails: boolean } {
   if (target.type === 'formula') {
-    const expression = formulaExpression(target, linked.record);
+    const expression = formulaExpression(target, linked.record, target.readContext);
     if (!expression)
       return {
         rows: sql`SELECT NULL::jsonb AS value, ${UNSUPPORTED} AS error, ${linked.position} AS position ${linked.source}`,
@@ -294,7 +317,7 @@ export function relationError(field: StoredField, alias?: string, named = false)
   const linked = linkedSource(field, alias);
   const target = field.relation?.target;
   if (!linked || !target) return null;
-  const { rows, fails } = targetRows(target, linked, named && field.type === 'lookup');
+  const { rows, fails } = targetRows(readThrough(field, target), linked, named && field.type === 'lookup');
   return fails
     ? computedError(
         field,
@@ -320,7 +343,7 @@ export function relationExpr(field: StoredField, alias?: string, named = false):
   if (!linked || !target) return field.type === 'lookup' ? sql`'[]'::jsonb` : sql`NULL::numeric`;
   if (field.type === 'rollup' && field.options.fn === 'countAll')
     return sql`(SELECT count(*)::numeric ${linked.source})`;
-  const { rows, fails } = targetRows(target, linked, named && field.type === 'lookup');
+  const { rows, fails } = targetRows(readThrough(field, target), linked, named && field.type === 'lookup');
   // Scalar and list targets share one ordered stream, retaining duplicate values.
   const stream = sql`SELECT item.value, row.position, item.ordinality, row.error FROM (${rows}) AS row
     CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(row.value) = 'array'

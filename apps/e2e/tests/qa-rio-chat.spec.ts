@@ -250,11 +250,16 @@ test('stops a partial reply, keeps the next draft, and sends question choices', 
     await input.fill('Offer a question');
     await input.press('Enter');
     await expect(panel.getByRole('button', { name: 'Stop', exact: true })).toHaveCount(0);
-    await panel.getByRole('button', { name: 'Selected records', exact: true }).click();
+    // The question ends the turn, so Rio says nothing more until it's answered.
+    const choice = panel.getByRole('button', { name: 'Selected records', exact: true });
+    await expect(choice).toBeVisible();
+    const link = panel.getByRole('link', { name: 'Open autonomy', exact: true });
+    await expect(link).toHaveCount(0);
+    await choice.click();
     await expect(
       panel.locator('[data-role="person"]').getByText('Selected records', { exact: true }),
     ).toBeVisible();
-    await expect(panel.getByRole('link', { name: 'Open autonomy', exact: true })).toHaveCount(2);
+    await expect(link).toHaveCount(1);
     await expect(panel.getByRole('table')).toHaveCount(0);
     await expect(panel.locator('.rio-assistant__records')).toHaveCount(0);
   } finally {

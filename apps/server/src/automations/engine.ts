@@ -126,8 +126,11 @@ export class AutomationEngine implements RunHost {
     await this.queueSchedules(now);
     for (;;) {
       const rows = await this.claim(CONCURRENCY);
-      if (!rows.length) break;
       for (const row of rows) await this.run(row);
+      if (rows.length) continue;
+      // A pass on the timer may hold the runs that are left, which look queued until it has them.
+      if (!this.ticking) break;
+      await this.ticking.catch(() => undefined);
     }
     await Promise.allSettled(this.active);
   }

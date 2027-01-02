@@ -102,6 +102,42 @@ describe('single computed values', () => {
       matching(viewer, ['2026-09-27T12:00:00.000Z'], 'is', { mode: 'exactDate', date: '2026-09-27' }),
     ).toEqual([0]);
   });
+
+  it('read a lookup’s moments in the time zone its target fixes', () => {
+    const fixed = meta('lookup', { resultType: 'datetime', resultTimeZone: 'Pacific/Kiritimati' });
+    const viewer = meta('lookup', { resultType: 'datetime' });
+    const values = [['2026-09-27T12:00:00.000Z']];
+    const on = (date: string) => ({ mode: 'exactDate', date });
+    expect(matching(fixed, values, 'is', on('2026-09-28'))).toEqual([0]);
+    expect(matching(fixed, values, 'is', on('2026-09-27'))).toEqual([]);
+    expect(matching(viewer, values, 'is', on('2026-09-27'))).toEqual([0]);
+  });
+
+  it('match a lookup of places, amounts, ranges, and signatures by what their cells show', () => {
+    const lookup = meta('lookup', { resultType: 'text' });
+    const signed = { drawing: null, signedBy: null, signedAt: '2026-06-01T10:00:00.000Z' };
+    const values: CellValue[] = [
+      [{ lat: 48.8566, lng: 2.3522, label: 'Paris' }],
+      [{ lat: 45.764, lng: 4.8357, label: null }],
+      [{ code: 'USD', amount: 100 }],
+      [{ start: '2026-06-01', end: '2026-06-05' }],
+      [{ ...signed, name: 'Ada' }],
+      [{ ...signed, name: null }],
+    ];
+    for (const [text, index] of [
+      ['paris', 0],
+      ['45.764, 4.8357', 1],
+      ['usd 100', 2],
+      ['2026-06-05', 3],
+      ['ada', 4],
+    ] as const) {
+      expect(matching(lookup, values, 'contains', text), text).toEqual([index]);
+      expect(matching(lookup, values, 'doesNotContain', text), text).not.toContain(index);
+    }
+    // A cell shows none of these.
+    for (const text of ['48.8566', 'label', 'signedAt', 'null'])
+      expect(matching(lookup, values, 'contains', text), text).toEqual([]);
+  });
 });
 
 describe('links and attachments', () => {

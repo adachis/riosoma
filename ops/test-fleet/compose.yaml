@@ -1056,6 +1056,9 @@ services:
       xpack.security.http.ssl.enabled: 'false'
       xpack.security.transport.ssl.enabled: 'false'
       xpack.ml.enabled: 'false'
+      # Both search servers stop storing data once the machine's disk is 90% full, and
+      # Elasticsearch then never gets healthy.  These hold a few small rows, so don't check.
+      cluster.routing.allocation.disk.threshold_enabled: 'false'
       ES_JAVA_OPTS: '-Xms512m -Xmx512m'
     ports:
       - '127.0.0.1:19200:9200'
@@ -1086,6 +1089,7 @@ services:
       # The security plugin is off here on purpose.  Elasticsearch above covers
       # the authenticated path, and plain HTTP keeps the two engines comparable.
       DISABLE_SECURITY_PLUGIN: 'true'
+      cluster.routing.allocation.disk.threshold_enabled: 'false'
       OPENSEARCH_JAVA_OPTS: '-Xms512m -Xmx512m'
     ports:
       - '127.0.0.1:19201:9200'

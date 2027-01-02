@@ -12,6 +12,7 @@ import { passingFailure } from '../transient.js';
 
 // The server excludes browser declarations, so describe only the host memory constructor used here
 declare const WebAssembly: {
+  RuntimeError: new (message?: string) => Error;
   Memory: new (descriptor: { initial: number; maximum: number }) => ReturnType<
     QuickJSWASMModule['getWasmMemory']
   > & {
@@ -108,6 +109,25 @@ export type PanelOutput =
 const PANEL_TABLE = { columns: 100, rows: 5_000 };
 const INGEST_BRIDGE_BYTES = 4 * 1024 * 1024;
 
+/** The kinds of cell in a page of a sheet, which crosses to a reader as each kind's place in this list */
+const CELL_KINDS = ['empty', 'number', 'bool', 'text', 'date'];
+
+/**
+ * A reader call's answer, as it crosses into the sandbox.  A page of a sheet crosses as each cell's value
+ * and then the place of its kind, because a large workbook has millions of cells, and most of the time went
+ * to spelling out and reading the same two names for each one.  The sandbox puts the cells back together.
+ */
+export function serializeReaderAnswer(method: string, answer: unknown): string {
+  if (method !== 'source.rows') return JSON.stringify(answer ?? null);
+  return JSON.stringify(
+    (answer as { v: unknown; t: string }[][]).map((row) => {
+      const flat: unknown[] = [];
+      for (const cell of row) flat.push(cell.v, CELL_KINDS.indexOf(cell.t));
+      return flat;
+    }),
+  );
+}
+
 /** A cell of `output.table` as text: strings as they are, nothing as empty, and the rest as JSON. */
 function cellText(value: unknown): string {
   if (typeof value === 'string') return value;
@@ -189,57 +209,55 @@ export class ScriptClock {
   }
 }
 
+/** The sandbox's own stack comes before anything a script allocates */
+const SANDBOX_STACK_BYTES = 5 * 1024 * 1024;
+
 /** A separate WebAssembly ceiling also bounds allocations omitted by the runtime's accounting */
-export function createScriptModule(memoryBytes: number, stableViews = false) {
+export function createScriptModule(memoryBytes: number) {
   const pages = Math.floor(memoryBytes / 65536);
   let memory = new WebAssembly.Memory({ initial: Math.min(256, pages), maximum: pages });
-  if (stableViews) {
-    // Pending jobs keep native pointer views across allocations, so growth must not detach them.
-    if (memory.toResizableBuffer) memory.toResizableBuffer();
-    else memory = new WebAssembly.Memory({ initial: pages, maximum: pages });
-  }
+  // Pending jobs keep native pointer views across allocations, so growth must not detach them.
+  if (memory.toResizableBuffer) memory.toResizableBuffer();
+  else memory = new WebAssembly.Memory({ initial: pages, maximum: pages });
   const variant = newVariant(RELEASE_SYNC, { wasmMemory: memory });
-  if (stableViews) {
-    const importFFI = variant.importFFI;
-    return newQuickJSWASMModule({
-      ...variant,
-      importFFI: async () => {
-        const FFI = await importFFI();
-        return class extends FFI {
-          constructor(native: ConstructorParameters<typeof FFI>[0]) {
-            super(native);
-            // Bulk UTF-8 copies keep paging fast with resizable memory views.
-            native.lengthBytesUTF8 = (value) => Buffer.byteLength(value, 'utf8');
-            native.stringToUTF8 = (value, pointer, size) => {
-              if (size === undefined || size <= 0) return;
-              const bytes = Buffer.from(native.HEAPU8.buffer, pointer, size);
-              const written = bytes.write(value, 0, size - 1, 'utf8');
-              bytes[written] = 0;
-            };
-            native.UTF8ToString = (pointer, maximum) => {
-              if (!pointer) return '';
-              const available = native.HEAPU8.byteLength - pointer;
-              const bytes = Buffer.from(
-                native.HEAPU8.buffer,
-                pointer,
-                Math.min(maximum ?? available, available),
-              );
-              const end = bytes.indexOf(0);
-              return bytes.toString('utf8', 0, end < 0 ? bytes.length : end);
-            };
-            const allocate = native._malloc.bind(native);
-            native._malloc = (bytes) => {
-              const pointer = allocate(bytes);
-              // The bridge must never copy a response into address zero after native allocation fails.
-              if (!pointer && bytes) throw new ScriptError('automations.script.memory');
-              return pointer;
-            };
-          }
-        };
-      },
-    });
-  }
-  return newQuickJSWASMModule(variant);
+  const importFFI = variant.importFFI;
+  return newQuickJSWASMModule({
+    ...variant,
+    importFFI: async () => {
+      const FFI = await importFFI();
+      return class extends FFI {
+        constructor(native: ConstructorParameters<typeof FFI>[0]) {
+          super(native);
+          const allocate = native._malloc.bind(native);
+          native._malloc = (bytes) => {
+            const pointer = allocate(bytes);
+            // The bridge must never copy a response into address zero after native allocation fails.
+            if (!pointer && bytes) throw new ScriptError('automations.script.memory');
+            return pointer;
+          };
+          // Bulk UTF-8 copies keep paging fast with resizable memory views.
+          native.lengthBytesUTF8 = (value) => Buffer.byteLength(value, 'utf8');
+          native.stringToUTF8 = (value, pointer, size) => {
+            if (size === undefined || size <= 0) return;
+            const bytes = Buffer.from(native.HEAPU8.buffer, pointer, size);
+            const written = bytes.write(value, 0, size - 1, 'utf8');
+            bytes[written] = 0;
+          };
+          native.UTF8ToString = (pointer, maximum) => {
+            if (!pointer) return '';
+            const available = native.HEAPU8.byteLength - pointer;
+            const bytes = Buffer.from(
+              native.HEAPU8.buffer,
+              pointer,
+              Math.min(maximum ?? available, available),
+            );
+            const end = bytes.indexOf(0);
+            return bytes.toString('utf8', 0, end < 0 ? bytes.length : end);
+          };
+        }
+      };
+    },
+  });
 }
 
 /** Only serialized values cross the boundary, and guest functions never become host functions */
@@ -258,6 +276,11 @@ export async function runScript(
     signal?: AbortSignal;
     /** Each console message as it's captured */
     onLog?: (log: ScriptLog) => void;
+    /**
+     * Each output an automation's script sets, serialized.  The script waits for it, so the host has
+     * what the script set even if it has to end the script's thread.
+     */
+    onValue?: (serialized: string) => Promise<void>;
     /** Each thing the panel's script shows, as it shows it */
     onOutput?: (output: PanelOutput) => void;
     /** Trusted, prebuilt toolkit code, evaluated before the reader. */
@@ -276,14 +299,25 @@ export async function runScript(
   const serializedInput = JSON.stringify(input);
   if (Buffer.byteLength(source) > 65536 || Buffer.byteLength(serializedInput) > 1024 * 1024)
     throw new ScriptError('automations.script.bridgeLimit');
-  const module = options.module ?? (await createScriptModule(limits.memoryBytes, ingest));
+  const module = options.module ?? (await createScriptModule(limits.memoryBytes));
   const vm = module.newContext();
   const runtime = vm.runtime;
   const measure = () => options.onMemory?.(module.getWasmMemory?.().buffer.byteLength ?? 0);
   // Reader responses need a UTF-8 staging buffer and up to twice that space for the guest string.
   // Keep both allocations and runtime overhead inside the separate WebAssembly ceiling.
   const reservedBytes = 2 * 1024 * 1024 + (ingest ? 3 * INGEST_BRIDGE_BYTES : 0);
-  runtime.setMemoryLimit(Math.max(1024 * 1024, limits.memoryBytes - reservedBytes));
+  const heapBytes = Math.max(1024 * 1024, limits.memoryBytes - reservedBytes);
+  runtime.setMemoryLimit(heapBytes);
+  // Memory starts as zeros and freeing never clears it, so this still tells after a failure frees
+  // everything.  The runtime can count a small block as a quarter more than it takes, so a script
+  // that ran out used at least four fifths of its limit.  A module that outgrows this run's
+  // ceiling, as the debug build does, can't tell.
+  const heapFilled = () => {
+    const memory = module.getWasmMemory?.().buffer;
+    const from = SANDBOX_STACK_BYTES + Math.ceil((heapBytes * 0.75) / 4) * 4;
+    if (!memory || memory.byteLength <= from || memory.byteLength > limits.memoryBytes) return false;
+    return new Uint32Array(memory, from).some(Boolean);
+  };
   runtime.setMaxStackSize(512 * 1024);
   const clock = options.clock ?? new ScriptClock(limits.timeoutMs);
   let fatal: ScriptError | undefined;
@@ -314,6 +348,7 @@ export async function runScript(
   let bridgeBytes = 0;
   let output: unknown = null;
   let active = true;
+  let broken = false;
   let main: QuickJSHandle | undefined;
   let bridge: QuickJSHandle | undefined;
   const failure = (handle: QuickJSHandle): ScriptError => {
@@ -333,7 +368,8 @@ export async function runScript(
     const position = /script\.js:(\d+)(?::(\d+))?/.exec(stack);
     const key = interrupted
       ? 'automations.script.timeout'
-      : /out of memory|allocation failed/i.test(message)
+      : // With no room left even for the error, the runtime throws a bare null.
+        /out of memory|allocation failed/i.test(message) || (vm.sameValue(handle, vm.null) && heapFilled())
         ? 'automations.script.memory'
         : name === 'SyntaxError'
           ? 'automations.script.syntax'
@@ -344,6 +380,22 @@ export async function runScript(
       Math.max(1, Number(position?.[1] ?? 2) - 1),
       Number(position?.[2] ?? 1),
     );
+  };
+  /** Hands the script its answer, or ends the run when there's no memory left to hold it */
+  const answer = (deferred: QuickJSDeferredPromise, serialized: string) => {
+    let value: QuickJSHandle | undefined;
+    try {
+      value = vm.newString(serialized);
+      // Allocation can return an exception handle instead of throwing a host error.
+      if (vm.typeof(value) !== 'string') throw new ScriptError('automations.script.memory');
+      deferred.resolve(value);
+      measure();
+    } catch {
+      // A depleted context cannot safely allocate a rejection or run guest error handlers.
+      fatal = new ScriptError('automations.script.memory');
+    } finally {
+      value?.dispose();
+    }
   };
   const wait = async () => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -372,8 +424,8 @@ export async function runScript(
       bridge?.dispose();
       vm.dispose();
     } catch (error) {
-      // Cleanup of a depleted reader must preserve the allocation failure that ended the run.
-      if (!ingest || fatal?.messageKey !== 'automations.script.memory') throw error;
+      // Cleanup of a depleted or broken runtime must preserve the failure that ended the run.
+      if (!broken) throw error;
     }
   };
   try {
@@ -413,35 +465,28 @@ export async function runScript(
               );
             const serialized = host.callSerialized
               ? await host.callSerialized(method, json, remaining())
-              : JSON.stringify((await host.call(method, JSON.parse(json) as unknown[], remaining())) ?? null);
+              : serializeReaderAnswer(
+                  method,
+                  await host.call(method, JSON.parse(json) as unknown[], remaining()),
+                );
             if (!active || !remaining()) {
               timeout();
               return;
             }
             const responseBytes = Buffer.byteLength(serialized);
             if (responseBytes > INGEST_BRIDGE_BYTES) throw new ScriptError('ingest.reader.invalidArgument');
-            let value: QuickJSHandle | undefined;
-            try {
-              value = vm.newString(serialized);
-              // Allocation can return an exception handle instead of throwing a host error.
-              if (vm.typeof(value) !== 'string') throw new ScriptError('automations.script.memory');
-              deferred.resolve(value);
-              measure();
-            } catch {
-              // A depleted context cannot safely allocate a rejection or run guest error handlers.
-              fatal = new ScriptError('automations.script.memory');
-            } finally {
-              value?.dispose();
-            }
+            answer(deferred, serialized);
             return;
           }
           const args = JSON.parse(json) as unknown[];
           let result: unknown = null;
           if (method === 'output' && !panel) {
             const value = args[0] ?? null;
-            if (Buffer.byteLength(JSON.stringify(value)) > limits.outputBytes)
+            const serialized = JSON.stringify(value);
+            if (Buffer.byteLength(serialized) > limits.outputBytes)
               throw new ScriptError('automations.script.outputLimit');
             output = value;
+            await options.onValue?.(serialized);
           } else if (
             panel &&
             (method === 'output.text' || method === 'output.markdown' || method === 'output.table')
@@ -490,12 +535,7 @@ export async function runScript(
           const serialized = JSON.stringify(result ?? null);
           if (Buffer.byteLength(serialized) > 1024 * 1024)
             throw new ScriptError('automations.script.bridgeLimit');
-          const value = vm.newString(serialized);
-          try {
-            deferred.resolve(value);
-          } finally {
-            value.dispose();
-          }
+          answer(deferred, serialized);
         } catch (error) {
           if (error instanceof ScriptError) fatal = error;
           if (!active) return;
@@ -537,16 +577,39 @@ export async function runScript(
       const freeze = Object.freeze
       const keys = Object.keys
       const setPrototypeOf = Object.setPrototypeOf
+      // Takes only what JSON.parse returned, and visits its objects and arrays, not the values in them.
       const deepFreeze = (value) => {
         if (value && typeof value === 'object') {
-          for (const key of keys(value)) deepFreeze(value[key])
-          if (!Array.isArray(value)) setPrototypeOf(value, null)
+          if (array(value)) {
+            for (let at = 0; at < value.length; at += 1) {
+              const item = value[at]
+              if (item && typeof item === 'object') deepFreeze(item)
+            }
+          } else {
+            setPrototypeOf(value, null)
+            for (const key in value) {
+              const item = value[key]
+              if (item && typeof item === 'object') deepFreeze(item)
+            }
+          }
           freeze(value)
         }
         return value
       }
       const call = async (method, args) => parse(await send(method, stringify(args)))
       const reader = ${JSON.stringify(ingest)}
+      const kinds = ${JSON.stringify(CELL_KINDS)}
+      // A page of a sheet as serializeReaderAnswer wrote it, made into the frozen cells a reader sees
+      const cellRows = (lines) => {
+        for (let line = 0; line < lines.length; line += 1) {
+          const flat = lines[line]
+          const cells = []
+          for (let at = 0; at < flat.length; at += 2)
+            cells[at / 2] = freeze({ __proto__: null, v: flat[at], t: kinds[flat[at + 1]] })
+          lines[line] = freeze(cells)
+        }
+        return freeze(lines)
+      }
       const readerCall = async (method, args) => {
         let json
         try {
@@ -579,7 +642,8 @@ export async function runScript(
         } catch {
           return parse(await send('invalid.' + method, '[]'))
         }
-        return deepFreeze(parse(await send(method, json)))
+        const answer = parse(await send(method, json))
+        return method === 'source.rows' ? cellRows(answer) : deepFreeze(answer)
       }
       const panel = ${JSON.stringify(panel)}
       const text = (value) => typeof value === 'string' ? value : stringify(value)
@@ -681,7 +745,9 @@ export async function runScript(
     }
     // Trusted bridge setup does not spend the script's execution budget.
     clock.begin();
-    const evaluated = vm.evalCode(`(async () => {\n${source}\n})()`, 'script.js');
+    // UTF-8 can't carry half of a surrogate pair, so a script that has one gets it as an escape.
+    const text = source.replace(/\p{Surrogate}/gu, (half) => `\\u${half.charCodeAt(0).toString(16)}`);
+    const evaluated = vm.evalCode(`(async () => {\n${text}\n})()`, 'script.js');
     if (evaluated.error) {
       try {
         throw failure(evaluated.error);
@@ -722,11 +788,17 @@ export async function runScript(
       if (!pending.size) await new Promise<void>((resolve) => setTimeout(resolve, 0));
     }
   } catch (error) {
-    if (error instanceof ScriptError) {
-      error.output = output;
-      if (ingest && error.messageKey === 'automations.script.memory') fatal ??= error;
+    let cause = error;
+    // The runtime can break instead of throwing, on values nested too deep or on a full heap.
+    if (error instanceof RangeError && /call stack/i.test(error.message))
+      cause = new ScriptError('automations.script.thrown', 'stack overflow');
+    else if (error instanceof WebAssembly.RuntimeError && heapFilled())
+      cause = new ScriptError('automations.script.memory');
+    if (cause instanceof ScriptError) {
+      cause.output = output;
+      broken = cause !== error || cause.messageKey === 'automations.script.memory';
     }
-    throw error;
+    throw cause;
   } finally {
     active = false;
     options.signal?.removeEventListener('abort', stop);

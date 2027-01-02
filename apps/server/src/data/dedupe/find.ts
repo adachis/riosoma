@@ -201,11 +201,13 @@ export async function findDuplicates(
   schemas: DataSchemas,
   scope: AccessScope,
   table: StoredTable,
-  fields: readonly StoredField[],
+  readable: readonly StoredField[],
   request: DuplicatesRequest,
   limits: DedupeLimits = DEDUPE_LIMITS,
 ): Promise<Duplicates> {
   const started = Date.now();
+  const readContext = { now: new Date(), timeZone: request.timeZone ?? 'UTC' };
+  const fields = readable.map((field) => ({ ...field, readContext }));
   const byId = new Map(fields.map((field) => [field.id, field]));
   const wantsTrigram = request.fields.some(
     ({ fieldId, match }) => match === 'similar' && TEXT_TYPES.has(byId.get(fieldId)?.type ?? ''),
@@ -327,7 +329,7 @@ export async function findDuplicates(
     (field) => field.id === table.primaryFieldId || compared.some((item) => item.field.id === field.id),
   );
   const rids = gathered.groups.flat();
-  const rows = await fetchPageByRid(db, schemas.data, table.id, shown, rids, predicate);
+  const rows = await fetchPageByRid(db, schemas.data, table.id, shown, rids, predicate, readContext);
   const byRid = new Map<number, RowData>();
   rows.forEach((row, index) => {
     if (row) byRid.set(rids[index]!, row);

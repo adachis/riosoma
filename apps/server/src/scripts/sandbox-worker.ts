@@ -104,6 +104,12 @@ try {
     clock,
     signal: controller.signal,
     onLog: (entry) => post({ type: 'log', entry }),
+    onValue: (value) =>
+      new Promise<void>((resolve, reject) => {
+        next += 1;
+        calls.set(next, { resolve: () => resolve(), reject });
+        post({ type: 'value', id: next, value });
+      }),
     onOutput: (output) => post({ type: 'output', output }),
   });
   post({

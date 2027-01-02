@@ -197,6 +197,46 @@ export function isTimeZone(value: string): boolean {
   }
 }
 
+/** Zones JavaScript still calls by an earlier name, which PostgreSQL on some systems no longer knows. */
+const RENAMED_ZONES: Readonly<Record<string, string>> = {
+  'Africa/Asmera': 'Africa/Asmara',
+  'America/Buenos_Aires': 'America/Argentina/Buenos_Aires',
+  'America/Catamarca': 'America/Argentina/Catamarca',
+  'America/Coral_Harbour': 'America/Atikokan',
+  'America/Cordoba': 'America/Argentina/Cordoba',
+  'America/Godthab': 'America/Nuuk',
+  'America/Indianapolis': 'America/Indiana/Indianapolis',
+  'America/Jujuy': 'America/Argentina/Jujuy',
+  'America/Louisville': 'America/Kentucky/Louisville',
+  'America/Mendoza': 'America/Argentina/Mendoza',
+  'Asia/Calcutta': 'Asia/Kolkata',
+  'Asia/Katmandu': 'Asia/Kathmandu',
+  'Asia/Rangoon': 'Asia/Yangon',
+  'Asia/Saigon': 'Asia/Ho_Chi_Minh',
+  'Atlantic/Faeroe': 'Atlantic/Faroe',
+  'Europe/Kiev': 'Europe/Kyiv',
+  'Pacific/Enderbury': 'Pacific/Kanton',
+  'Pacific/Ponape': 'Pacific/Pohnpei',
+  'Pacific/Truk': 'Pacific/Chuuk',
+};
+const databaseZones = new Map<string, string>();
+
+/**
+ * A time zone in words PostgreSQL reads the way JavaScript does.  PostgreSQL takes the sign of a bare
+ * offset such as +02:00 backwards, and a short name such as PST as the same offset all year.  It may
+ * not know a zone's earlier names, such as US/Pacific, at all.
+ */
+export function databaseTimeZone(value: string): string {
+  if (value === 'UTC') return value;
+  const known = databaseZones.get(value);
+  if (known) return known;
+  const { timeZone } = new Intl.DateTimeFormat('en-US', { timeZone: value }).resolvedOptions();
+  const zone = RENAMED_ZONES[timeZone] ?? timeZone.replace(/^[+-]/, (sign) => (sign === '+' ? '-' : '+'));
+  if (databaseZones.size >= 1000) databaseZones.clear();
+  databaseZones.set(value, zone);
+  return zone;
+}
+
 /** `client` shows each person times in their own time zone. */
 export const FieldTimeZone = z.union([
   z.literal('client'),
@@ -477,6 +517,8 @@ export const FieldOptions = {
     linkFieldId: FieldId,
     targetFieldId: FieldId,
     resultType: ResultType.default('array'),
+    /** The time zone the looked-up field fixes for its times, which the server decides */
+    resultTimeZone: FieldTimeZone.optional(),
   }),
   rollup: z.object({
     filter: FieldFilters.group.optional(),
@@ -635,6 +677,12 @@ export const FieldSpec = z.discriminatedUnion('type', [
   z.object({ type: z.literal('button'), options: FieldOptions.button.prefault({}) }),
 ]);
 export type FieldSpec = z.infer<typeof FieldSpec>;
+
+/** The time zone a field fixes for its times, or `client` when they follow the reader's. */
+export function fieldTimeZone(field: FieldSpec): string {
+  if (field.type === 'lookup') return field.options.resultTimeZone ?? 'client';
+  return 'timeZone' in field.options ? field.options.timeZone : 'client';
+}
 
 /** What a client sends to create a field.  The client picks the ID. */
 export const FieldCreate = z.intersection(

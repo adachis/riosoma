@@ -207,7 +207,11 @@ export type PositionResult = z.infer<typeof PositionResult>;
  * values: `POST /api/tables/:tableId/records/names` answers `RecordNames` for the ones the reader
  * can see, and leaves the rest out.
  */
-export const RecordNamesRequest = z.object({ ids: z.array(RecordId).min(1).max(500) });
+export const RecordNamesRequest = z.object({
+  ids: z.array(RecordId).min(1).max(500),
+  /** The reader's time zone, for a name a formula makes from dates */
+  timeZone: z.string().refine(isTimeZone).optional(),
+});
 export type RecordNamesRequest = z.infer<typeof RecordNamesRequest>;
 export type RecordNames = Record<string, string>;
 

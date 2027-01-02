@@ -60,7 +60,7 @@ import { relationalConditions } from './physical/conditional.js';
 import { compileFilter } from './physical/filters.js';
 import { formulaExpression } from './physical/formulas.js';
 import { fetchPageByRid } from './physical/records.js';
-import { displayExpr, linkedSource } from './physical/relations.js';
+import { displayExpr, linkedSource, readThrough } from './physical/relations.js';
 import { publicSharingPolicy } from './public-sharing.js';
 import { shareSettings } from './shared-views.js';
 import type { SnapshotCache, SnapshotRead } from './snapshots.js';
@@ -595,7 +595,7 @@ function displayOptions(field: FieldSpec): Record<string, unknown> {
     case 'link':
       return { prefersSingle: field.options.prefersSingle };
     case 'lookup':
-      return { resultType: field.options.resultType };
+      return { resultType: field.options.resultType, resultTimeZone: field.options.resultTimeZone };
     case 'rollup': {
       const { fn, precision, resultType } = field.options;
       return { fn, precision, resultType };
@@ -810,12 +810,18 @@ export function snapshotRead(read: SharedRead, context: ReadContext): SnapshotRe
  * never searched, so a search can't tell anyone what they hold.  Dates and checkboxes aren't
  * searched, since how they read depends on who is looking.
  */
-export function searchPredicate(fields: readonly StoredField[], text: string, appSchema: string): Sql {
+export function searchPredicate(
+  fields: readonly StoredField[],
+  text: string,
+  appSchema: string,
+  context: ReadContext,
+): Sql {
   const found = (value: Sql) => sql`strpos(lower(${value}), lower(${text})) > 0`;
   const lower = text.toLowerCase();
   const people = ident(appSchema, 'users');
   const parts: Sql[] = [];
-  for (const field of fields) {
+  for (const stored of fields) {
+    const field = { ...stored, readContext: context };
     switch (field.type) {
       case 'text':
       case 'longText':
@@ -839,7 +845,7 @@ export function searchPredicate(fields: readonly StoredField[], text: string, ap
         parts.push(found(sql`(${columnRef(field)})::text`));
         break;
       case 'formula': {
-        const expression = formulaExpression(field);
+        const expression = formulaExpression(field, undefined, context);
         if (expression) parts.push(found(sql`(${expression})::text`));
         break;
       }
@@ -872,7 +878,7 @@ export function searchPredicate(fields: readonly StoredField[], text: string, ap
         const primary = field.relation?.primary;
         if (linked && primary)
           parts.push(
-            sql`EXISTS (SELECT 1 ${linked.source} AND ${found(displayExpr(primary, linked.record))})`,
+            sql`EXISTS (SELECT 1 ${linked.source} AND ${found(displayExpr(readThrough(field, primary), linked.record))})`,
           );
         break;
       }
@@ -890,7 +896,7 @@ export function searchPredicate(fields: readonly StoredField[], text: string, ap
 function searched(read: SnapshotRead, shared: SharedRead, q: string | undefined): SnapshotRead {
   const text = q?.trim();
   if (!text) return read;
-  const search = searchPredicate(shared.shared, text, shared.schemas.app);
+  const search = searchPredicate(shared.shared, text, shared.schemas.app, read.context);
   const previous = read.selection;
   return {
     ...read,
@@ -943,7 +949,7 @@ export async function peopleNames(
 
 /**
  * The names of the records a link points at, among these, that its reader may see.  Records they
- * can't see, and records in the trash, get no name.
+ * can't see, and records in the trash, get no name.  Names follow the time zone the link carries.
  */
 export async function linkedNames(
   db: Queryable,
@@ -955,7 +961,7 @@ export async function linkedNames(
   if (!relation?.primary || !ids.length) return {};
   const result = await query<{ id: string; name: string | null }>(
     db,
-    sql`SELECT __id AS id, ${displayExpr(relation.primary)} AS name
+    sql`SELECT __id AS id, ${displayExpr(readThrough(link, relation.primary))} AS name
       FROM ${ident(relation.dataSchema, relation.linkedTableId)}
       WHERE __id = ANY(${ids}::text[]) AND __deleted_at IS NULL AND NOT __source_gone
         AND (${scope.recordPredicate(relation.linkedTableId)})`,
@@ -983,6 +989,7 @@ async function pageRelations(
   db: Queryable,
   read: SharedRead,
   rows: readonly (RowData | null)[],
+  context: ReadContext,
   sign: FileSigner,
 ): Promise<Pick<SharedRowsPage, 'linked' | 'attachments' | 'people'>> {
   const linked: Record<string, string> = {};
@@ -1006,7 +1013,7 @@ async function pageRelations(
       // belong to records the view's filter hides.  A hidden group, lane, or label is read as a
       // name, so it keeps them.
       if (field.id !== shapeOnly || !read.hidden.some((hidden) => hidden.id === field.id))
-        Object.assign(linked, await linkedNames(db, read.scope, target, ids));
+        Object.assign(linked, await linkedNames(db, read.scope, { ...target, readContext: context }, ids));
     } else if (target.type === 'user' || target.type === 'createdBy' || target.type === 'lastModifiedBy') {
       for (const id of ids) people.add(id);
     } else if (target.type === 'attachment') {
@@ -1066,10 +1073,11 @@ export async function sharedFile(
     file.field_id !== target.id
   )
     return null;
+  const column = columnRef({ ...field, readContext: context });
   const holds =
     field.type === 'lookup'
-      ? sql`(${columnRef(field)}) @> ${JSON.stringify([file.id])}::jsonb`
-      : sql`${columnRef(field)} @> ARRAY[${file.id}]::text[]`;
+      ? sql`(${column}) @> ${JSON.stringify([file.id])}::jsonb`
+      : sql`${column} @> ARRAY[${file.id}]::text[]`;
   const found = await query(
     db,
     sql`SELECT 1 FROM ${ident(read.schemas.data, read.live.table.id)}
@@ -1118,6 +1126,7 @@ export async function sharedPage(
           ? groupLabelRows(snapshot.groups, read.fields)
           : []),
       ],
+      context,
       sign,
     )),
   };
@@ -1149,7 +1158,7 @@ export async function sharedStacks(
     text
       ? {
           ...base,
-          predicate: sql`(${base.predicate}) AND (${searchPredicate(read.shared, text, read.schemas.app)})`,
+          predicate: sql`(${base.predicate}) AND (${searchPredicate(read.shared, text, read.schemas.app, context)})`,
         }
       : base,
   );
@@ -1222,7 +1231,7 @@ export async function sharedAggregate(
     fields,
     from: sql`${ident(read.schemas.data, table.id)}`,
     where: sql`${ident(table.id, '__deleted_at')} IS NULL AND NOT ${ident(table.id, '__source_gone')}
-      AND (${snapshot.predicate!}) AND (${q?.trim() ? searchPredicate(read.shared, q.trim(), read.schemas.app) : sql`TRUE`})`,
+      AND (${snapshot.predicate!}) AND (${q?.trim() ? searchPredicate(read.shared, q.trim(), read.schemas.app, context) : sql`TRUE`})`,
     scope: snapshot.predicate!,
     values: {
       schemas: read.schemas,
@@ -1245,7 +1254,7 @@ export async function sharedAggregate(
       ? {
           ...answer,
           rows: answer.rows.map((row) => publicRow(row, read.shared)),
-          ...(sign ? await pageRelations(db, read, answer.rows, sign) : {}),
+          ...(sign ? await pageRelations(db, read, answer.rows, context, sign) : {}),
         }
       : answer;
   }

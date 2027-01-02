@@ -22,6 +22,7 @@ import { FakeServer } from '../../../data/testing';
 import { renderShell, table } from '../shell/test-support';
 import { TableSidebar } from '../shell/TableSidebar';
 import { DuplicatesPanel } from './DuplicatesPanel';
+import { readerTimeZone } from '../../../data/time-zone';
 
 const sessions: DatabaseSession[] = [];
 beforeEach(() => {
@@ -233,6 +234,7 @@ describe('the duplicates panel', () => {
           { fieldId: f.textFieldId, match: 'loose' },
           { fieldId: f.email.id, match: 'similar' },
         ],
+        timeZone: readerTimeZone(),
       },
     ]);
     const ada = await groupNamed('Ada Lovelace');

@@ -2,7 +2,7 @@ import { coordinatesText, dateRangeText, type ListItem } from '@riosoma/contract
 import { evaluateRecords, RECORD_FUNCTIONS } from './records.js';
 import { FUNCTIONS, singleReads } from './check.js';
 import type { Ast, EvaluationContext, FormulaRecord, FormulaType, FormulaValue } from './ast.js';
-import { dateFunction, fromWall } from './dates.js';
+import { DATE_FUNCTIONS, dateFunction, fromWall } from './dates.js';
 import { regex } from './regex.js';
 import {
   compare,
@@ -18,11 +18,6 @@ import {
   type Value,
 } from './value.js';
 
-const DATE_FUNCTIONS = new Set(
-  'TODAY NOW DATEADD DATETIME_DIFF DATETIME_FORMAT DATETIME_PARSE YEAR MONTH DAY HOUR MINUTE SECOND WEEKDAY WEEKNUM WORKDAY WORKDAY_DIFF IS_BEFORE IS_AFTER IS_SAME SET_TIMEZONE DATESTR TIMESTR'.split(
-    ' ',
-  ),
-);
 const flatten = (values: readonly Value[]): Value[] =>
   values.flatMap((v) => (Array.isArray(v) ? flatten(v) : [v]));
 function compareInContext(a: Value, b: Value, operator: string, context: EvaluationContext): boolean {

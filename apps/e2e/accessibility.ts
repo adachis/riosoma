@@ -7,6 +7,14 @@ import { recordLayoutAudit } from './tight-space-audit';
 
 export * from '@playwright/test';
 
+/**
+ * Overlays on their way in or out.  On a touch screen, React Aria first keeps a new overlay fully
+ * hidden while it waits for the on-screen keyboard, for up to 600 ms, and marks it as entering only
+ * afterward.  A scan during that wait would skip the overlay's colors and still count it as checked.
+ */
+export const MOVING_OVERLAYS =
+  '[data-entering], [data-exiting], [data-rac][style*="opacity: 0;"][style*="clip-path: inset(50%)"]';
+
 let reportSequence = 0;
 const axeDocuments = new WeakMap<Page, string>();
 
@@ -70,31 +78,34 @@ async function screenCoverage(
       ),
     )
     .join('\n');
-  const screen = await page.evaluate((identity) => {
-    const key = Symbol.for('rio.accessibility.document');
-    if (!Reflect.has(document, key)) Object.defineProperty(document, key, { value: identity });
-    const documentId = Reflect.get(document, key) as string;
-    return {
-      documentId,
-      context: `${documentId}:${innerWidth}:${innerHeight}:${document.documentElement.dataset.theme}:${document.documentElement.dataset.scheme}:${document.documentElement.dataset.mode}:${document.documentElement.dataset.surface}:${matchMedia('(forced-colors: active)').matches}`,
-      settled:
-        document.readyState !== 'loading' &&
-        document.fonts.status === 'loaded' &&
-        !document.querySelector('.rio-feature-loading') &&
-        !document.querySelector('[data-entering], [data-exiting]') &&
-        [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].every(
-          (link) => link.sheet,
-        ) &&
-        !document.getAnimations().some((animation) => {
-          const target = (animation.effect as KeyframeEffect | null)?.target;
-          return (
-            animation.playState === 'running' &&
-            Number.isFinite(animation.effect?.getComputedTiming().endTime) &&
-            !(target instanceof Element && target.closest('[aria-hidden="true"]'))
-          );
-        }),
-    };
-  }, randomUUID());
+  const screen = await page.evaluate(
+    ([identity, moving]) => {
+      const key = Symbol.for('rio.accessibility.document');
+      if (!Reflect.has(document, key)) Object.defineProperty(document, key, { value: identity });
+      const documentId = Reflect.get(document, key) as string;
+      return {
+        documentId,
+        context: `${documentId}:${innerWidth}:${innerHeight}:${document.documentElement.dataset.theme}:${document.documentElement.dataset.scheme}:${document.documentElement.dataset.mode}:${document.documentElement.dataset.surface}:${matchMedia('(forced-colors: active)').matches}`,
+        settled:
+          document.readyState !== 'loading' &&
+          document.fonts.status === 'loaded' &&
+          !document.querySelector('.rio-feature-loading') &&
+          !document.querySelector(moving) &&
+          [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].every(
+            (link) => link.sheet,
+          ) &&
+          !document.getAnimations().some((animation) => {
+            const target = (animation.effect as KeyframeEffect | null)?.target;
+            return (
+              animation.playState === 'running' &&
+              Number.isFinite(animation.effect?.getComputedTiming().endTime) &&
+              !(target instanceof Element && target.closest('[aria-hidden="true"]'))
+            );
+          }),
+      };
+    },
+    [randomUUID(), MOVING_OVERLAYS] as const,
+  );
   return {
     key: `${page.url()}:${screen.context}:${tree}`,
     settled: screen.settled && !(await page.evaluate(appContentProblem)),
@@ -110,14 +121,14 @@ async function settled(page: Page, deadline: number): Promise<void> {
   await page.waitForLoadState('domcontentloaded', { timeout: Math.max(1, deadline - Date.now()) });
   // PDF viewers can keep a frame loading indefinitely.  Readiness belongs to the app document.
   await page.waitForFunction(
-    () =>
+    (moving) =>
       document.readyState !== 'loading' &&
       !!document.body &&
       document.fonts.status === 'loaded' &&
       !document.querySelector('.rio-feature-loading') &&
-      !document.querySelector('[data-entering], [data-exiting]') &&
+      !document.querySelector(moving) &&
       [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].every((link) => link.sheet),
-    undefined,
+    MOVING_OVERLAYS,
     { timeout: Math.max(1, deadline - Date.now()) },
   );
   await page.waitForFunction(
@@ -134,9 +145,9 @@ async function settled(page: Page, deadline: number): Promise<void> {
   // Poll current state: offscreen illustrations can pause an animation after it was running.
   // Finishing an overlay animation can also schedule its unmount on the next render.
   await page.waitForFunction(
-    () =>
+    (moving) =>
       !document.querySelector('.rio-feature-loading') &&
-      !document.querySelector('[data-entering], [data-exiting]') &&
+      !document.querySelector(moving) &&
       !document.getAnimations().some((animation) => {
         // Decorative branding does not delay accessibility of the controls around it.
         const target = (animation.effect as KeyframeEffect | null)?.target;
@@ -146,7 +157,7 @@ async function settled(page: Page, deadline: number): Promise<void> {
           !(target instanceof Element && target.closest('[aria-hidden="true"]'))
         );
       }),
-    undefined,
+    MOVING_OVERLAYS,
     { timeout: Math.max(1, deadline - Date.now()) },
   );
 }

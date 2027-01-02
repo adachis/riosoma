@@ -1,4 +1,4 @@
-import { EMPTY_STACK, type RowsQuery, type StackCounts } from '@riosoma/contracts';
+import { databaseTimeZone, EMPTY_STACK, type RowsQuery, type StackCounts } from '@riosoma/contracts';
 import { compile, ident, query, sql, type Queryable, type Sql } from '@riosoma/db';
 import type { DataSchemas } from './context.js';
 import { loadCollaborators } from './metadata.js';
@@ -28,16 +28,16 @@ function stackExpr(field: StoredField | undefined): Sql {
 export function calendarDay(field: StoredField, context: ReadContext, setting: string): Sql {
   // A date formula that changed to one only JavaScript computes after the calendar chose it.
   if (field.type === 'formula' && !field.options.sortable) formulaDates(setting);
-  const col = columnRef(field);
+  const col = columnRef({ ...field, readContext: context });
   if (field.type === 'formula') {
     if (field.options.resultType === 'date') return sql`(${col})::date`;
     const zone = field.options.timeZone === 'client' ? context.timeZone : field.options.timeZone;
-    return sql`((${col})::timestamptz AT TIME ZONE ${zone})::date`;
+    return sql`((${col})::timestamptz AT TIME ZONE ${databaseTimeZone(zone)})::date`;
   }
   if (field.type === 'date' || field.type === 'createdTime' || field.type === 'lastModifiedTime') {
     if (field.type === 'date' && !field.options.includeTime) return col;
     const zone = field.options.timeZone === 'client' ? context.timeZone : field.options.timeZone;
-    return sql`(${col} AT TIME ZONE ${zone})::date`;
+    return sql`(${col} AT TIME ZONE ${databaseTimeZone(zone)})::date`;
   }
   return badViewSetting('calendar.startFieldId');
 }

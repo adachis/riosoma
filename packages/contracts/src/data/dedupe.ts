@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { FieldId, isComputedType, RecordId, type FieldMeta } from './fields.js';
+import { FieldId, isComputedType, isTimeZone, RecordId, type FieldMeta } from './fields.js';
 import { idsOf, isEmptyValue, sameValue, type CellValue } from './values.js';
 
 /**
@@ -47,6 +47,8 @@ export const DuplicatesRequest = z.object({
     .refine((list) => new Set(list.map((item) => item.fieldId)).size === list.length, {
       message: 'duplicate field',
     }),
+  /** The reader's time zone, for names and values a formula makes from dates */
+  timeZone: z.string().refine(isTimeZone).optional(),
 });
 export type DuplicatesRequest = z.infer<typeof DuplicatesRequest>;
 

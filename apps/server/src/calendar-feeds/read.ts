@@ -184,7 +184,16 @@ export async function readFeed(
       )
     ).filter((row): row is RowData => row !== null);
     if (!rows.length) continue;
-    const relations = await relationContext({ db, schemas, table, scope, fields: read, rows, names: true });
+    const relations = await relationContext({
+      db,
+      schemas,
+      table,
+      scope,
+      fields: read,
+      rows,
+      names: true,
+      context,
+    });
     const format = { locale: owner.locale, timeZone: feed.time_zone, ...relations };
     for (const row of rows) {
       const span = eventSpan(text(cellValue(row, start)), end ? text(cellValue(row, end)) : null, timeZone);

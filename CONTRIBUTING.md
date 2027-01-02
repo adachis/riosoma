@@ -8,7 +8,7 @@ The license lets eligible people modify Riosoma and share modified or unmodified
 
 The [source installation guide](docs/install/from-source.md) covers the full build and server setup.  For development, use the branch you intend to contribute to.
 
-You need Node 24 or newer, pnpm 11.22, Git, PostgreSQL 14 or newer, and about 4 GB of memory for the build.
+You need Node 24.22.1 or newer, pnpm 11.22, Git, PostgreSQL 14 or newer, and about 4 GB of memory for the build.
 
 ```sh
 git clone https://github.com/adachis/riosoma.git

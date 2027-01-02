@@ -12,6 +12,7 @@ import {
   records,
   runRows,
   schema,
+  send,
   updateRecord,
   type Base,
 } from './automations.test-helpers.js';
@@ -445,4 +446,97 @@ describe('webhooks', () => {
     await apply(server, base.databaseId, [{ kind: 'automation.update', automationId: id, enabled: false }]);
     await refused(path);
   });
+});
+
+it('never refuses a change to a record because an automation filters by a formula it no longer can', async () => {
+  const fresh = await createBase(server);
+  const [tags, label, red] = [newId('field'), newId('field'), newId('choice')];
+  const spec = (expression: string) => ({ type: 'formula', options: { expression } });
+  await apply(server, fresh.databaseId, [
+    {
+      kind: 'field.create',
+      tableId: fresh.tasks,
+      field: {
+        id: tags,
+        name: 'Tags',
+        type: 'multipleSelect',
+        options: { choices: [{ id: red, name: 'Red', color: 'red' }] },
+      },
+    },
+    {
+      kind: 'field.create',
+      tableId: fresh.tasks,
+      field: { id: label, name: 'Label', ...spec(`{${fresh.f.name}}`) },
+    },
+  ]);
+  const watch = {
+    trigger: {
+      kind: 'recordMatches',
+      tableId: fresh.tasks,
+      filter: {
+        conjunction: 'and',
+        conditions: [{ id: 'c', fieldId: label, operator: 'contains', value: 'Red' }],
+      },
+    },
+    steps: [],
+  };
+  const filtered = newId('view');
+  await apply(server, fresh.databaseId, [
+    {
+      kind: 'view.create',
+      view: {
+        id: filtered,
+        tableId: fresh.tasks,
+        name: 'Red',
+        type: 'grid',
+        config: { filter: watch.trigger.filter },
+      },
+    },
+  ]);
+  const id = await automate(server, fresh.databaseId, watch);
+  await createRecords(server, fresh.databaseId, fresh.tasks, [{ [fresh.f.name]: 'Red one' }]);
+  expect(await runRows(server, id)).toHaveLength(1);
+
+  // SQL can't compute this one, so nothing can match it.
+  await apply(server, fresh.databaseId, [
+    { kind: 'field.update', fieldId: label, options: { expression: `ARRAYCOMPACT({${tags}})` } },
+  ]);
+  const [record] = await createRecords(server, fresh.databaseId, fresh.tasks, [{ [tags]: [red] }]);
+  await apply(server, fresh.databaseId, [
+    {
+      kind: 'record.update',
+      tableId: fresh.tasks,
+      records: [{ id: record, values: { [fresh.f.name]: 'Red two' } }],
+    },
+  ]);
+  expect(await runRows(server, id)).toHaveLength(1);
+  // The rest of the automation can still be worked on, but not made live with that filter.
+  await apply(server, fresh.databaseId, [
+    {
+      kind: 'automation.update',
+      automationId: id,
+      config: { ...watch, steps: [{ id: 'log-it', kind: 'createRecord', tableId: fresh.log, values: {} }] },
+    },
+  ]);
+  const [live] = await send(server, fresh.databaseId, [{ kind: 'automation.publish', automationId: id }]);
+  expect(live?.error?.messageKey).toBe('data.formula.notSortable');
+  const [refused] = await send(server, fresh.databaseId, [
+    { kind: 'automation.create', automation: { id: newId('automation'), name: 'Again', config: watch } },
+  ]);
+  expect(refused?.error?.messageKey).toBe('data.formula.notSortable');
+
+  // Nor with a view that filters by it, until the formula is out of the way.
+  const byView = {
+    kind: 'automation.create',
+    automation: {
+      id: newId('automation'),
+      name: 'By view',
+      config: { trigger: { kind: 'recordMatches', tableId: fresh.tasks, viewId: filtered }, steps: [] },
+    },
+  };
+  expect((await send(server, fresh.databaseId, [byView]))[0]?.error?.messageKey).toBe(
+    'data.formula.notSortable',
+  );
+  await apply(server, fresh.databaseId, [{ kind: 'field.trash', fieldId: label }, byView]);
+  await apply(server, fresh.databaseId, [{ kind: 'automation.publish', automationId: id }]);
 });

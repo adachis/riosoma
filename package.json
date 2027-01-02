@@ -1,11 +1,11 @@
 {
   "name": "riosoma",
   "private": true,
-  "version": "0.96.2",
+  "version": "0.96.3",
   "type": "module",
   "packageManager": "pnpm@11.22.0",
   "engines": {
-    "node": ">=24"
+    "node": ">=24.22.1"
   },
   "scripts": {
     "build": "turbo run build",
@@ -39,9 +39,9 @@
     "globals": "17.15.1",
     "playwright": "1.66.1",
     "prettier": "3.10.3",
-    "turbo": "2.11.17",
+    "turbo": "2.11.18",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.77.0",
+    "typescript-eslint": "8.79.0",
     "vitest": "5.1.2"
   },
   "dependencies": {}

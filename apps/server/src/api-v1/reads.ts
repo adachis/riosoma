@@ -179,12 +179,14 @@ function outside(field: StoredField, value: CellValue, ctx: FormatContext): unkn
 
 /**
  * Records in the shape the caller asked for.  `visible` is every field the caller can see, which
- * buttons may fill their links from even when `access.fields` leaves them out.
+ * buttons may fill their links from even when `access.fields` leaves them out.  `now` is the moment
+ * the rows were read at, so a linked record's name agrees with them.
  */
 export async function responseRecords(
   access: TableAccess,
   rows: RowData[],
   input: RecordsQuery,
+  now: Date,
   next: string | null = null,
   visible: readonly StoredField[] = access.fields,
 ) {
@@ -198,6 +200,7 @@ export async function responseRecords(
     rows,
     // A button's link names the records it uses, whatever shape the other cells take.
     names: input.cellFormat === 'string' || fields.some((field) => field.type === 'button'),
+    context: { now, timeZone: input.timeZone ?? 'UTC' },
   });
   const readable = new Map(visible.map((field) => [field.id, field]));
   const context: FormatContext = {
@@ -267,6 +270,8 @@ export interface RecordPage {
   access: TableAccess;
   fields: StoredField[];
   rows: RowData[];
+  /** The moment the rows were read at, which a cursor keeps for every page */
+  now: Date;
   next: string | null;
 }
 
@@ -292,8 +297,8 @@ export class RecordReader {
   ) {
     const result = await this.run(request, tableId, input, recordId, countOnly, options);
     if ('count' in result) return result;
-    const { access, fields, rows, next } = result;
-    return responseRecords({ ...access, fields }, rows, input, next, access.fields);
+    const { access, fields, rows, now, next } = result;
+    return responseRecords({ ...access, fields }, rows, input, now, next, access.fields);
   }
 
   /** A page of records as rows, for callers that give them a shape of their own. */
@@ -435,7 +440,7 @@ export class RecordReader {
       ).toString('base64url');
       next = `${payload}.${this.sign(payload)}`;
     }
-    return { access, fields, rows, next };
+    return { access, fields, rows, now: context.now, next };
   }
 
   /** A cursor this server signed, or the error that says to start again. */
@@ -479,6 +484,7 @@ function resolveCondition(
 ): FilterCondition {
   const field = fields.get(condition.fieldId);
   if (!field || (field.type !== 'singleSelect' && field.type !== 'multipleSelect')) return condition;
+  if (condition.operator === 'isEmpty' || condition.operator === 'isNotEmpty') return condition;
   if (condition.value === undefined || condition.value === null) return condition;
   const choices = field.options.choices;
   const resolve = (value: unknown) => {

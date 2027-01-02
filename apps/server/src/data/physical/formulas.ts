@@ -478,11 +478,12 @@ export function formulaSpec(
   };
 }
 
-export function formulaUsesClock(field: StoredField): boolean {
+/** Whether a formula calls any of these functions. */
+export function formulaCalls(field: StoredField, names: ReadonlySet<string>): boolean {
   const visit = (ast: Ast): boolean => {
     switch (ast.kind) {
       case 'call':
-        return ['NOW', 'TODAY'].includes(ast.name) || ast.args.some(visit);
+        return names.has(ast.name) || ast.args.some(visit);
       case 'binary':
         return visit(ast.left) || visit(ast.right);
       case 'unary':
@@ -492,6 +493,12 @@ export function formulaUsesClock(field: StoredField): boolean {
     }
   };
   return !!field.formula?.ast && visit(field.formula.ast);
+}
+
+const CLOCK = new Set(['NOW', 'TODAY']);
+
+export function formulaUsesClock(field: StoredField): boolean {
+  return formulaCalls(field, CLOCK);
 }
 
 export function evaluateFormula(

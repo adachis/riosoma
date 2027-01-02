@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { cell, type ExtractedSource } from '@riosoma/ingest';
+import { cell, type Cell, type ExtractedSource } from '@riosoma/ingest';
 import { newQuickJSWASMModule, TestQuickJSWASMModule } from 'quickjs-emscripten';
 import { expect, it, vi } from 'vitest';
 import { ingestScriptLimits } from '../../automations/script-limits.js';
@@ -113,6 +113,72 @@ await emit([{ values: {
   });
 });
 
+it.each(['worker', 'direct'])(
+  'hands a reader every kind of cell, frozen, through the %s sandbox',
+  async (path) => {
+    const rows: Cell[][] = [
+      [
+        { v: null, t: 'empty' },
+        { v: 0, t: 'number' },
+        { v: -12.5, t: 'number' },
+        { v: false, t: 'bool' },
+        { v: '', t: 'text' },
+        { v: '0042 \u0000 \u00e9 \ud800 "__proto__"', t: 'text' },
+        { v: '2026-03-01', t: 'date' },
+      ],
+      [],
+      [{ v: true, t: 'bool' }],
+    ];
+    const every: ExtractedSource = { ...source, sheets: [{ name: 'Data', hidden: false, rows }] };
+    const code = `
+const page = await source.rows('Data', 0, 1000)
+const cells = page.flat()
+let changed = 0
+for (const change of [() => { cells[1].v = 9 }, () => { delete cells[1].t }, () => { page[1].push(1) }, () => { page.length = 0 }]) {
+  try { (function() { 'use strict'; change() })() } catch { changed += 1 }
+}
+await emit([{ values: {
+  page: JSON.stringify(page), past: (await source.rows('Data', 3, 1000)).length,
+  frozen: [page, ...page, ...cells].every(Object.isFrozen),
+  bare: cells.every(cell => Object.getPrototypeOf(cell) === null && !('toString' in cell)),
+  names: cells.every(cell => Object.keys(cell).join() === 'v,t'),
+  after: JSON.stringify(page) === JSON.stringify(await source.rows('Data', 0, 1000)),
+}, at: {}, raw: {} }])`;
+    const bridge = new ReaderBridge(every, {}, {});
+    let emittedRows = bridge.rows;
+    if (path === 'worker') {
+      const result = await runReader(every, code);
+      if (result.status !== 'read') throw new Error(JSON.stringify(result));
+      emittedRows = result.rows;
+    } else await runScript(code, {}, bridge, [], { surface: 'ingest', limits: ingestScriptLimits() });
+    expect(emittedRows[0]?.values).toEqual({
+      page: JSON.stringify(rows),
+      past: 0,
+      frozen: true,
+      bare: true,
+      names: true,
+      after: true,
+    });
+  },
+);
+
+it('reads a full page of a wide sheet, and refuses a page past the size limit', async () => {
+  const wide = (columns: number): ExtractedSource => {
+    const row = Array.from({ length: columns }, (_, column) => cell(column % 2 ? column : null));
+    return {
+      ...source,
+      sheets: [{ name: 'Data', hidden: false, rows: Array.from({ length: 1000 }, () => row) }],
+    };
+  };
+  const code = `const page = await source.rows('Data', 0, 1000)
+await emit([{ values: { cells: page.length * page[999].length, last: page[999].at(-1).v }, at: {}, raw: {} }])`;
+  expect(await runReader(wide(250), code)).toMatchObject({
+    status: 'read',
+    rows: [{ values: { cells: 250_000, last: 249 } }],
+  });
+  expect(await runReader(wide(1000), code)).toMatchObject({ status: 'failed', code: 'script-error' });
+});
+
 it('uses a fixed clock and randomness in fresh workers with byte-identical rows', async () => {
   const code = `await emit([{ values: { now: Date.now(), date: new Date().toISOString(), called: Date(),
     constructor: new Date.prototype.constructor().getTime(), random: Math.random(),
@@ -187,6 +253,26 @@ it('bounds sandbox memory and returns a typed failure', async () => {
   );
   expect(result).toMatchObject({ status: 'failed', code: 'memory' });
   expect(result).not.toHaveProperty('rows');
+});
+
+it.each([
+  ['text', 20, 'abc'],
+  ['numbers', 60, 7],
+  ['empty cells', 100, null],
+] as const)(
+  'says a reader ran out of memory when it holds too many pages of %s',
+  async (_, columns, value) => {
+    const rows = Array.from({ length: 1000 }, () => Array.from({ length: columns }, () => cell(value)));
+    const wide: ExtractedSource = { ...source, sheets: [{ name: 'Data', hidden: false, rows }] };
+    const code = `const held = []
+for (let i = 0; i < 60; i += 1) held.push(await source.rows('Data', 0, 1000))
+${emitted}`;
+    expect(await runReader(wide, code)).toMatchObject({ status: 'failed', code: 'memory' });
+  },
+);
+
+it('keeps a reader’s own empty error apart from running out of memory', async () => {
+  expect(await runReader(source, 'throw null')).toMatchObject({ status: 'failed', code: 'script-error' });
 });
 
 it.each(['exception', 'throw'])(

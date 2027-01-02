@@ -46,6 +46,7 @@ import { IndexedDbOutboxStore } from './outbox';
 import type { OutboxEntry, OutboxStore } from './outbox';
 import { sharedRealtime } from './realtime';
 import type { RealtimeConnection, RealtimeSubscriber } from './realtime';
+import { readerTimeZone } from './time-zone';
 import { changesOrder, newRow, prepareCommands, SchemaModel } from './state';
 import { summarizeAction } from './history';
 import { readHistoryStorage, writeHistoryStorage } from './history-storage';
@@ -525,7 +526,7 @@ class DataSession implements DatabaseSession, RowsHost, RealtimeSubscriber, Sand
     signal?: AbortSignal,
   ): Promise<Array<{ id: string; name: string }>> {
     const records = await this.http<Array<{ id: string; name: string }>>(
-      `/api/tables/${tableId}/records/search?q=${encodeURIComponent(query)}`,
+      `/api/tables/${tableId}/records/search?q=${encodeURIComponent(query)}&tz=${encodeURIComponent(readerTimeZone())}`,
       { signal },
     );
     if (!signal?.aborted && !this.closed)
@@ -546,7 +547,7 @@ class DataSession implements DatabaseSession, RowsHost, RealtimeSubscriber, Sand
   ): Promise<LinkChoicesPage> {
     const page = await this.http<LinkChoicesPage>(
       `/api/fields/${fieldId}/link-options?q=${encodeURIComponent(request.query ?? '')}`,
-      { method: 'POST', body: request, signal },
+      { method: 'POST', body: { ...request, timeZone: readerTimeZone() }, signal },
     );
     if (!signal?.aborted && !this.closed)
       this.rememberLinked(Object.fromEntries(page.records.map(({ id, name }) => [id, name])));
@@ -1339,6 +1340,11 @@ class DataSession implements DatabaseSession, RowsHost, RealtimeSubscriber, Sand
     }
     const previousView =
       change.kind === 'view.updated' ? this.confirmed.views.get(change.view.id) : undefined;
+    // A new option, such as a date's time zone, can change values and orders that read the field.
+    const newOptions =
+      change.kind === 'field.updated' &&
+      JSON.stringify(this.confirmed.fields.get(change.field.id)?.options) !==
+        JSON.stringify(change.field.options);
     const item = this.pending.find((entry) => entry.entry.command.id === change.commandId);
     const own = !!item || change.clientId === this.clientId;
     if (item) item.echoed = true;
@@ -1393,7 +1399,12 @@ class DataSession implements DatabaseSession, RowsHost, RealtimeSubscriber, Sand
     }
     if ('field' in change) {
       for (const view of this.views.values())
-        if (view.tableId === change.field.tableId && view.settings()?.groups?.length) view.refreshOrder();
+        if (
+          view.tableId === change.field.tableId &&
+          (view.settings()?.groups?.length ||
+            (newOptions && (view.settings()?.filter || view.settings()?.sorts?.length)))
+        )
+          view.refreshOrder();
       for (const row of this.rows.get(change.field.tableId)?.values() ?? []) this.formulaDirty.add(row);
       this.visible.delete(change.field.tableId);
       this.notifyRecords(change.field.tableId, new Set(this.rows.get(change.field.tableId)?.keys()));
@@ -1409,6 +1420,7 @@ class DataSession implements DatabaseSession, RowsHost, RealtimeSubscriber, Sand
       if (primary) this.serverNames.clear();
       if (
         primary ||
+        newOptions ||
         change.field.type === 'singleSelect' ||
         change.field.type === 'multipleSelect' ||
         change.field.type === 'formula'
@@ -1848,7 +1860,9 @@ class DataSession implements DatabaseSession, RowsHost, RealtimeSubscriber, Sand
       version = this.tableVersions.get(tableId);
     this.reading++;
     try {
-      const row = await this.http<RowData>(`/api/tables/${tableId}/records/${recordId}`);
+      const row = await this.http<RowData>(
+        `/api/tables/${tableId}/records/${recordId}?tz=${encodeURIComponent(readerTimeZone())}`,
+      );
       if (this.closed) return null;
       if (generation !== this.readGeneration || version !== this.tableVersions.get(tableId))
         return this.getRecord(tableId, recordId);
@@ -1963,7 +1977,7 @@ class DataSession implements DatabaseSession, RowsHost, RealtimeSubscriber, Sand
             `/api/tables/${encodeURIComponent(tableId)}/records/names`,
             {
               method: 'POST',
-              body: { ids: ids.slice(start, start + 500) },
+              body: { ids: ids.slice(start, start + 500), timeZone: readerTimeZone() },
             },
           );
           if (!this.closed) this.rememberLinked(names);

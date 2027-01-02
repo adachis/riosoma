@@ -1,7 +1,7 @@
 {
   "connector": "dynamodb",
-  "version": "0.96.2",
-  "date": "2026-12-26T18:11:55.046Z",
+  "version": "0.96.3",
+  "date": "2027-01-02T02:28:32.177Z",
   "serverVersionTested": "DynamoDB API 2012-08-10",
   "capabilitiesPassed": [
     "describe",

@@ -202,6 +202,7 @@ async function lookupNames(
   live: LiveSite,
   fields: readonly StoredField[],
   cells: ReadonlyArray<(field: StoredField) => unknown>,
+  context: ReadContext,
 ): Promise<Named> {
   const lookups = fields.filter((field) => shownAs(field) !== field || field.type === 'changeLog');
   if (!lookups.length || !cells.length) return NOTHING_NAMED;
@@ -221,7 +222,10 @@ async function lookupNames(
     if (!ids.length) continue;
     if (PEOPLE.has(target.type)) for (const id of ids) people.add(id);
     else if (target.type === 'link')
-      Object.assign(named.records, await linkedNames(db, live.scope, target, ids));
+      Object.assign(
+        named.records,
+        await linkedNames(db, live.scope, { ...target, readContext: context }, ids),
+      );
     else if (target.type === 'attachment')
       for (const file of await loadFiles(db, schemas.app, ids))
         if (
@@ -445,7 +449,7 @@ export async function readPage(
     const display = displayFields.flatMap((field) => {
       const expression =
         field.type === 'link'
-          ? linkNamesExpr(field)
+          ? linkNamesExpr({ ...field, readContext: context })
           : field.type === 'user'
             ? displayExpr(field)
             : field.type === 'attachment'
@@ -473,6 +477,7 @@ export async function readPage(
           (field: StoredField) =>
             cellValue(row, field),
       ),
+      context,
     );
     const slugField =
       settings.slugFieldId && block.fieldIds.includes(settings.slugFieldId)

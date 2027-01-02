@@ -1,7 +1,7 @@
 {
   "connector": "duckdb-file",
-  "version": "0.96.2",
-  "date": "2026-12-26T17:46:42.001Z",
+  "version": "0.96.3",
+  "date": "2027-01-02T01:58:17.394Z",
   "serverVersionTested": "DuckDB v1.5.5",
   "capabilitiesPassed": [
     "describe",

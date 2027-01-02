@@ -442,7 +442,7 @@ export async function writeRecords(
       access,
       ids,
       groupId,
-      (rows) => responseRecords(access, rows, output),
+      (rows) => responseRecords(access, rows, output, new Date()),
       output.timeZone,
     );
   }
@@ -465,10 +465,12 @@ export async function writeRecords(
   const fresh = await tableAccess(app, request, tableId);
   const rows = await rowsById(fresh, ids, output.timeZone);
   const rawQuery = parse(z.record(z.string(), z.unknown()), request.query);
-  const response = await responseRecords(fresh, rows, {
-    ...output,
-    fieldKey: rawQuery.fieldKey === undefined ? input.fieldKey : output.fieldKey,
-  });
+  const response = await responseRecords(
+    fresh,
+    rows,
+    { ...output, fieldKey: rawQuery.fieldKey === undefined ? input.fieldKey : output.fieldKey },
+    new Date(),
+  );
   return { ...response, ...(textMerges.length ? { textMerges } : {}) };
 }
 

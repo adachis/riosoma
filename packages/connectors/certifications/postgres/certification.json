@@ -1,7 +1,7 @@
 {
   "connector": "postgres",
-  "version": "0.96.2",
-  "date": "2026-12-26T17:46:41.343Z",
+  "version": "0.96.3",
+  "date": "2027-01-02T01:58:16.541Z",
   "serverVersionTested": "PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
   "capabilitiesPassed": [
     "describe",

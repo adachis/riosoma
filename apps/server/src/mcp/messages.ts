@@ -73,7 +73,7 @@ const MESSAGES: Record<string, string> = {
   'fields.button.toolDescription':
     'Queue an enabled automation from a visible record button.  Requires schema editing access.  The request is audited and can be undone before execution starts.',
   'rio.tools.dashboard': 'Read one visible dashboard and its tiles by ID.',
-  'rio.tools.countRecords': 'Count visible records; use the same conditions as query_records.',
+  'rio.tools.countRecords': 'Count visible records.  Use where and dates like query_records.',
   'rio.tools.templates': 'Read starters and blueprint schema.',
   'rio.tools.createDatabase': 'Propose a database; read list_templates first.',
   'rio.tools.blueprint':
@@ -123,8 +123,6 @@ const MESSAGES: Record<string, string> = {
   'mcp.proposal.title': 'Propose a record update',
   'mcp.proposal.description':
     'Validate changes to up to 100 existing records without saving them.  First read the records and schema.  Supply record IDs and fields keyed by name or ID, using the same values as update_records.  Show the proposed changes to the person and ask for confirmation.  Only after confirmation, call the returned tool with its arguments.  Permissions and values are checked again when the change is applied.',
-  'mcp.condition.invalid':
-    'The condition cannot apply to its field.  Use one of the operators in params, with a value that suits the field.',
   'mcp.deadline': 'The call ran past its time limit and was stopped.  Try a narrower one.',
   'mcp.deadline.write':
     'The change ran past its time limit.  It may still finish, so check the records before trying again.',

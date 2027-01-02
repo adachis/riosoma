@@ -1,7 +1,7 @@
 {
   "connector": "odata",
-  "version": "0.96.2",
-  "date": "2026-12-26T17:47:44.882Z",
+  "version": "0.96.3",
+  "date": "2027-01-02T01:59:14.159Z",
   "serverVersionTested": "4.0",
   "capabilitiesPassed": [
     "describe",

@@ -19,7 +19,7 @@ import { loadCollaborators } from './metadata.js';
 import { columnRef, decodeValue, selectExpr } from './physical/columns.js';
 import { compileFilter } from './physical/filters.js';
 import { formulaExpression, formulaScalar } from './physical/formulas.js';
-import { displayExpr, linkedSource, resultType } from './physical/relations.js';
+import { displayExpr, linkedSource, readThrough, resultType } from './physical/relations.js';
 import type { SnapshotCache, SnapshotRead } from './snapshots.js';
 import type { StoredField } from './types.js';
 
@@ -222,6 +222,7 @@ function sampled(field: StoredField): boolean {
 function probeFor(field: StoredField, index: number, plan: PlanContext): Probe | null {
   const { pattern, folded, digits } = plan;
   const context = plan.read.context;
+  field = { ...field, readContext: context };
   const exact = (match: Sql): SqlProbe => ({ kind: 'sql', index, match });
   // Words a number or date field can never show rule the field out before the table is read.
   const values = (key: Sql, narrow: Sql = sql`TRUE`, check = true): ValueProbe | null =>
@@ -261,7 +262,7 @@ function probeFor(field: StoredField, index: number, plan: PlanContext): Probe |
       const primary = field.relation?.primary;
       if (!linked || !primary) return null;
       return exact(
-        sql`EXISTS (SELECT 1 ${linked.source} AND ${displayExpr(primary, linked.record)} ILIKE ${pattern})`,
+        sql`EXISTS (SELECT 1 ${linked.source} AND ${displayExpr(readThrough(field, primary), linked.record)} ILIKE ${pattern})`,
       );
     }
     case 'attachment':
@@ -289,11 +290,15 @@ function probeFor(field: StoredField, index: number, plan: PlanContext): Probe |
       const type = resultType(field);
       if (type === 'boolean') return null;
       // A formula SQL can't compute is worked out record by record, too slowly to search.
-      if (field.type === 'formula' && !formulaExpression(field, undefined, context)) return null;
+      const expression = field.type === 'formula' ? formulaExpression(field, undefined, context) : null;
+      if (field.type === 'formula' && !expression) return null;
+      if (type === 'array')
+        return values(field.type === 'formula' ? expression! : columnRef(field), sql`TRUE`, false);
       const scalar = field.type === 'formula' ? formulaScalar(field, undefined, context) : columnRef(field);
       if (type === 'text') return exact(sql`${scalar} ILIKE ${pattern}`);
-      const key = field.type === 'formula' ? formulaExpression(field, undefined, context)! : scalar;
-      if (type !== 'number') return values(key, sql`TRUE`, type !== 'array');
+      const dates = type === 'date' || type === 'datetime';
+      const key = field.type === 'formula' ? expression! : dates ? selectExpr(field) : scalar;
+      if (type !== 'number') return values(key, sql`TRUE`, true);
       const shown = numberPrecision(field);
       if (!shown || !digits) return values(key);
       const [down, up] = numberDigits(scalar, shown.precision, shown.percent);

@@ -1,4 +1,5 @@
 import {
+  AppError,
   AutomationConfig,
   newId,
   type AutomationTrigger,
@@ -75,16 +76,23 @@ async function matching(
   }
   if (trigger.filter) conditions.push(trigger.filter);
   const byId = new Map((await fields.of(trigger.tableId)).map((field) => [field.id, field]));
-  return matchingIds(
-    c.db,
-    c.schemas,
-    trigger.tableId,
-    byId,
-    { conjunction: 'and', conditions },
-    sql`TRUE`,
-    recordIds,
-    { timeZone: 'UTC', now: new Date(), natural: false },
-  );
+  try {
+    return await matchingIds(
+      c.db,
+      c.schemas,
+      trigger.tableId,
+      byId,
+      { conjunction: 'and', conditions },
+      sql`TRUE`,
+      recordIds,
+      { timeZone: 'UTC', now: new Date(), natural: false },
+    );
+  } catch (error) {
+    // The formula changed after the automation was saved, so nothing can match it now.  Whoever is
+    // changing a record had no part in that, and this is refused before the database is asked.
+    if (error instanceof AppError && error.messageKey === 'data.formula.notSortable') return new Set();
+    throw error;
+  }
 }
 
 /**

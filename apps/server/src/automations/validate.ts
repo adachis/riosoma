@@ -109,10 +109,21 @@ export async function validateConfig(
   const fieldsOf = (fields: StoredField[], tableId: string) =>
     new Map(fields.filter((field) => field.tableId === tableId).map((field) => [field.id, field]));
   const tableKnown = (tableId: string) => tableIds.includes(tableId) || notFound();
+  // SQL has to compute whatever a live filter names.  A draft may keep a formula it can't, so one that
+  // changed later never holds up the rest of the work.
+  const checkComputable = (tableId: string, filter: FilterGroup | null | undefined) => {
+    const known = fieldsOf(active, tableId);
+    for (const id of publish ? filterFieldIds(filter) : []) {
+      const field = known.get(id);
+      if (field?.type === 'formula' && !field.options.sortable)
+        throw new AppError('validation_failed', 'data.formula.notSortable');
+    }
+  };
   // Filters keep conditions on trashed fields, as views do, so restoring the field restores them.
   const checkFilter = (tableId: string, filter: FilterGroup | null | undefined) => {
     const known = fieldsOf(all, tableId);
     if (filterFieldIds(filter).some((id) => !known.has(id))) notFound();
+    checkComputable(tableId, filter);
   };
 
   const trigger = config.trigger;
@@ -137,7 +148,8 @@ export async function validateConfig(
       tableKnown(trigger.tableId);
       if (trigger.viewId) {
         const view = views.find((candidate) => candidate.id === trigger.viewId);
-        if (!view || view.tableId !== trigger.tableId) notFound();
+        if (!view || view.tableId !== trigger.tableId) return notFound();
+        checkComputable(trigger.tableId, view.config.filter);
       }
       checkFilter(trigger.tableId, trigger.filter);
       break;

@@ -856,6 +856,7 @@ describe('manners with Airtable', () => {
       timeoutMs: 20_000,
     };
     const before = airtable.requests.length;
+    const started = Date.now();
     airtable.throttle(`/v0/${BASE}/${BEDS}`, 1, 1);
     expect((await paced.test(ctx)).ok).toBe(true);
     await paced.preview(ctx, SELECT, 5);
@@ -869,8 +870,11 @@ describe('manners with Airtable', () => {
       `/v0/${BASE}/${BEDS}`,
       `/v0/${BASE}/${BEDS}`,
     ]);
+    // Each request has its own quarter second from the start.  One that a busy machine holds up
+    // comes closer to the next, so the time between two of them proves nothing.  A timer can also
+    // end a moment before the clock catches up.
     for (const [index, entry] of requests.entries())
-      if (index > 0) expect(entry.at - requests[index - 1]!.at).toBeGreaterThanOrEqual(230);
+      expect(entry.at - started).toBeGreaterThanOrEqual(index * 250 - 5);
     expect(taken.filter((key) => key === BASE)).toHaveLength(requests.length);
     expect(paused).toEqual([[BASE, 1_000]]);
   });

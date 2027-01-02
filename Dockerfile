@@ -5,7 +5,7 @@
 
 # The app's code comes out the same for every platform, so it's built once, on the builder's own
 # processor.  Under emulation the web app took twenty minutes to bundle, and could hang.
-FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/node:24-bookworm-slim@sha256:0e0ff40c39bc087845bfb27465a0df4ea419520094bc35842ff83dd8cbe6f9b6 AS build
+FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS build
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH CI=1 TURBO_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1
 RUN npm install -g pnpm@11.22.0 --no-audit --no-fund
 WORKDIR /src
@@ -24,7 +24,7 @@ RUN node tools/font_license_gate.cjs && node tools/release/stage-themes.mjs them
 
 # Each platform installs its own packages, since some ship native code, and takes the built code.
 # On the builder's own platform the shared steps above are reused.
-FROM mirror.gcr.io/library/node:24-bookworm-slim@sha256:0e0ff40c39bc087845bfb27465a0df4ea419520094bc35842ff83dd8cbe6f9b6 AS packages
+FROM mirror.gcr.io/library/node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS packages
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH CI=1 TURBO_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1
 RUN npm install -g pnpm@11.22.0 --no-audit --no-fund
 WORKDIR /src
@@ -53,7 +53,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Databricks, ClickHouse, and MongoDB, behind a small API only the server calls.  It keeps no shell,
 # package manager, or system tools either, and publishes no port of its own.
 FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:5fdb66b60fd1637afb585b529db7d4a3c58df77d6deecae93e6fb918844497fe AS connectors
-ARG RIOSOMA_VERSION=0.96.2
+ARG RIOSOMA_VERSION=0.96.3
 # The token comes from the file the server writes into storage both mount, unless it's set outright.
 ENV NODE_ENV=production \
     RIOSOMA_VERSION=${RIOSOMA_VERSION} \
@@ -72,7 +72,7 @@ CMD ["dist/main.js"]
 # The runtime keeps no shell, package manager, or system tools.
 FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:5fdb66b60fd1637afb585b529db7d4a3c58df77d6deecae93e6fb918844497fe AS runtime
 # The release this image was built from, reported by /healthz.
-ARG RIOSOMA_VERSION=0.96.2
+ARG RIOSOMA_VERSION=0.96.3
 # The connector service image built with this one, by digest, which the one-click updater reads to
 # update the connector service along with Riosoma.  Empty in a local build.
 ARG RIOSOMA_CONNECTORS_DIGEST=

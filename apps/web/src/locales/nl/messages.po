@@ -6691,6 +6691,46 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: apps/web/src/messages/server.ts
+msgid "data.dates.daysRequired"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "data.dates.daysUnexpected"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "data.dates.invalidDate"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "data.dates.invertedRange"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "data.dates.missingRange"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "data.dates.notDate"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "data.dates.periodAndRange"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
+msgid "data.dates.several"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/messages/server.ts
 msgid "data.field.buttonField"
 msgstr ""
 

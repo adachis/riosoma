@@ -135,8 +135,11 @@ export class WebhookWorker {
     await this.gather(now);
     for (;;) {
       const rows = await this.claim(CONCURRENCY, now);
-      if (!rows.length) break;
       await Promise.all(rows.map((row) => this.deliver(row)));
+      if (rows.length) continue;
+      // A pass on the timer may hold the deliveries that are left, which look unsent until it has them.
+      if (!this.ticking) break;
+      await this.ticking.catch(() => undefined);
     }
     await Promise.allSettled(this.active);
   }

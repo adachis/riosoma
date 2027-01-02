@@ -268,7 +268,7 @@ export async function airtableRoutes(app: FastifyInstance): Promise<void> {
     const rows = await rowsById(fresh, [...ids], options.timeZone);
     const order = new Map(ids.map((id, index) => [id, index]));
     rows.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
-    return airtableRecords(fresh, fresh.fields, rows, options);
+    return airtableRecords(fresh, fresh.fields, rows, options, new Date());
   }
 
   function writeOutput(request: FastifyRequest, body: Record<string, unknown>): OutputOptions {
@@ -332,7 +332,13 @@ export async function airtableRoutes(app: FastifyInstance): Promise<void> {
       ...filter,
       ...(params.maxRecords ? { limit: params.maxRecords } : {}),
     });
-    const records = await airtableRecords(page.access, page.fields, page.rows, output(request, params));
+    const records = await airtableRecords(
+      page.access,
+      page.fields,
+      page.rows,
+      output(request, params),
+      page.now,
+    );
     return { records, ...(page.next ? { offset: page.next } : {}) };
   }
 
@@ -673,7 +679,7 @@ export async function airtableRoutes(app: FastifyInstance): Promise<void> {
   app.get('/v0/:baseId/:tableIdOrName/:recordId', read, async (request) => {
     const params = queryParams(request.query);
     const { access, rows } = await one(request, false, params.timeZone);
-    const [record] = await airtableRecords(access, access.fields, rows, output(request, params));
+    const [record] = await airtableRecords(access, access.fields, rows, output(request, params), new Date());
     return record;
   });
 

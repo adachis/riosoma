@@ -248,6 +248,13 @@ it('shows overdue items when asked for records', async () => {
         tableId: ids.tableId,
         records: [{ id: ids.recordId, values: { [due]: '2000-01-01' } }],
       },
+      {
+        id: newId('command'),
+        groupId: newId('action'),
+        kind: 'record.create',
+        tableId: ids.tableId,
+        records: [{ id: newId('record'), values: { [ids.name]: 'Not due yet', [due]: '2999-01-01' } }],
+      },
     ],
   });
   expect(seeded.json().results.every((entry: { status: string }) => entry.status === 'applied')).toBe(true);
@@ -259,7 +266,7 @@ it('shows overdue items when asked for records', async () => {
         tableId: ids.tableId,
         show: true,
         fields: ['Name', 'Due'],
-        where: [{ field: 'Due', operator: 'lt', value: '2026-01-01' }],
+        dates: { field: 'Due', to: '2025-12-31' },
       }),
     ]);
   const result = await ask('show me the overdue items', ids.databaseId, undefined, {

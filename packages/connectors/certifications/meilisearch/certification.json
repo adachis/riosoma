@@ -1,7 +1,7 @@
 {
   "connector": "meilisearch",
-  "version": "0.96.2",
-  "date": "2026-12-26T18:32:36.099Z",
+  "version": "0.96.3",
+  "date": "2027-01-02T02:32:01.781Z",
   "serverVersionTested": "meilisearch 1.54.0",
   "capabilitiesPassed": [
     "describe",

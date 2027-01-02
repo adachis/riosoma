@@ -1,7 +1,6 @@
-import { isMultiCurrencyValue } from './compound-values.js';
-import { multiCurrencyText, parseTimeOfDay } from './more-field-values.js';
-import { distanceKm } from './compound-values.js';
-import type { FieldMeta, ResultType } from './fields.js';
+import { coordinatesText, dateRangeText, distanceKm, isMultiCurrencyValue } from './compound-values.js';
+import { decimalText, multiCurrencyText, parseTimeOfDay } from './more-field-values.js';
+import { fieldTimeZone, type FieldMeta, type ResultType } from './fields.js';
 import {
   checkCondition,
   isGroup,
@@ -12,7 +11,7 @@ import {
   type LocationDistance,
 } from './filters.js';
 import { cellValue, type RowData } from './rows.js';
-import { idsOf, isDateRangeValue, isLocationValue, type CellValue } from './values.js';
+import { idsOf, isDateRangeValue, isLocationValue, isSignatureValue, type CellValue } from './values.js';
 
 /**
  * Tests one record against filter conditions in the browser, answering exactly as the server's SQL
@@ -114,7 +113,7 @@ function computedShape(field: FieldMeta, type: ResultType): Shape {
       return {
         kind: 'date',
         includeTime: type === 'datetime',
-        timeZone: field.type === 'formula' ? field.options.timeZone : 'client',
+        timeZone: fieldTimeZone(field),
       };
     case 'number':
       return NUMBER;
@@ -137,10 +136,14 @@ function blank(value: CellValue | undefined): boolean {
   );
 }
 
+/** What a value says to a text condition: what its cell shows, with days in ISO form. */
 function textOf(value: CellValue): string | null {
-  return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
-    ? String(value)
-    : null;
+  if (isMultiCurrencyValue(value)) return multiCurrencyText(value);
+  if (isDateRangeValue(value)) return dateRangeText(value);
+  if (isLocationValue(value)) return value.label ?? coordinatesText(value);
+  if (isSignatureValue(value)) return value.name;
+  if (typeof value === 'number') return decimalText(value);
+  return typeof value === 'string' || typeof value === 'boolean' ? String(value) : null;
 }
 
 function numberOf(value: unknown): number | null {
@@ -342,7 +345,7 @@ function matchesShape(
     const found = idsOf(value).some((id) => includesText(name?.(id), target));
     return operator === 'contains' ? found : !found;
   }
-  const text = isMultiCurrencyValue(value) ? multiCurrencyText(value) : textOf(value);
+  const text = textOf(value);
   const number = isMultiCurrencyValue(value) ? value.amount : numberOf(value);
   const list = listOf(target);
   const items = Array.isArray(value) ? value : [];

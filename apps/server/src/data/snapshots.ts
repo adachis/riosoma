@@ -15,7 +15,6 @@ import { compile, ident, query, sql, withTransaction, type Queryable, type Sql }
 import type { AccessScope, ReadMode } from './access.js';
 import type { DataSchemas } from './context.js';
 import { loadTable } from './metadata.js';
-import { filterUsesViewerTime } from './physical/filters.js';
 import { ensureIndex } from './physical/indexes.js';
 import {
   firstOrderedRids,
@@ -27,7 +26,7 @@ import {
 } from './physical/order.js';
 import { linkedNames } from './physical/links.js';
 import { fetchPageByRid } from './physical/records.js';
-import { formulaUsesClock } from './physical/formulas.js';
+import { readerTime } from './physical/reader-time.js';
 import type { DataServices, ViewDelta, ViewWatch } from './services.js';
 import type { ReadContext, StoredField, StoredTable } from './types.js';
 import { selectViewRows } from './view-rows.js';
@@ -216,6 +215,7 @@ export class SnapshotCache implements DataServices {
 
   /** What every snapshot of the same read shares, whichever records a selection keeps. */
   private keyOf(read: SnapshotRead, fields: ReadonlyMap<string, StoredField>, accessKey: string): string {
+    const time = readerTime(read.fields, read.view.config.filter, fields);
     return digest([
       read.view.id,
       read.view.type,
@@ -228,12 +228,15 @@ export class SnapshotCache implements DataServices {
       read.view.config.groups.length ? read.context.timeZone : null,
       read.fields.map((field) => [field.id, field.updatedAt]),
       read.selection?.key,
-      filterUsesViewerTime(read.view.config.filter, fields)
-        ? [read.context.timeZone, localDate(read.context)]
-        : null,
       read.fields.filter((field) => field.type === 'formula').map((field) => [field.id, field.options]),
-      read.fields.some((field) => field.type === 'formula') ? read.context.timeZone : null,
-      read.fields.some(formulaUsesClock) ? read.context.now.toISOString() : null,
+      time.zone ? read.context.timeZone : null,
+      [...time.days]
+        .sort()
+        .map((zone) => [
+          zone,
+          localDate(zone === 'client' ? read.context : { ...read.context, timeZone: zone }),
+        ]),
+      time.moment ? read.context.now.toISOString() : null,
       accessKey,
     ]);
   }
@@ -512,10 +515,11 @@ export class SnapshotCache implements DataServices {
       ...(includeGroups ? { groups: snapshot.groups } : {}),
       ...(Object.keys(selectChoices).length ? { selectChoices } : {}),
       rebuilt,
-      linked: await linkedNames(db, read.fields, [
-        ...rows,
-        ...(includeGroups ? groupLabelRows(snapshot.groups, read.fields) : []),
-      ]),
+      linked: await linkedNames(
+        db,
+        read.fields.map((field) => ({ ...field, readContext: read.context })),
+        [...rows, ...(includeGroups ? groupLabelRows(snapshot.groups, read.fields) : [])],
+      ),
       attachments: await rowAttachments(db, schemas.app, read.table.id, read.fields, rows),
     };
   }

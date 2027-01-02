@@ -56,9 +56,23 @@ export function formatTimeOfDay(value: string, locale: string, format: 'local' |
   return clock.format(new Date(`2000-01-01T${parsed}Z`));
 }
 
+/**
+ * A number's digits without an exponent: `0.0000001`, not `1e-7`.  PostgreSQL writes the numbers in
+ * JSON this way, so text on both sides agrees.
+ */
+export function decimalText(value: number): string {
+  const text = String(value);
+  const match = /^(-?)(\d)(?:\.(\d+))?e([+-]\d+)$/.exec(text);
+  if (!match) return text;
+  const [, sign = '', first = '', rest = '', exponent] = match;
+  const digits = first + rest;
+  const point = 1 + Number(exponent);
+  return point > 0 ? sign + digits.padEnd(point, '0') : `${sign}0.${'0'.repeat(-point)}${digits}`;
+}
+
 /** Clipboard and text formulas retain the currency code so amounts stay unambiguous. */
 export function multiCurrencyText(value: MultiCurrencyValue): string {
-  return `${value.code} ${value.amount}`;
+  return `${value.code} ${decimalText(value.amount)}`;
 }
 
 export function parseMultiCurrency(input: string, defaultCode?: string): MultiCurrencyValue | null {

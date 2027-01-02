@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test, type Page } from '../accessibility';
+import { expect, MOVING_OVERLAYS, test, type Page } from '../accessibility';
 import { base } from '../base';
 import { asOwner, captureOwnerTheme, signIn, visit } from '../helpers';
 
@@ -89,7 +89,7 @@ test('phone-width screens', async ({ browser, browserName, page: ownerPage }) =>
   const menu = page.getByRole('dialog', { name: 'Menu', exact: true });
   await expect(menu).toBeVisible();
   // Let the sheet finish sliding in before the capture.
-  await expect(page.locator('.rio-modal[data-entering]')).toHaveCount(0);
+  await expect(page.locator(MOVING_OVERLAYS)).toHaveCount(0);
   await page.screenshot({ path: join(OUT, 'phone-menu.png') });
   await menu.getByRole('link', { name: 'Settings', exact: true }).click();
   await expect(page).toHaveURL(/\/settings\/appearance$/);

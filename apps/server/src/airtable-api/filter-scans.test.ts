@@ -216,3 +216,91 @@ it('works a JavaScript filter out again when a name it reads comes to mean anoth
   await command({ kind: 'field.update', fieldId: code, name: 'Name' });
   expect(await ids()).toEqual([zebra]);
 });
+
+it('reads the records again on a new day when a filter reads a count of today’s records', async () => {
+  const base = await newBase('Days');
+  const post = async (commands: Record<string, unknown>[]) => {
+    const response = await server.app.inject({
+      method: 'POST',
+      url: `/api/databases/${base.databaseId}/commands`,
+      headers: server.owner.headers,
+      payload: {
+        clientId: newId('client'),
+        commands: commands.map((command) => ({ id: newId('command'), groupId: newId('action'), ...command })),
+      },
+    });
+    expect(response.statusCode, response.body).toBe(200);
+    expect(response.json<CommandBatchResult>().results[0]?.status, response.body).toBe('applied');
+  };
+  const events = { id: newId('table'), when: newId('field'), link: newId('field') };
+  const [monday, tuesday] = [newId('record'), newId('record')];
+  await post([
+    {
+      kind: 'table.create',
+      table: {
+        id: events.id,
+        name: 'Events',
+        fields: [{ id: events.when, name: 'When', type: 'date' }],
+        view: { id: newId('view'), name: 'Grid view' },
+      },
+    },
+  ]);
+  await post([
+    {
+      kind: 'record.create',
+      tableId: events.id,
+      records: [
+        { id: monday, values: { [events.when]: '2026-06-01' } },
+        { id: tuesday, values: { [events.when]: '2026-06-02' } },
+      ],
+    },
+  ]);
+  await post([
+    {
+      kind: 'field.create',
+      tableId: base.tableId,
+      field: { id: events.link, name: 'Event', type: 'link', options: { linkedTableId: events.id } },
+    },
+  ]);
+  await post([
+    {
+      kind: 'field.create',
+      tableId: base.tableId,
+      field: {
+        id: newId('field'),
+        name: 'Today',
+        type: 'count',
+        options: {
+          linkFieldId: events.link,
+          filter: {
+            conjunction: 'and',
+            conditions: [{ id: 'today', fieldId: events.when, operator: 'is', value: { mode: 'today' } }],
+          },
+        },
+      },
+    },
+  ]);
+  await post([
+    {
+      kind: 'record.create',
+      tableId: base.tableId,
+      records: [
+        { id: newId('record'), values: { [base.nameId]: 'Row 1', [events.link]: [monday] } },
+        { id: newId('record'), values: { [base.nameId]: 'Row 2', [events.link]: [tuesday] } },
+      ],
+    },
+  ]);
+  vi.useFakeTimers({ toFake: ['Date'] });
+  try {
+    for (const [now, expected] of [
+      ['2026-06-01T12:00:00Z', 'Row 1'],
+      ['2026-06-02T12:00:00Z', 'Row 2'],
+    ] as const) {
+      vi.setSystemTime(new Date(now));
+      for (const formula of ['{Today} = 1', "AND({Today} = 1, REGEX_MATCH({Name}, 'Row'))"])
+        expect(names(await list(base.url, formula)), `${now} ${formula}`).toEqual([expected]);
+    }
+  } finally {
+    vi.useRealTimers();
+  }
+});

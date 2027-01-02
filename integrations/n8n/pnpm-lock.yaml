@@ -6,7 +6,8 @@ settings:
 
 overrides:
   follow-redirects: 1.16.2
-  minimatch: 11.0.12
+  minimatch: 11.0.28
+  js-yaml: 4.3.3
   css-select>css-what: 8.1.0
   cross-spawn: 7.1.2
   axios: 1.22.0
@@ -18,11 +19,11 @@ importers:
   .:
     devDependencies:
       '@n8n/eslint-plugin-community-nodes':
-        specifier: 0.42.3
-        version: 0.42.3(eslint@9.29.0(jiti@2.7.0)(supports-color@10.2.2))(n8n-workflow@2.50.14(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(zod@4.6.7))(supports-color@10.2.2)(typescript@6.0.3)
+        specifier: 0.42.4
+        version: 0.42.4(eslint@9.29.0(jiti@2.7.0)(supports-color@10.2.2))(n8n-workflow@2.50.15(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(zod@4.6.7))(supports-color@10.2.2)(typescript@6.0.3)
       n8n-workflow:
-        specifier: 2.50.14
-        version: 2.50.14(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(zod@4.6.7)
+        specifier: 2.50.15
+        version: 2.50.15(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(zod@4.6.7)
 
 packages:
 
@@ -100,8 +101,8 @@ packages:
     resolution: {integrity: sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==}
     engines: {node: '>=18.18'}
 
-  '@isaacs/nonrecursive-glob-match@1.1.0':
-    resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
+  '@isaacs/nonrecursive-glob-match@1.1.13':
+    resolution: {integrity: sha512-ap2HdFYRGVOtvlEWco4U6rroKG8eFIjVCZPggbCBzctGQ/b/U6AFpfYiQazEkpo7aHxf6e7rJjjuRttbcgCylQ==}
 
   '@jitl/quickjs-ffi-types@0.32.0':
     resolution: {integrity: sha512-v9T+GQpmk43VDJ7d72sf0Nexhk+ArvtUihW27dy7lqAl0zBObFKtSBBIm5RBjwIhE8VwsPPm9PNuvPvNqLWUEg==}
@@ -127,20 +128,20 @@ packages:
   '@n8n/errors@0.17.0':
     resolution: {integrity: sha512-AUSwsvbAWoII8Jkb2zhhbB7dxYoPgIynynccAcGe4abJ23jkXl5xMuyr7qFEl8PalVv1RjKEICGFAUsD4MsmBw==}
 
-  '@n8n/eslint-plugin-community-nodes@0.42.3':
-    resolution: {integrity: sha512-52HX+P2ujdaBLEh+szL5rTSSXYn5vwawnVAZvRaq+TJTCTk928B28Cs2sNak08plNQOCMdUOSWkchmInqGIr9w==}
+  '@n8n/eslint-plugin-community-nodes@0.42.4':
+    resolution: {integrity: sha512-UVGKjEX9ZttxNI1xteHMmJVZl0/idEqZ6s0qUpsLkZugX/rili+Ji0vQadx662X5ah/vvhP7HCSPjPkN/uS0vQ==}
     peerDependencies:
       eslint: 9.29.0
       n8n-workflow: ^2.36.0
 
-  '@n8n/expression-runtime@0.41.11':
-    resolution: {integrity: sha512-KgdLllkR6tpbu4jtPZEKtyJDSW9W/OrL8u1TOgi21MUcjXgSwJflgGRTkO6HVV3ZI7pmF8vgZsQzLnzkF0yr7Q==}
+  '@n8n/expression-runtime@0.41.12':
+    resolution: {integrity: sha512-JDRWn/llzr5n96H5pv8kGpZpxunVl+OsCoPRbwMWmi/O+Qi5ugTe3f6ohjHqRCLebZuA/FUb++d1gAkXGxU0Rg==}
 
   '@n8n/tournament@1.17.3':
     resolution: {integrity: sha512-6CDM2aAyIZ+ZMXnvpnsiZ1IOL0YmxefuLKG1altcjFVx2u6ZTZQACNjoC3YchSCDEzkY2rjaXt3Q5d3ZNtLw4g==}
 
-  '@n8n/utils@1.57.3':
-    resolution: {integrity: sha512-pzfUbyBPyH0bZAjXTuz53TJ34s4UpQUNdjdcVz9zvpScFRvcbadqUOFTwVnKZGzhjvjFDW/odd1O1/2NRB0/5g==}
+  '@n8n/utils@1.57.4':
+    resolution: {integrity: sha512-2J2p8d3+9zekwFegw5L04uen72d++e91UtBQN6VLMak+o4VHY1uRWnfBJanunKmuaGHVw3zXS0/opbsYNlJEQw==}
 
   '@types/estree@1.0.9':
     resolution: {integrity: sha512-GhdPgy1el4/ImP05X05Uw4cw2/M93BCUmnEvWZNStlCzEKME4Fkk+YpoA5OiHNQmoS7Cafb8Xa3Pya8m1Qrzeg==}
@@ -257,8 +258,8 @@ packages:
   boolbase@1.0.0:
     resolution: {integrity: sha512-JZOSA7Mo9sNGB8+UjSgzdLtokWAky1zbztM3WRLCbZ70/3cTANmQmOdR7y2g+J0e2WXywy1yS468tY+IruqEww==}
 
-  brace-expansion@5.0.12:
-    resolution: {integrity: sha512-YovQ3rzhaLMIrDjNDMkNS01tea93qhEhG5xy8f6+R0l+dw3Ki+5sCoIoI942iuLZTHWogWktgwVDhU09iNEimQ==}
+  brace-expansion@5.1.6:
+    resolution: {integrity: sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw==}
     engines: {node: 20 || >=22}
 
   buildcheck@0.0.7:
@@ -657,8 +658,8 @@ packages:
   js-base64@3.7.8:
     resolution: {integrity: sha512-hNngCeKxIUQiEUN3GPJOkz4wF/YvdUdbNL9hsBcMQTkKzboD7T/q3OYOuuPZLUE6dBxSGpwhk5mwuDud7JVAow==}
 
-  js-yaml@4.3.2:
-    resolution: {integrity: sha512-SFNOvSJ+Dgf/9An904Yx+CgSlIPCkIpao4qo51lpee25TIRejdH3rhR4EZMGoNx3/TP3O+wzWuiTFl4sqbltzA==}
+  js-yaml@4.3.3:
+    resolution: {integrity: sha512-Ba8qCsNXxvfnGJyExbqwstn5IFwq8XC2HkzWmJasttDy0B+wDPhZ6CfwcSpSUcgjChic8VBPQG0yumFhofT0rQ==}
     hasBin: true
 
   json-buffer@3.0.1:
@@ -716,15 +717,15 @@ packages:
     resolution: {integrity: sha512-ZDY+bPm5zTTF+YpCrAU9nK0UgICYPT0QtT1NZWFv4s++TNkcgVaT0g6+4R2uI4MjQjzysHB1zxuWL50hzaeXiw==}
     engines: {node: '>= 0.6'}
 
-  minimatch@11.0.12:
-    resolution: {integrity: sha512-dGyog28vhmnAFXZovYZ1g2HRZoWBXiVSkNSttBGkPU/1u33JN7ZX/iY+xsXbrDcTkkFfeG9kLrJ89IuHZvoxRg==}
+  minimatch@11.0.28:
+    resolution: {integrity: sha512-jtXG/cRrI1RoEbBqbbMYLA/+rXk52vFbsbo5wW4+YnBnUwhQHbVT0/mPgdfwTlKq2m2MGRrWKELY/UomAaL0VQ==}
     engines: {node: 20 || >=22}
 
   ms@2.1.3:
     resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
 
-  n8n-workflow@2.50.14:
-    resolution: {integrity: sha512-vy/wuxAW0TvFjDrlsNbgC37iJqdNxhDss7jDJPo7LmzGavw4Vs0GeO9y/AHOiOMW72q1wN7vviOyEMso+ZBcvg==}
+  n8n-workflow@2.50.15:
+    resolution: {integrity: sha512-o38x7+gvGFhtKopprjlJDB9myrE8hJvtt86N2JsM9mVv4bSitRddngGpmOpAQgdvZaWgfUprc/tEp/Hu5Mc8WA==}
     peerDependencies:
       zod: ^4.6.7
 
@@ -1033,7 +1034,7 @@ snapshots:
     dependencies:
       '@eslint/object-schema': 2.1.7
       debug: 4.4.3(supports-color@10.2.2)
-      minimatch: 11.0.12
+      minimatch: 11.0.28
     transitivePeerDependencies:
       - supports-color
 
@@ -1055,8 +1056,8 @@ snapshots:
       globals: 14.0.0
       ignore: 5.3.2
       import-fresh: 3.3.1
-      js-yaml: 4.3.2
-      minimatch: 11.0.12
+      js-yaml: 4.3.3
+      minimatch: 11.0.28
       strip-json-comments: 3.1.1
     transitivePeerDependencies:
       - supports-color
@@ -1086,7 +1087,7 @@ snapshots:
 
   '@humanwhocodes/retry@0.4.3': {}
 
-  '@isaacs/nonrecursive-glob-match@1.1.0': {}
+  '@isaacs/nonrecursive-glob-match@1.1.13': {}
 
   '@jitl/quickjs-ffi-types@0.32.0': {}
 
@@ -1112,9 +1113,9 @@ snapshots:
     dependencies:
       callsites: 3.1.0
 
-  '@n8n/eslint-plugin-community-nodes@0.42.3(eslint@9.29.0(jiti@2.7.0)(supports-color@10.2.2))(n8n-workflow@2.50.14(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(zod@4.6.7))(supports-color@10.2.2)(typescript@6.0.3)':
+  '@n8n/eslint-plugin-community-nodes@0.42.4(eslint@9.29.0(jiti@2.7.0)(supports-color@10.2.2))(n8n-workflow@2.50.15(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(zod@4.6.7))(supports-color@10.2.2)(typescript@6.0.3)':
     dependencies:
-      '@n8n/utils': 1.57.3
+      '@n8n/utils': 1.57.4
       '@typescript-eslint/typescript-estree': 8.70.0(supports-color@10.2.2)(typescript@6.0.3)
       '@typescript-eslint/utils': 8.70.0(eslint@9.29.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
       change-case: 5.4.4
@@ -1123,7 +1124,7 @@ snapshots:
       domhandler: 5.0.3
       eslint: 9.29.0(jiti@2.7.0)(supports-color@10.2.2)
       fastest-levenshtein: 1.0.16
-      n8n-workflow: 2.50.14(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(zod@4.6.7)
+      n8n-workflow: 2.50.15(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(zod@4.6.7)
       pluralize: 8.0.0
       postcss: 8.5.34
       saxes: 6.0.0
@@ -1131,12 +1132,12 @@ snapshots:
       - supports-color
       - typescript
 
-  '@n8n/expression-runtime@0.41.11':
+  '@n8n/expression-runtime@0.41.12':
     dependencies:
       '@jitl/quickjs-wasmfile-release-sync': 0.32.0
       '@n8n/errors': 0.17.0
       '@n8n/tournament': 1.17.3
-      '@n8n/utils': 1.57.3
+      '@n8n/utils': 1.57.4
       isolated-vm: 7.0.2
       jmespath: 0.16.0
       js-base64: 3.7.8
@@ -1155,7 +1156,7 @@ snapshots:
       esprima-next: 5.8.4
       recast: 0.22.0
 
-  '@n8n/utils@1.57.3':
+  '@n8n/utils@1.57.4':
     dependencies:
       '@n8n/constants': 0.46.1
       jssha: 3.3.1
@@ -1199,7 +1200,7 @@ snapshots:
       '@typescript-eslint/types': 8.70.0
       '@typescript-eslint/visitor-keys': 8.70.0
       debug: 4.4.3(supports-color@10.2.2)
-      minimatch: 11.0.12
+      minimatch: 11.0.28
       semver: 7.8.6
       tinyglobby: 0.2.17
       ts-api-utils: 2.5.0(typescript@6.0.3)
@@ -1293,7 +1294,7 @@ snapshots:
 
   boolbase@1.0.0: {}
 
-  brace-expansion@5.0.12:
+  brace-expansion@5.1.6:
     dependencies:
       balanced-match: 4.0.4
 
@@ -1494,7 +1495,7 @@ snapshots:
       is-glob: 4.0.3
       json-stable-stringify-without-jsonify: 1.0.1
       lodash.merge: 4.6.2
-      minimatch: 11.0.12
+      minimatch: 11.0.28
       natural-compare: 1.4.0
       optionator: 0.9.4
     optionalDependencies:
@@ -1693,7 +1694,7 @@ snapshots:
 
   js-base64@3.7.8: {}
 
-  js-yaml@4.3.2:
+  js-yaml@4.3.3:
     dependencies:
       argparse: 2.0.1
 
@@ -1742,21 +1743,21 @@ snapshots:
     dependencies:
       mime-db: 1.52.0
 
-  minimatch@11.0.12:
+  minimatch@11.0.28:
     dependencies:
-      '@isaacs/nonrecursive-glob-match': 1.1.0
-      brace-expansion: 5.0.12
+      '@isaacs/nonrecursive-glob-match': 1.1.13
+      brace-expansion: 5.1.6
 
   ms@2.1.3: {}
 
-  n8n-workflow@2.50.14(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(zod@4.6.7):
+  n8n-workflow@2.50.15(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(zod@4.6.7):
     dependencies:
       '@codemirror/autocomplete': 6.20.0
       '@n8n/constants': 0.46.1
       '@n8n/errors': 0.17.0
-      '@n8n/expression-runtime': 0.41.11
+      '@n8n/expression-runtime': 0.41.12
       '@n8n/tournament': 1.17.3
-      '@n8n/utils': 1.57.3
+      '@n8n/utils': 1.57.4
       ast-types: 0.16.1
       axios: 1.22.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       esprima-next: 5.8.4

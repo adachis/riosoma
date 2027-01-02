@@ -1,7 +1,7 @@
 {
   "connector": "webdav",
-  "version": "0.96.2",
-  "date": "2026-12-26T17:50:34.319Z",
+  "version": "0.96.3",
+  "date": "2027-01-02T02:01:51.257Z",
   "serverVersionTested": "rclone/v1.75.1",
   "capabilitiesPassed": [
     "describe",

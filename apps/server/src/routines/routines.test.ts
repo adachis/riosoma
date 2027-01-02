@@ -3148,6 +3148,28 @@ describe('what happens alone and what waits', () => {
     expect(whole!.changes!.small).toBe(true);
   });
 
+  it('takes the days of a period from the routine’s own time zone', async () => {
+    const l = await leads(2);
+    // Fourteen hours ahead of UTC and eleven behind it, so their days never agree.
+    const zones = ['Pacific/Kiritimati', 'Pacific/Pago_Pago'];
+    const due = await addField(l, { name: 'Due', type: 'date', options: {} });
+    const today = (timeZone: string) =>
+      new Intl.DateTimeFormat('en-CA', { timeZone, dateStyle: 'short' }).format(new Date());
+    for (const timeZone of zones) {
+      const r = await routine(l, { timeZone });
+      const before = today(timeZone);
+      turns.push(
+        tool('count_records', { tableId: l.tableId, dates: { field: due, period: 'today' } }),
+        say('Counted.'),
+      );
+      await runNow(r.id);
+      const answer = requests.at(-1)!.messages.findLast((message) => message.role === 'tool')!.content;
+      const days = JSON.parse(answer as string).data.dates;
+      expect([before, today(timeZone)]).toContain(days.from);
+      expect(days).toEqual({ field: 'Due', from: days.from, to: days.from });
+    }
+  });
+
   it('keeps fields an automation reads through a view or a script from one click (probes D1 and D2)', async () => {
     const l = await leads(3);
     const hot = newId('view');

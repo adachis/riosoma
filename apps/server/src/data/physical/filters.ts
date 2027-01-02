@@ -1,4 +1,6 @@
 import {
+  AppError,
+  databaseTimeZone,
   checkCondition,
   parseTimeOfDay,
   EARTH_RADIUS_KM,
@@ -15,8 +17,8 @@ import { join, sql, type Sql } from '@riosoma/db';
 import type { ReadContext, StoredField } from '../types.js';
 import { attachmentFilter } from '../files/expressions.js';
 import { columnRef } from './columns.js';
-import { displayExpr, linkedSource, resultType } from './relations.js';
-import { formulaScalar } from './formulas.js';
+import { displayExpr, fixedTimeZone, linkedSource, readThrough, resultType } from './relations.js';
+import { formulaExpression, formulaScalar } from './formulas.js';
 
 type DateField = Extract<StoredField, { type: 'date' | 'createdTime' | 'lastModifiedTime' }>;
 type RangeField = Extract<StoredField, { type: 'dateRange' }>;
@@ -129,7 +131,9 @@ function dateCondition(
 ): Sql {
   const zone = field.options.timeZone === 'client' ? ctx.timeZone : field.options.timeZone;
   const day =
-    field.type === 'date' && !field.options.includeTime ? col : sql`(${col} AT TIME ZONE ${zone})::date`;
+    field.type === 'date' && !field.options.includeTime
+      ? col
+      : sql`(${col} AT TIME ZONE ${databaseTimeZone(zone)})::date`;
   const today = todayIn(zone, ctx.now);
   if (condition.operator === 'isWithin') {
     const [start, end] = rangeDays(condition.value as DateRange, today);
@@ -161,10 +165,10 @@ function dateCondition(
 function rangeCondition(field: RangeField, condition: FilterCondition, ctx: ReadContext, col: Sql): Sql {
   const zone = field.options.timeZone === 'client' ? ctx.timeZone : field.options.timeZone;
   const first = field.options.includeTime
-    ? sql`(lower(${col}) AT TIME ZONE ${zone})::date`
+    ? sql`(lower(${col}) AT TIME ZONE ${databaseTimeZone(zone)})::date`
     : sql`lower(${col})`;
   const last = field.options.includeTime
-    ? sql`(upper(${col}) AT TIME ZONE ${zone})::date`
+    ? sql`(upper(${col}) AT TIME ZONE ${databaseTimeZone(zone)})::date`
     : sql`(upper(${col}) - 1)`;
   const today = todayIn(zone, ctx.now);
   if (condition.operator === 'isWithin' || condition.operator === 'overlaps') {
@@ -193,6 +197,20 @@ function locationCondition(condition: FilterCondition, col: Sql): Sql {
     * asin(least(1::double precision, sqrt(${haversine}))) <= ${km}::double precision)`;
 }
 
+/** What one item of a list says, as `conditionMatches` reads it: what its cell shows, with days in ISO form. */
+function itemText(item: Sql): Sql {
+  const part = (key: string) => sql`(${item} ->> ${key})`;
+  const has = (...keys: string[]) => sql`${item} ?& ${keys}::text[]`;
+  return sql`CASE jsonb_typeof(${item})
+    WHEN 'object' THEN CASE
+      WHEN ${has('code', 'amount')} THEN ${part('code')} || ' ' || ${part('amount')}
+      WHEN ${has('start', 'end')} THEN ${part('start')} || '/' || ${part('end')}
+      WHEN ${has('lat', 'lng')} THEN COALESCE(${part('label')}, ${part('lat')} || ', ' || ${part('lng')})
+      WHEN ${has('drawing', 'signedAt')} THEN ${part('name')} END
+    WHEN 'array' THEN NULL
+    ELSE ${item} #>> '{}' END`;
+}
+
 function compileCondition(
   field: StoredField,
   condition: FilterCondition,
@@ -202,14 +220,22 @@ function compileCondition(
   alias?: string,
 ): Sql {
   field = { ...field, readContext: ctx };
-  col ??= field.type === 'formula' ? formulaScalar(field, alias, ctx) : columnRef(field, alias);
+  const type = resultType(field);
+  if (!col) {
+    if (field.type === 'formula') {
+      if (type === 'array') {
+        const expression = formulaExpression(field, alias, ctx);
+        if (!expression) throw new AppError('validation_failed', 'data.formula.notSortable');
+        col = expression;
+      } else col = formulaScalar(field, alias, ctx);
+    } else col = columnRef(field, alias);
+  }
   if (
     field.type === 'lookup' ||
     field.type === 'rollup' ||
     field.type === 'count' ||
     field.type === 'formula'
   ) {
-    const type = resultType(field);
     const spec = FieldSpec.parse(
       type === 'boolean'
         ? { type: 'checkbox' }
@@ -218,7 +244,7 @@ function compileCondition(
               type: 'date',
               options: {
                 includeTime: type === 'datetime',
-                timeZone: field.type === 'formula' ? field.options.timeZone : 'client',
+                timeZone: fixedTimeZone(field),
               },
             }
           : { type: type === 'number' ? 'number' : 'text' },
@@ -235,8 +261,11 @@ function compileCondition(
               ? sql`(${value})::timestamptz`
               : value;
     if (field.type === 'lookup' || type === 'array') {
-      if (condition.operator === 'isEmpty') return sql`jsonb_array_length(${col}) = 0`;
-      if (condition.operator === 'isNotEmpty') return sql`jsonb_array_length(${col}) > 0`;
+      // A list that reads an error is null or the error itself, and holds nothing.
+      const list = sql`(SELECT CASE WHEN jsonb_typeof(list_value.value) = 'array'
+        THEN list_value.value ELSE '[]'::jsonb END FROM (SELECT ${col} AS value OFFSET 0) AS list_value)`;
+      if (condition.operator === 'isEmpty') return sql`jsonb_array_length(${list}) = 0`;
+      if (condition.operator === 'isNotEmpty') return sql`jsonb_array_length(${list}) > 0`;
       const negative =
         condition.operator === 'doesNotContain' ||
         condition.operator === 'isNot' ||
@@ -252,8 +281,8 @@ function compileCondition(
                 ? ('eq' as const)
                 : condition.operator,
       };
-      const matches = sql`EXISTS (SELECT 1 FROM jsonb_array_elements(${col}) AS lookup_item(value)
-        WHERE ${compileCondition(virtual, positive, ctx, typed(sql`lookup_item.value #>> '{}'`), undefined, alias)})`;
+      const matches = sql`EXISTS (SELECT 1 FROM jsonb_array_elements(${list}) AS lookup_item(value)
+        WHERE ${compileCondition(virtual, positive, ctx, typed(itemText(sql`lookup_item.value`)), undefined, alias)})`;
       return negative ? sql`NOT (${matches})` : matches;
     }
     return compileCondition(virtual, condition, ctx, typed(col));
@@ -279,7 +308,7 @@ function compileCondition(
     const found =
       linked && primary
         ? sql`EXISTS (SELECT 1 ${linked.source}
-      AND strpos(lower(${displayExpr(primary, linked.record)}), lower(${condition.value}::text)) > 0)`
+      AND strpos(lower(${displayExpr(readThrough(field, primary), linked.record)}), lower(${condition.value}::text)) > 0)`
         : sql`FALSE`;
     return condition.operator === 'contains' ? found : sql`NOT (${found})`;
   }
@@ -404,32 +433,41 @@ function compileGroup(
     : sql`(${join(conditions, group.conjunction === 'and' ? ' AND ' : ' OR ')})`;
 }
 
-export function filterUsesViewerTime(
+/** What decides which records a filter's dates keep, besides the records. */
+export interface FilterTime {
+  /** Whether the reader's own time zone does */
+  zone: boolean;
+  /** The time zones whose current day does.  `client` is the reader's. */
+  days: Set<string>;
+}
+
+export function filterTime(
   filter: FilterGroup | null | undefined,
   fields: ReadonlyMap<string, StoredField>,
-): boolean {
-  return (
-    filter?.conditions.some((condition) => {
-      if (isGroup(condition)) return filterUsesViewerTime(condition, fields);
-      const field = fields.get(condition.fieldId);
-      if (
-        !field ||
-        (!isDateField(field) &&
-          field.type !== 'dateRange' &&
-          !(
-            ['lookup', 'rollup', 'formula'].includes(field.type) &&
-            ['date', 'datetime'].includes(resultType(field))
-          )) ||
-        !checkCondition(field, condition).usable ||
-        condition.operator === 'isEmpty' ||
-        condition.operator === 'isNotEmpty'
-      )
-        return false;
-      return (
-        (!isDateField(field) && field.type !== 'dateRange') ||
-        field.options.timeZone === 'client' ||
-        (condition.value as DateTarget | DateRange).mode !== 'exactDate'
-      );
-    }) ?? false
-  );
+  found: FilterTime = { zone: false, days: new Set() },
+): FilterTime {
+  for (const condition of filter?.conditions ?? []) {
+    if (isGroup(condition)) {
+      filterTime(condition, fields, found);
+      continue;
+    }
+    const field = fields.get(condition.fieldId);
+    if (
+      !field ||
+      (!isDateField(field) &&
+        field.type !== 'dateRange' &&
+        !(
+          ['lookup', 'rollup', 'formula'].includes(field.type) &&
+          ['date', 'datetime'].includes(resultType(field))
+        )) ||
+      !checkCondition(field, condition).usable ||
+      condition.operator === 'isEmpty' ||
+      condition.operator === 'isNotEmpty'
+    )
+      continue;
+    const zone = fixedTimeZone(field);
+    if (zone === 'client') found.zone = true;
+    if ((condition.value as DateTarget | DateRange).mode !== 'exactDate') found.days.add(zone);
+  }
+  return found;
 }

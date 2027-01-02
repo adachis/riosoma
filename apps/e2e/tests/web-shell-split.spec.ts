@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import type { SessionInfo } from '../../../packages/contracts/src';
-import { expect, test, type BrowserContext, type Page } from '../accessibility';
+import { expect, MOVING_OVERLAYS, test, type BrowserContext, type Page } from '../accessibility';
 import { base } from '../base';
 import { asOwner, createDatabase, signIn, visit } from '../helpers';
 import { invite } from '../people';
@@ -372,7 +372,7 @@ test.describe('editor loading', () => {
         const preview = page.locator('.rio-rich-text-preview');
         await expect(preview).toBeVisible();
         await expect(preview.locator('h2')).toHaveText('Heading');
-        await expect(page.locator('[data-entering], [data-exiting]')).toHaveCount(0);
+        await expect(page.locator(MOVING_OVERLAYS)).toHaveCount(0);
         await page.evaluate(async () => {
           await document.fonts.ready;
         });

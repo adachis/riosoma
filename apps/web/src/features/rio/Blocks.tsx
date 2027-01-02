@@ -26,6 +26,7 @@ import type { DatabaseSession } from '../../data/types';
 import { formatCell } from '../../grid/format';
 import { undoSkipped } from '../../grid/view/actions';
 import { confirmMajorUndo } from '../../data/undo-confirmation';
+import { readerTimeZone } from '../../data/time-zone';
 import { useServerMessage } from '../../messages/useServerMessage';
 import { databaseHref, dashboardHref, interfaceHref } from '../../screens/database/screen/routes';
 import { Markdown } from './Markdown';
@@ -344,7 +345,7 @@ function Records({
           if (local && session) return session.getRecord(block.tableId, id);
           try {
             return await api<RowData>(
-              `/api/tables/${encodeURIComponent(block.tableId)}/records/${encodeURIComponent(id)}`,
+              `/api/tables/${encodeURIComponent(block.tableId)}/records/${encodeURIComponent(id)}?tz=${encodeURIComponent(readerTimeZone())}`,
               { signal },
             );
           } catch (cause) {

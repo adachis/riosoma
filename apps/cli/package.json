@@ -1,6 +1,6 @@
 {
   "name": "@riosoma/cli",
-  "version": "0.96.2",
+  "version": "0.96.3",
   "private": true,
   "type": "module",
   "description": "The riosoma command-line tool: sign in, read and change records, move data in and out, and save a database's schema",

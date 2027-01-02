@@ -182,12 +182,16 @@ export function airtableCell(
   return empty(result) ? undefined : result;
 }
 
-/** Records in Airtable's shape, with the fields given, in the order of `rows`. */
+/**
+ * Records in Airtable's shape, with the fields given, in the order of `rows`, which were read at
+ * the moment `now`.
+ */
 export async function airtableRecords(
   access: TableAccess,
   fields: readonly StoredField[],
   rows: readonly RowData[],
   options: OutputOptions,
+  now: Date,
 ): Promise<AirtableRecord[]> {
   const { pool, schemas, table, scope } = access;
   const relations = await relationContext({
@@ -199,6 +203,7 @@ export async function airtableRecords(
     rows,
     // A button's link names the records it uses, whatever shape the other cells take.
     names: options.cellFormat === 'string' || fields.some((field) => field.type === 'button'),
+    context: { now, timeZone: options.timeZone },
   });
   const readable = new Map(access.fields.map((field) => [field.id, field]));
   const ctx = { locale: options.locale, timeZone: options.timeZone, origin: options.origin, ...relations };

@@ -177,6 +177,17 @@ const messages: Record<string, string> = {
   'setup.database.required': 'Configure a database before using this API.',
   'data.access.denied': 'You do not have permission to make this change.',
   'data.field.unknown': 'The field does not exist or is not visible.',
+  'mcp.condition.invalid':
+    'The condition cannot apply to its field.  Use one of the operators in params, with a value that suits the field.  For a date or a period, pass dates instead.',
+  'data.dates.notDate': 'The field {field} is not a date field.',
+  'data.dates.several':
+    'A record can hold several dates in this lookup, so a range cannot be checked against one of them.  Ask about one day, or only a from or only a to, or read the linked table and its own date field.',
+  'data.dates.periodAndRange': 'Specify either a period or from/to dates, not both.',
+  'data.dates.missingRange': 'Specify a period or at least one of from or to.',
+  'data.dates.daysRequired': 'The lastDays period requires days.',
+  'data.dates.daysUnexpected': 'Only the lastDays period takes days.',
+  'data.dates.invalidDate': 'Dates must be valid calendar dates in YYYY-MM-DD format.',
+  'data.dates.invertedRange': 'The start date (from) must not be after the end date (to).',
   'data.view.unknown': 'No view named {view} is in this table.',
   'rio.aggregate.notGroupable':
     'The field {field} cannot be grouped.  Group by a text, select, date, number, checkbox, person, or linked-record field.',

@@ -48,7 +48,7 @@ test.beforeAll(async () => {
                       : {
                           show: true,
                           fields: ['Name', 'Status', 'Notes'],
-                          where: [{ field: 'Due', operator: 'lt', value: '2026-01-01' }],
+                          dates: { field: 'Due', to: '2025-12-31' },
                         }),
                   }),
                 },

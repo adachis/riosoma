@@ -540,15 +540,11 @@ export async function applyFields(
         const converted = await convert(c, before, spec, { dateOrder: 'mdy', timeZone: 'UTC' });
         await saveField(c, { ...after, columnName: converted.columnName });
       } else await saveField(c, after);
-      // Formulas read choices by name, here and through lookups in linked tables, so renaming one
-      // changes what they read.
+      // Formulas read choices by name, and lookups read a date in its own time zone, here and in
+      // linked tables, so any new option can change what they hold.
       if (
-        cleared.length ||
-        ['link', 'lookup', 'rollup', 'count', 'formula'].includes(before.type) ||
-        (command.options !== undefined &&
-          (before.type === 'singleSelect' || before.type === 'multipleSelect')) ||
-        (command.options !== undefined &&
-          (await loadFields(db, schemas, [before.tableId])).some((field) => field.type === 'formula'))
+        command.options !== undefined ||
+        ['link', 'lookup', 'rollup', 'count', 'formula'].includes(before.type)
       )
         await bumpVersion(c, before.tableId);
       let additional: AsyncIterable<Mutation> | undefined;

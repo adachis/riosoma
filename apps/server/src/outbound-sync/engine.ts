@@ -665,6 +665,7 @@ export async function runOutboundSync(
         fields: pageFields,
         rows,
         names: true,
+        context: reading.read.context,
       });
       const fmtCtx = { locale: settings.locale, timeZone: settings.timeZone, ...relations };
       const recordIds = rows.map((row) => row.id);

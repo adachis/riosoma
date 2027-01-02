@@ -3,7 +3,7 @@ import type { DateRange, DateTarget, FilterGroup, Operator } from '@riosoma/cont
 import { join, query, sql } from '@riosoma/db';
 import type { ReadContext, StoredField } from '../types.js';
 import { columnRef, columnType, typeSql } from './columns.js';
-import { compileFilter, filterUsesViewerTime } from './filters.js';
+import { compileFilter, filterTime } from './filters.js';
 import {
   choiceIds,
   condition,
@@ -341,15 +341,20 @@ describe('calendar days', () => {
     const viewer = field('date', { includeTime: true });
     const fixed = field('date', { timeZone: 'UTC' });
     const fields = new Map([viewer, fixed].map((f) => [f.id, f]));
-    const uses = (f: StoredField, operator: Operator, value?: unknown) =>
-      filterUsesViewerTime(group(group(condition(f, operator, value))), fields);
-    expect(uses(viewer, 'is', { mode: 'exactDate', date: '2024-01-01' })).toBe(true);
-    expect(uses(fixed, 'is', { mode: 'exactDate', date: '2024-01-01' })).toBe(false);
-    expect(uses(fixed, 'is', { mode: 'today' })).toBe(true);
-    expect(uses(fixed, 'isWithin', { mode: 'nextYear' })).toBe(true);
-    expect(uses(viewer, 'isEmpty')).toBe(false);
-    expect(uses(viewer, 'is')).toBe(false);
-    expect(uses(viewer, 'eq', 1)).toBe(false);
-    expect(filterUsesViewerTime(null, fields)).toBe(false);
+    const newYork = field('date', { timeZone: 'America/New_York' });
+    fields.set(newYork.id, newYork);
+    const uses = (f: StoredField, operator: Operator, value?: unknown) => {
+      const time = filterTime(group(group(condition(f, operator, value))), fields);
+      return [time.zone, ...time.days];
+    };
+    expect(uses(viewer, 'is', { mode: 'exactDate', date: '2024-01-01' })).toEqual([true]);
+    expect(uses(viewer, 'is', { mode: 'today' })).toEqual([true, 'client']);
+    expect(uses(fixed, 'is', { mode: 'exactDate', date: '2024-01-01' })).toEqual([false]);
+    expect(uses(fixed, 'is', { mode: 'today' })).toEqual([false, 'UTC']);
+    expect(uses(newYork, 'isWithin', { mode: 'nextYear' })).toEqual([false, 'America/New_York']);
+    expect(uses(viewer, 'isEmpty')).toEqual([false]);
+    expect(uses(viewer, 'is')).toEqual([false]);
+    expect(uses(viewer, 'eq', 1)).toEqual([false]);
+    expect(filterTime(null, fields)).toEqual({ zone: false, days: new Set() });
   });
 });

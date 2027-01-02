@@ -105,7 +105,7 @@ const table: Shape = {
 };
 const fieldOptions: Shape = {
   ...leaves(
-    'required unique uniqueCaseInsensitive precision thousands allowNegative includeTime dateFormat timeFormat timeZone color richText linkedTableId inverseFieldId oneWay prefersSingle limitToViewId linkFieldId targetFieldId resultType fn sortable code format max icon allowMultiple label',
+    'required unique uniqueCaseInsensitive precision thousands allowNegative includeTime dateFormat timeFormat timeZone color richText linkedTableId inverseFieldId oneWay prefersSingle limitToViewId linkFieldId targetFieldId resultType resultTimeZone fn sortable code format max icon allowMultiple label',
   ),
   choices: [leaves('id name color')],
   displayFieldIds: [true],

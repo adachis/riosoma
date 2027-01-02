@@ -1,6 +1,6 @@
 {
   "name": "@riosoma/connectors",
-  "version": "0.96.2",
+  "version": "0.96.3",
   "private": true,
   "type": "module",
   "exports": {
@@ -32,7 +32,7 @@
     "@duckdb/node-api": "1.5.5-r.5",
     "@riosoma/contracts": "workspace:*",
     "@riosoma/db": "workspace:*",
-    "fast-xml-parser": "5.12.1",
+    "fast-xml-parser": "5.12.2",
     "pg": "8.23.1"
   },
   "devDependencies": {

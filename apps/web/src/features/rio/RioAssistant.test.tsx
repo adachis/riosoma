@@ -23,6 +23,7 @@ import type { DatabaseSession } from '../../data/types';
 import { FakeServer } from '../../data/testing';
 import { createGridController } from '../../grid/view/controller';
 import { json, failure, renderSharing } from '../../screens/database/share/testing';
+import { readerTimeZone } from '../../data/time-zone';
 
 i18n.load('en-US', {});
 i18n.activate('en-US');
@@ -97,7 +98,11 @@ function start(
       if (url.endsWith('/schema')) return json(options.discovery.schema);
       if (url.includes('/records/')) {
         await options.waitForRecords?.();
-        return json(options.discovery.rows.find((row) => url.endsWith(row.id)));
+        return json(
+          options.discovery.rows.find((row) =>
+            url.endsWith(`/${row.id}?tz=${encodeURIComponent(readerTimeZone())}`),
+          ),
+        );
       }
     }
     if (url === '/api/rio/active-conversation')

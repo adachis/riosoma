@@ -14,7 +14,7 @@ import type { AccessScope } from '../../access.js';
 import type { DataSchemas } from '../../context.js';
 import { formatValue, type FormatContext } from '../../format.js';
 import { displayExpr } from '../../physical/relations.js';
-import type { StoredField } from '../../types.js';
+import type { ReadContext, StoredField } from '../../types.js';
 import { DATE_COPY, FILTER_COPY, OPERATOR_COPY, RANGE_OPERATOR_COPY, say, type Descriptor } from './copy.js';
 
 /**
@@ -64,6 +64,7 @@ export async function filterRecordNames(
   scope: AccessScope,
   filter: FilterGroup | null,
   fields: ReadonlyMap<string, StoredField>,
+  context: Pick<ReadContext, 'now' | 'timeZone'>,
 ): Promise<Map<string, string>> {
   const names = new Map<string, string>();
   for (const [field, ids] of filterRecords(filter, fields)) {
@@ -74,7 +75,7 @@ export async function filterRecordNames(
     if (!scope.visibleFields(relation.linkedTableId, [primary]).length) continue;
     const found = await query<{ id: string; name: string | null }>(
       db,
-      sql`SELECT __id AS id, ${displayExpr(primary)} AS name
+      sql`SELECT __id AS id, ${displayExpr({ ...primary, readContext: context })} AS name
         FROM ${ident(schemas.data, relation.linkedTableId)} WHERE __id = ANY(${[...ids]}::text[])
         AND __deleted_at IS NULL AND (${scope.recordPredicate(relation.linkedTableId)})`,
     );

@@ -8,6 +8,7 @@ import { FakeServer } from '../../data/testing';
 import type { DatabaseSession } from '../../data/types';
 import { renderHome } from '../home/test-support';
 import { TrashDialog } from './TrashDialog';
+import { readerTimeZone } from '../../data/time-zone';
 
 let session: DatabaseSession | undefined;
 afterEach(() => {
@@ -133,7 +134,11 @@ it('lists and restores every kind through the session, pages records, and suppor
       server.database(fixture.databaseId).rows(fixture.tableId).get(fixture.recordId(100)),
     ).toBeDefined(),
   );
-  expect(fetch.mock.calls.some(([path]) => path.endsWith('?cursor=page2'))).toBe(true);
+  expect(
+    fetch.mock.calls.some(([path]) =>
+      path.endsWith(`?tz=${encodeURIComponent(readerTimeZone())}&cursor=page2`),
+    ),
+  ).toBe(true);
   expect(session.canUndo()).toBe(true);
   await act(async () => {
     await session!.undo();

@@ -29,6 +29,7 @@ import {
 import { api, ApiError } from '../../api';
 import { isDemoSession } from '../../demo';
 import type { DatabaseSession } from '../../data';
+import { readerTimeZone } from '../../data/time-zone';
 import { useServerMessage } from '../../messages/useServerMessage';
 import { hiddenRecordLabel } from '../../screens/database/permissions/restricted';
 import '../../screens/database/permissions/permissions.css';
@@ -226,7 +227,7 @@ export function LinkPicker({
         ? session.searchLinkChoices(context.fieldId, input, controller.signal)
         : api<LinkChoicesPage>(`/api/fields/${context.fieldId}/link-options`, {
             method: 'POST',
-            body: input,
+            body: { ...input, timeZone: readerTimeZone() },
             signal: controller.signal,
           });
       void request
@@ -278,7 +279,7 @@ export function LinkPicker({
       ? session.searchLinkChoices(field.id, input, controller.signal)
       : api<LinkChoicesPage>(`/api/fields/${field.id}/link-options`, {
           method: 'POST',
-          body: input,
+          body: { ...input, timeZone: readerTimeZone() },
           signal: controller.signal,
         });
     void request

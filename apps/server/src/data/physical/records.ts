@@ -21,6 +21,7 @@ import {
   readsByName,
   relationError,
   relationExpr,
+  readThrough,
 } from './relations.js';
 import { captureLinkPositions, replaceLinks, type LinkPositions } from './links.js';
 import { matchedLinks, MatchRefresh } from './matches.js';
@@ -92,7 +93,7 @@ function rowSelect(
       ...fields.flatMap((field) =>
         (field.sparklineSources ?? []).map(
           (source, index) =>
-            sql`${relationExpr(source.field, alias)} AS ${ident(`__sparkline_${field.id}_${index}`)}`,
+            sql`${relationExpr(readThrough(field, source.field), alias)} AS ${ident(`__sparkline_${field.id}_${index}`)}`,
         ),
       ),
       ...fields.flatMap((field) => {
@@ -267,7 +268,7 @@ export function formulaRead(
     if (field.type === 'formula' && !expressions.get(field.id))
       for (const dependency of field.formula?.fields ?? [])
         if (dependency.tableId === field.tableId && readByName(dependency))
-          named.set(dependency.id, dependency);
+          named.set(dependency.id, { ...dependency, readContext });
   const namedSelect = [...named.values()].flatMap((field) => {
     const error =
       field.type === 'link' || field.type === 'lineItems'

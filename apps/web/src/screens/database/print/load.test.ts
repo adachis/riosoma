@@ -21,6 +21,7 @@ import {
   record,
   VIEW_ID,
 } from './testing';
+import { readerTimeZone } from '../../../data/time-zone';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -224,7 +225,10 @@ describe('names a record prints with', () => {
     expect(names.linked).toEqual(new Map([[SKYLAB, 'Skylab']]));
     expect([...names.attachments.keys()]).toEqual([PHOTO]);
     expect(calls).toEqual([
-      { path: `/api/tables/${PROJECTS_ID}/records/names`, body: { ids: [SKYLAB] } },
+      {
+        path: `/api/tables/${PROJECTS_ID}/records/names`,
+        body: { ids: [SKYLAB], timeZone: readerTimeZone() },
+      },
       { path: `/api/files?ids=${PHOTO}`, body: null },
     ]);
   });

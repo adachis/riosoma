@@ -55,7 +55,7 @@ Use your own address and token.  The server takes only a token, never your passw
 ## What a client can do
 
 - `list_databases` and `get_schema` find your databases and their tables, fields, select choices, and views.
-- `find_records` finds records with conditions that name fields and choices, sorts them, and returns up to 100 at a time, with a cursor for the next page.  `count_records` counts them, and `get_record` reads one.
+- `find_records` finds records with conditions that name fields and choices, sorts them, and returns up to 100 at a time, with a cursor for the next page.  `count_records` counts them, `aggregate_records` groups and totals them across every matching record, and `get_record` reads one.  `find_records`, `count_records`, and `aggregate_records` also take `dates`, which is a date field with either a named period, such as `lastQuarter`, or a `from` and `to` day.  The result says which days it covered.  Periods follow `timeZone`, or UTC when you leave it out.
 - `propose_record_update` checks proposed updates without saving them.  Show the proposed values to the person, and call the returned `update_records` tool only after confirmation.  Applying checks permissions and values again.
 - `create_records`, `update_records`, and `delete_records` change up to 100 records at a time.  Values take the same readable forms as the REST API.
 - `create_table`, `update_table`, and `trash_table` create, rename, describe, reorder, and trash tables.

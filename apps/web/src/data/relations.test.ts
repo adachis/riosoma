@@ -5,6 +5,7 @@ import { FakeServer } from './testing';
 import { relationalFixture, settle } from './testing/relational';
 import type { DatabaseSession } from './types';
 import { checkFormula, formulaComputer, formulaDisplay } from './formulas';
+import { readerTimeZone } from './time-zone';
 
 const sessions: DatabaseSession[] = [];
 afterEach(() => sessions.splice(0).forEach((session) => session.close()));
@@ -74,7 +75,7 @@ describe('relational sessions', () => {
     expect(session.linked.get(gamma)).toBe('Gamma');
     const asked = () => server.requests.filter((request) => request.path.endsWith('/records/names'));
     expect(asked()).toHaveLength(1);
-    expect(asked()[0]!.options.body).toEqual({ ids: [gamma] });
+    expect(asked()[0]!.options.body).toEqual({ ids: [gamma], timeZone: readerTimeZone() });
     link();
     await settle();
     expect(asked()).toHaveLength(1);

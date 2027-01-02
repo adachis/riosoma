@@ -269,6 +269,7 @@ export async function reportLayout(
     fields: source.read.fields,
     rows: labels,
     names: true,
+    context: source.read.context,
   });
   const groupContext: FormatContext = { ...relations, locale: source.locale, timeZone: source.timeZone };
   const groupRow = (group: GridGroupBoundary, index: number): ReportLayoutRow => ({

@@ -172,6 +172,120 @@ describe('script isolation', () => {
     ).rejects.toMatchObject({ messageKey: 'automations.script.memory' });
   });
 
+  // With no room left for an error, the runtime throws a bare null, as a script's own `throw null` does.
+  it.each([
+    ['objects', 'const a = []\nwhile (true) a.push({ x: a.length })'],
+    ['a chain', 'let a = null\nwhile (true) a = { a }'],
+    ['short text', "const a = []\nwhile (true) a.push('x' + a.length)"],
+    ['a map', 'const m = new Map()\nfor (let i = 0; ; i++) m.set(i, i)'],
+    ['waiting calls', 'const f = async (n) => { await null; return [await f(n + 1)] }\nawait f(0)'],
+    ['a rethrown error', 'try { let a = null; while (true) a = { a } } catch (error) { throw error }'],
+  ])('says a script ran out of memory: %s', async (_, source) => {
+    await expect(run(source, {}, 10_000, true)).rejects.toMatchObject({
+      messageKey: 'automations.script.memory',
+    });
+  });
+
+  it.each(['throw null', 'throw undefined', 'throw new Error()', 'await Promise.reject(null)'])(
+    'keeps a script’s own empty error: %s',
+    async (source) => {
+      const some = 'const a = []\nfor (let i = 0; i < 20000; i++) a.push({ i })\n';
+      for (const before of ['', some])
+        await expect(run(before + source, {}, 10_000, true)).rejects.toMatchObject({
+          messageKey: 'automations.script.thrown',
+        });
+    },
+  );
+
+  it('keeps a script’s own empty error after it used half its memory and freed it', async () => {
+    const some = '{ const bytes = new Uint8Array(6 * 1024 * 1024); bytes.fill(1) }\n';
+    await expect(run(`${some}throw null`, {}, 10_000, true)).rejects.toMatchObject({
+      messageKey: 'automations.script.thrown',
+    });
+  });
+
+  it.each(['automation', 'panel'] as const)(
+    'says an %s script ran out of memory when an answer doesn’t fit',
+    async (surface) => {
+      for (const memoryMb of [16, 32, 64])
+        for (const fill of ['a.push(new ArrayBuffer(65536))', 'a = [a]']) {
+          const memoryBytes = memoryMb * 1024 * 1024;
+          const result = runScript(
+            `let a = []\ntry { while (true) ${fill} } catch {}\nawait records.find('t', {})`,
+            {},
+            { call: async () => 'x'.repeat(500_000) },
+            [],
+            {
+              surface,
+              module: await createScriptModule(memoryBytes),
+              limits: { ...scriptLimits(), timeoutMs: 10_000, memoryBytes },
+            },
+          );
+          await expect(result, `${memoryMb} MB, ${fill}`).rejects.toMatchObject({
+            messageKey: 'automations.script.memory',
+          });
+        }
+    },
+  );
+
+  it.each(['automation', 'panel'] as const)(
+    'finishes an %s script whose memory grows after it waits',
+    async (surface) => {
+      const logs: ScriptLog[] = [];
+      const call = async () => 'x'.repeat(21_000);
+      const limits = { ...scriptLimits(), timeoutMs: 30_000 };
+      const grow = "const kept = []\nfor (let i = 0; i < 1000; i++) kept.push('y'.repeat(21000) + i)";
+      const hold = "const kept = []\nfor (let i = 0; i < 900; i++) kept.push(await records.find('t', {}))";
+      for (const work of [`await sleep(0)\n${grow}`, hold])
+        await runScript(`${work}\nawait console.log(kept.length)`, {}, { call }, logs, { surface, limits });
+      expect(logs.map((log) => log.text)).toEqual(['1000', '900']);
+    },
+    60_000,
+  );
+
+  it('says a script ran out of memory when the runtime itself breaks on a full heap', async () => {
+    const { RuntimeError } = Reflect.get(globalThis, 'WebAssembly') as { RuntimeError: typeof Error };
+    const limits = { ...scriptLimits(), timeoutMs: 10_000, memoryBytes: 16 * 1024 * 1024 };
+    const breaks = async (source: string) => {
+      const module = await createScriptModule(limits.memoryBytes);
+      const create = module.newContext.bind(module);
+      vi.spyOn(module, 'newContext').mockImplementation((...args) => {
+        const vm = create(...args);
+        const work = vm.runtime.executePendingJobs.bind(vm.runtime);
+        vm.runtime.executePendingJobs = (count) => {
+          work(count).dispose();
+          throw new RuntimeError('memory access out of bounds');
+        };
+        return vm;
+      });
+      return runScript(source, {}, host, [], { module, limits });
+    };
+    await expect(
+      breaks('let a = null\ntry { while (true) a = { a } } catch {}\na = null\nawait sleep(0)'),
+    ).rejects.toMatchObject({ messageKey: 'automations.script.memory' });
+    // Anything else that breaks the runtime isn't the script's memory, and stays a bug to look into.
+    await expect(breaks('await sleep(0)')).rejects.toThrow('memory access out of bounds');
+  });
+
+  it('says the stack overflowed, not memory, even after a script used most of its memory', async () => {
+    const limits = { ...scriptLimits(), timeoutMs: 10_000, memoryBytes: 64 * 1024 * 1024 };
+    const source = `const bytes = new Uint8Array(48 * 1024 * 1024)
+bytes.fill(1)
+let a = 1
+for (let i = 0; i < 100000; i++) a = [a]
+JSON.stringify(a)`;
+    await expect(runScript(source, {}, host, [], { limits })).rejects.toMatchObject({
+      messageKey: 'automations.script.thrown',
+      detail: 'stack overflow',
+    });
+  });
+
+  it('keeps half of a surrogate pair written into a script', async () => {
+    const limits = { ...scriptLimits(), timeoutMs: 10_000 };
+    for (const text of ['a\ud800b', 'a\udc00', '\ud83d\ude00\ud83d'])
+      expect(await runScript(`await output("${text}")`, {}, host, [], { limits })).toBe(text);
+  });
+
   it('rejects huge output and huge logs', async () => {
     await expect(run('await output("x".repeat(300000))')).rejects.toMatchObject({
       messageKey: 'automations.script.outputLimit',

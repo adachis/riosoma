@@ -2,6 +2,17 @@ import type { EvaluationContext } from './ast.js';
 import { failure, isBlank, isDate, numeric, textValue, type DateValue, type Value } from './value.js';
 
 const DAY = 86_400_000;
+export const DATE_FUNCTIONS: ReadonlySet<string> = new Set(
+  'TODAY NOW DATEADD DATETIME_DIFF DATETIME_FORMAT DATETIME_PARSE YEAR MONTH DAY HOUR MINUTE SECOND WEEKDAY WEEKNUM WORKDAY WORKDAY_DIFF IS_BEFORE IS_AFTER IS_SAME SET_TIMEZONE DATESTR TIMESTR'.split(
+    ' ',
+  ),
+);
+/** Dates run from the year 1 through 9999.  A formula that leaves those years reads as blank. */
+export const FIRST_MOMENT = '0001-01-01T00:00:00.000Z';
+export const LAST_MOMENT = '9999-12-31T23:59:59.999Z';
+const FIRST = Date.parse(FIRST_MOMENT);
+const LAST = Date.parse(LAST_MOMENT);
+const inYears = (time: number, spare = 0) => time >= FIRST - spare && time <= LAST + spare;
 const formatters = new Map<string, Intl.DateTimeFormat>();
 function formatter(zone: string): Intl.DateTimeFormat {
   let result = formatters.get(zone);
@@ -25,7 +36,9 @@ export function wallTime(time: number, zone: string): Date {
   const parts = formatter(zone).formatToParts(time);
   const get = (name: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === name)!.value);
   const date = new Date(0);
-  date.setUTCFullYear(get('year'), get('month') - 1, get('day'));
+  // The parts name a year without its era, and the year before 1 is 1 BC.
+  const before = time < FIRST - DAY || (time < FIRST + DAY && get('month') === 12);
+  date.setUTCFullYear(before ? 1 - get('year') : get('year'), get('month') - 1, get('day'));
   date.setUTCHours(get('hour'), get('minute'), get('second'), ((time % 1000) + 1000) % 1000);
   return date;
 }
@@ -238,9 +251,7 @@ export function parseDate(text: string, zone: string, format?: string, locale = 
     const fields = new Map(captures.map((token, i) => [token, match[i + 1]!]));
     if (fields.has('X') || fields.has('x')) {
       const time = Number(fields.get('x') ?? Number(fields.get('X')) * 1000);
-      return Number.isFinite(time) && Math.abs(time) <= 8.64e15
-        ? { kind: 'datetime', value: new Date(time).toISOString() }
-        : null;
+      return inYears(time) ? { kind: 'datetime', value: new Date(time).toISOString() } : null;
     }
     const get = (names: string[], fallback: number) => {
       for (const name of names) if (fields.has(name)) return Number(fields.get(name));
@@ -305,9 +316,7 @@ export function parseDate(text: string, zone: string, format?: string, locale = 
     if (!match || Number(match[2]) > 23 || Number(match[3]) > 59) return null;
     time -= (match[1] === '-' ? -1 : 1) * (Number(match[2]) * 60 + Number(match[3])) * 60_000;
   }
-  return Number.isFinite(time) && Math.abs(time) <= 8.64e15
-    ? { kind: 'datetime', value: new Date(time).toISOString() }
-    : null;
+  return inYears(time) ? { kind: 'datetime', value: new Date(time).toISOString() } : null;
 }
 export type DateUnit =
   'millisecond' | 'second' | 'minute' | 'hour' | 'day' | 'week' | 'month' | 'quarter' | 'year';
@@ -408,18 +417,18 @@ export function dateFunction(name: string, args: readonly Value[], context: Eval
         count = numeric(args[1]!);
       if (!unit) return failure('formula.runtime.unit');
       if (!Number.isFinite(count)) return failure('formula.runtime.number');
+      const at = (wall: Date) => {
+        const moved = inYears(wall.getTime(), 2 * DAY) ? fromWall(wall, zone) : NaN;
+        return inYears(moved) ? stamp(moved) : null;
+      };
       if (unit === 'month' || unit === 'quarter' || unit === 'year')
-        return stamp(
-          fromWall(
-            shifted(local, Math.trunc(count * (unit === 'year' ? 12 : unit === 'quarter' ? 3 : 1))),
-            zone,
-          ),
-        );
+        return at(shifted(local, Math.trunc(count * (unit === 'year' ? 12 : unit === 'quarter' ? 3 : 1))));
       if (unit === 'day' || unit === 'week') {
         local.setUTCDate(local.getUTCDate() + Math.round(count * (unit === 'week' ? 7 : 1)));
-        return stamp(fromWall(local, zone));
+        return at(local);
       }
-      return stamp(instant + count * duration[unit]!);
+      const moved = instant + count * duration[unit]!;
+      return inYears(moved) ? stamp(moved) : null;
     }
     case 'WORKDAY':
     case 'WORKDAY_DIFF': {
@@ -442,7 +451,7 @@ export function dateFunction(name: string, args: readonly Value[], context: Eval
           local.setUTCDate(local.getUTCDate() + direction);
           if (business(local)) remaining--;
         }
-        return { kind: 'date', value: local.toISOString().slice(0, 10) };
+        return inYears(local.getTime()) ? { kind: 'date', value: local.toISOString().slice(0, 10) } : null;
       }
       if (isBlank(args[1]!)) return null;
       const b = asDate(args[1]!);

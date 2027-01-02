@@ -1,4 +1,4 @@
-import { parseTimeOfDay, parseMultiCurrency } from '@riosoma/contracts';
+import { databaseTimeZone, parseTimeOfDay, parseMultiCurrency } from '@riosoma/contracts';
 import {
   AppError,
   CHOICE_COLORS,
@@ -124,11 +124,12 @@ function isTime(field: FieldSpec): boolean {
 
 function displayExpression(from: StoredField, options: ConversionOptions): Sql {
   if (from.type === 'attachment') return attachmentNames(options.appSchema, from, columnRef(from));
-  if (from.type === 'link') return linkNamesExpr(from);
+  if (from.type === 'link')
+    return linkNamesExpr({ ...from, readContext: { now: new Date(), timeZone: options.timeZone } });
   const ref = columnRef(from);
   if (numericType(from)) return sql`trim_scale((${ref})::numeric)::text`;
   if (from.type === 'date' || from.type === 'createdTime' || from.type === 'lastModifiedTime') {
-    const local = isTime(from) ? sql`${ref} AT TIME ZONE ${zone(from, options)}` : ref;
+    const local = isTime(from) ? sql`${ref} AT TIME ZONE ${databaseTimeZone(zone(from, options))}` : ref;
     return sql`to_char(${local}, ${from.options.includeTime ? 'YYYY-MM-DD HH24:MI' : 'YYYY-MM-DD'})`;
   }
   return sql`NULL::text`;
@@ -152,8 +153,10 @@ function directConversion(from: StoredField, to: StoredField, options: Conversio
   if (date && to.type === 'date') {
     const value = isTime(from) ? sql`date_trunc('milliseconds', ${ref})` : ref;
     if (to.options.includeTime)
-      return isTime(from) ? value : sql`${ref}::timestamp AT TIME ZONE ${zone(to, options)}`;
-    return isTime(from) ? sql`(${value} AT TIME ZONE ${zone(to, options)})::date` : ref;
+      return isTime(from)
+        ? value
+        : sql`${ref}::timestamp AT TIME ZONE ${databaseTimeZone(zone(to, options))}`;
+    return isTime(from) ? sql`(${value} AT TIME ZONE ${databaseTimeZone(zone(to, options))})::date` : ref;
   }
   const textSource = [
     'barcode',
@@ -442,8 +445,8 @@ function conversionExpression(field: StoredField, options: ConversionOptions): S
   const timeZone = zone(field, options);
   return field.options.includeTime
     ? sql`CASE WHEN ${instant} THEN (${value})::timestamptz
-        ELSE (${value})::timestamp AT TIME ZONE ${timeZone} END`
-    : sql`CASE WHEN ${instant} THEN ((${value})::timestamptz AT TIME ZONE ${timeZone})::date
+        ELSE (${value})::timestamp AT TIME ZONE ${databaseTimeZone(timeZone)} END`
+    : sql`CASE WHEN ${instant} THEN ((${value})::timestamptz AT TIME ZONE ${databaseTimeZone(timeZone)})::date
         ELSE (${value})::timestamp::date END`;
 }
 
@@ -640,7 +643,10 @@ export async function* planLinkConversion(
       )
     : sql`TRUE`;
   for await (const source of readSource(db, dataSchema, tableId, from, options)) {
-    const primary = options.linkedPrimary;
+    const primary = options.linkedPrimary && {
+      ...options.linkedPrimary,
+      readContext: { now: new Date(), timeZone: options.timeZone },
+    };
     if (!isTextLike(from) || !primary) {
       yield source.map((cell) => ({ ...cell, original: cell.value, ids: [] }));
       continue;

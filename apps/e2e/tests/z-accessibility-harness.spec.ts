@@ -296,6 +296,33 @@ test('waits again when an animation starts between settling and coverage', async
   }
 });
 
+test.describe('on a touch screen', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test('scans a dialog once it shows, after the wait for the on-screen keyboard', async ({ page }) => {
+    await signIn(page);
+    await page.goto(`${base()}/settings/sources`);
+    const analyze = AxeBuilder.prototype.analyze;
+    const opacities: string[] = [];
+    AxeBuilder.prototype.analyze = async function () {
+      opacities.push(
+        ...(await page
+          .locator('.rio-modal-overlay')
+          .evaluateAll((overlays) => overlays.map((overlay) => getComputedStyle(overlay).opacity))),
+      );
+      return analyze.call(this);
+    };
+    try {
+      // The dialog puts the cursor in its filter, so it stays hidden while a keyboard could open.
+      await page.getByRole('button', { name: 'Add a data source' }).first().click();
+      await expect(page.getByRole('searchbox', { name: 'Filter sources' })).toBeFocused();
+      expect(new Set(opacities)).toEqual(new Set(['1']));
+    } finally {
+      AxeBuilder.prototype.analyze = analyze;
+    }
+  });
+});
+
 test('caps scanning at the remaining test budget', () => {
   const now = Date.now();
   expect(accessibilityDeadline({ timeout: 1_000 }, now - 900)).toBe(now - 150);
